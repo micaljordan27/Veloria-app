@@ -1,0 +1,42 @@
+{
+  "expo": {
+    "name": "VELORIA",
+    "slug": "veloria",
+    "scheme": "veloria",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/logo-mark.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#390B38"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "app.veloria.mobile",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "VELORIA uses your location to discover nearby artists and compute home-visit travel fees.",
+        "NSPhotoLibraryUsageDescription": "Upload inspiration photos, portfolio shots, and profile avatars.",
+        "NSCameraUsageDescription": "Capture photos for consultations, portfolio, and profile."
+      }
+    },
+    "android": {
+      "package": "app.veloria.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#390B38",
+        "foregroundImage": "./assets/logo-mark.png"
+      },
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "CAMERA",
+        "READ_MEDIA_IMAGES"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/icon.png"
+    }
+  }
+}

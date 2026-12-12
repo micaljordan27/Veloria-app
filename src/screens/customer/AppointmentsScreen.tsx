@@ -1,0 +1,229 @@
+import * as React from 'react';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useTheme } from '../../components/theme/ThemeProvider';
+import { BottomSheet, Card, Chip, EmptyState, Money, OutlineButton, PrimaryButton, StatusPill, TextField } from '../../components/ui';
+import { PaymentModal } from '../../components/shared/PaymentModal';
+import { CUSTOMER_TABS } from '../../config/constants';
+import { useCustomerStore, useUiStore } from '../../store';
+import { fmtDate, fmtTime } from '../../services/format';
+import type { CustomerStackParamList } from '../../types/navigation';
+import type { Booking } from '../../types/veloria';
+
+type Nav = NativeStackNavigationProp<CustomerStackParamList>;
+
+const TABS = ['ALL', ...CUSTOMER_TABS];
+
+export function AppointmentsScreen() {
+  const { tokens } = useTheme();
+  const navigation = useNavigation<Nav>();
+
+  const bookings = useCustomerStore((s) => s.bookings);
+  const tab = useCustomerStore((s) => s.bookingsTab);
+  const setTab = useCustomerStore((s) => s.setBookingsTab);
+  const loadBookings = useCustomerStore((s) => s.loadBookings);
+  const payBooking = useCustomerStore((s) => s.payBooking);
+  const cancelBooking = useCustomerStore((s) => s.cancelBooking);
+  const acceptProposed = useCustomerStore((s) => s.acceptProposed);
+  const submitReview = useCustomerStore((s) => s.submitReview);
+
+  const [refreshing, setRefreshing] = React.useState(false);
+  const [payTarget, setPayTarget] = React.useState<Booking | null>(null);
+  const [cancelTarget, setCancelTarget] = React.useState<Booking | null>(null);
+  const [cancelReason, setCancelReason] = React.useState('Schedule changed');
+  const [reviewTarget, setReviewTarget] = React.useState<Booking | null>(null);
+  const [rating, setRating] = React.useState(5);
+  const [comment, setComment] = React.useState('');
+
+  React.useEffect(() => {
+    void loadBookings();
+  }, [loadBookings]);
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await loadBookings();
+    setRefreshing(false);
+  };
+
+  const filtered = React.useMemo(() => {
+    if (tab === 'ALL') return bookings;
+    if (tab === 'AWAITING_PAYMENT') return bookings.filter((b) => b.status === 'APPROVED_AWAITING_PAYMENT');
+    return bookings.filter((b) => b.status === tab);
+  }, [bookings, tab]);
+
+  const handleCancel = async () => {
+    if (!cancelTarget) return;
+    try {
+      await cancelBooking(cancelTarget.id, cancelReason.trim() || 'Cancelled by customer');
+      setCancelTarget(null);
+      useUiStore.getState().toast('Booking cancelled', 'info');
+    } catch (e) {
+      useUiStore.getState().toast(e instanceof Error ? e.message : 'Cancel failed', 'error');
+    }
+  };
+
+  const handleReview = async () => {
+    if (!reviewTarget) return;
+    try {
+      await submitReview(reviewTarget.id, rating, comment.trim() || 'Great experience!');
+      setReviewTarget(null);
+      setComment('');
+      useUiStore.getState().toast('Review published', 'success');
+    } catch (e) {
+      useUiStore.getState().toast(e instanceof Error ? e.message : 'Review failed', 'error');
+    }
+  };
+
+  return (
+    <View style={{ flex: 1, backgroundColor: tokens.bg }}>
+      <View style={[styles.header, { borderBottomColor: tokens.border }]}>
+        <Text style={[styles.title, { color: tokens.fg }]}>Appointments</Text>
+        <View style={styles.shortcutRow}>
+          <Chip label="Groups" icon="Users" onPress={() => navigation.navigate('GroupsList')} />
+          <Chip label="Consultations" icon="MessageSquare" onPress={() => navigation.navigate('ConsultationsList')} />
+          <Chip label="Walk-In Queue" icon="Ticket" onPress={() => navigation.navigate('QueueStatus')} />
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10 }}>
+          <View style={{ flexDirection: 'row', gap: 7 }}>
+            {TABS.map((k) => (
+              <Chip
+                key={k}
+                label={k.replaceAll('_', ' ')}
+                active={tab === k}
+                onPress={() => setTab(k)}
+              />
+            ))}
+          </View>
+        </ScrollView>
+      </View>
+
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={tokens.primary} />}
+      >
+        {filtered.length === 0 ? (
+          <EmptyState
+            icon="Calendar"
+            title="No bookings in this view"
+            body="Browse nearby studios and book your next appointment."
+          />
+        ) : (
+          filtered.map((b) => {
+            const total = b.quotedTotal ?? b.subtotal;
+            const depositDue = Math.max(0, b.depositAmount - b.paidTotal);
+            const balanceDue = Math.max(0, total - b.paidTotal);
+            const canPay = b.status === 'APPROVED_AWAITING_PAYMENT' ? depositDue > 0 : b.status === 'CONFIRMED' && balanceDue > 0;
+            const canCancel = ['PENDING_APPROVAL', 'APPROVED_AWAITING_PAYMENT', 'CONFIRMED'].includes(b.status);
+
+            return (
+              <Card key={b.id} style={{ marginBottom: 12 }}>
+                <View style={styles.rowBetween}>
+                  <Text style={[styles.refTxt, { color: tokens.mutedFg }]}>{b.ref}</Text>
+                  <StatusPill status={b.status} />
+                </View>
+
+                <Text style={[styles.artistName, { color: tokens.fg }]}>
+                  {b.artist?.businessName ?? 'Studio'}
+                </Text>
+                <Text style={[styles.meta, { color: tokens.mutedFg }]}>
+                  {fmtDate(b.date)} · {fmtTime(b.time)} · {b.mode === 'HOME' ? 'Home visit' : 'At salon'}
+                </Text>
+                <Text style={[styles.svcList, { color: tokens.fg }]}>
+                  {b.services.map((s) => s.name).join(', ')}
+                </Text>
+
+                <View style={[styles.amountRow, { borderTopColor: tokens.border }]}>
+                  <View>
+                    <Text style={{ fontSize: 11, color: tokens.mutedFg }}>Total / Paid</Text>
+                    <Text style={{ fontSize: 14, fontWeight: '700', color: tokens.fg }}>
+                      <Money amount={total} /> · Paid <Money amount={b.paidTotal} />
+                    </Text>
+                  </View>
+                  {b.artistId ? (
+                    <OutlineButton
+                      title="Studio"
+                      onPress={() => navigation.navigate('ArtistDetail', { id: b.artistId })}
+                      style={{ paddingVertical: 6, paddingHorizontal: 12 }}
+                    />
+                  ) : null}
+                </View>
+
+                {b.proposedDate && b.proposedTime && b.status === 'PENDING_APPROVAL' && (
+                  <View style={[styles.propBox, { backgroundColor: tokens.tintA }]}>
+                    <Text style={{ fontSize: 12, color: tokens.primary, fontWeight: '700', flex: 1 }}>
+                      Artist proposed {fmtDate(b.proposedDate)} at {fmtTime(b.proposedTime)}
+                    </Text>
+                    <PrimaryButton title="Accept" onPress={() => void acceptProposed(b.id)} style={{ paddingHorizontal: 12 }} />
+                  </View>
+                )}
+
+                <View style={styles.cardActions}>
+                  {canPay && (
+                    <PrimaryButton
+                      title={b.status === 'APPROVED_AWAITING_PAYMENT' ? 'Pay Deposit' : 'Pay Balance'}
+                      onPress={() => setPayTarget(b)}
+                      style={{ flex: 1 }}
+                    />
+                  )}
+                  {b.status === 'COMPLETED' && (
+                    <OutlineButton title="Leave Review" tone="primary" onPress={() => setReviewTarget(b)} style={{ flex: 1 }} />
+                  )}
+                  {canCancel && (
+                    <OutlineButton title="Cancel" tone="danger" onPress={() => setCancelTarget(b)} style={{ flex: 1 }} />
+                  )}
+                </View>
+              </Card>
+            );
+          })
+        )}
+      </ScrollView>
+
+      {payTarget && (
+        <PaymentModal
+          visible={!!payTarget}
+          onClose={() => setPayTarget(null)}
+          title={payTarget.status === 'APPROVED_AWAITING_PAYMENT' ? 'Pay Booking Deposit' : 'Settle Balance'}
+          subtitle={`${payTarget.ref} · ${payTarget.artist?.businessName ?? ''}`}
+          amountDue={
+            payTarget.status === 'APPROVED_AWAITING_PAYMENT'
+              ? Math.max(0, payTarget.depositAmount - payTarget.paidTotal)
+              : Math.max(0, (payTarget.quotedTotal ?? payTarget.subtotal) - payTarget.paidTotal)
+          }
+          onConfirm={(method, walletAmt) => payBooking(payTarget.id, method, walletAmt)}
+        />
+      )}
+
+      <BottomSheet visible={!!cancelTarget} onClose={() => setCancelTarget(null)} title="Cancel Booking">
+        <TextField label="Reason" value={cancelReason} onChangeText={setCancelReason} multiline />
+        <PrimaryButton title="Confirm Cancellation" onPress={handleCancel} />
+      </BottomSheet>
+
+      <BottomSheet visible={!!reviewTarget} onClose={() => setReviewTarget(null)} title="Rate Your Visit">
+        <View style={styles.starsRow}>
+          {[1, 2, 3, 4, 5].map((n) => (
+            <Chip key={n} label={`${n} ★`} active={rating === n} onPress={() => setRating(n)} />
+          ))}
+        </View>
+        <TextField label="Comment" value={comment} onChangeText={setComment} multiline placeholder="How was the service?" />
+        <PrimaryButton title="Submit Review" onPress={handleReview} />
+      </BottomSheet>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: { paddingTop: 52, paddingHorizontal: 16, paddingBottom: 12, borderBottomWidth: 1 },
+  title: { fontSize: 22, fontWeight: '800' },
+  shortcutRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
+  scroll: { padding: 16, paddingBottom: 32 },
+  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  refTxt: { fontSize: 11, fontWeight: '700' },
+  artistName: { fontSize: 16, fontWeight: '800', marginTop: 6 },
+  meta: { fontSize: 12, marginTop: 2 },
+  svcList: { fontSize: 13, fontWeight: '600', marginTop: 6 },
+  amountRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, marginTop: 10, paddingTop: 10 },
+  propBox: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 12, marginTop: 10 },
+  cardActions: { flexDirection: 'row', gap: 8, marginTop: 10 },
+  starsRow: { flexDirection: 'row', gap: 8, marginBottom: 14 },
+});
