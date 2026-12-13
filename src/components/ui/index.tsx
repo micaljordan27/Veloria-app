@@ -3,6 +3,7 @@ import * as React from 'react';
 import {
   ActivityIndicator,
   Image,
+  KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
@@ -18,6 +19,8 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Icons from 'lucide-react-native';
 import { useTheme } from '../theme/ThemeProvider';
+import { KEYBOARD_BEHAVIOR, useResponsiveLayout } from '../../hooks/responsive';
+import { FocusStatusBar } from './layout';
 import { BOOKING_STATUS_HEX, statusLabel } from '../../config/constants';
 import { initials, money } from '../../services/format';
 import { resolveMediaUrl } from '../../services/apiClient';
@@ -122,7 +125,9 @@ export function PrimaryButton({
         ) : (
           <View style={styles.btnRow}>
             {icon && <LucideIcon name={icon} size={16} color="#FFFFFF" />}
-            <Text style={styles.primaryBtnTxt}>{title}</Text>
+            <Text style={styles.primaryBtnTxt} numberOfLines={1}>
+              {title}
+            </Text>
           </View>
         )}
       </LinearGradient>
@@ -160,7 +165,9 @@ export function OutlineButton({
     >
       <View style={styles.btnRow}>
         {icon && <LucideIcon name={icon} size={15} color={textColor} />}
-        <Text style={[styles.outlineBtnTxt, { color: textColor }]}>{title}</Text>
+        <Text style={[styles.outlineBtnTxt, { color: textColor }]} numberOfLines={1}>
+          {title}
+        </Text>
       </View>
     </Pressable>
   );
@@ -194,7 +201,9 @@ export function Chip({
       ]}
     >
       {icon && <LucideIcon name={icon} size={13} color={active ? tokens.primaryFg : tokens.fg} />}
-      <Text style={[styles.chipTxt, { color: active ? tokens.primaryFg : tokens.fg }]}>{label}</Text>
+      <Text style={[styles.chipTxt, { color: active ? tokens.primaryFg : tokens.fg }]} numberOfLines={1}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -362,21 +371,52 @@ export function BottomSheet({
   children: React.ReactNode;
 }) {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
+
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.sheetBackdrop} onPress={onClose}>
-        <Pressable style={[styles.sheetBox, { backgroundColor: tokens.bg, borderColor: tokens.border }]} onPress={() => {}}>
-          <View style={styles.sheetHeader}>
-            <Text style={[styles.sheetTitle, { color: tokens.fg }]}>{title}</Text>
-            <Pressable onPress={onClose} style={[styles.closeBtn, { backgroundColor: tokens.muted }]}>
-              <Icons.X size={16} color={tokens.fg} />
-            </Pressable>
-          </View>
-          <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-            {children}
-          </ScrollView>
+    <Modal visible={visible} transparent statusBarTranslucent animationType="slide" onRequestClose={onClose}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_BEHAVIOR}>
+        <Pressable
+          style={[styles.sheetBackdrop, { paddingTop: Math.max(layout.insets.top + 12, 24) }]}
+          onPress={onClose}
+        >
+          <Pressable
+            style={[
+              styles.sheetBox,
+              {
+                backgroundColor: tokens.bg,
+                borderColor: tokens.border,
+                paddingBottom: Math.max(layout.insets.bottom, 16),
+                paddingLeft: 18 + layout.insets.left,
+                paddingRight: 18 + layout.insets.right,
+                maxWidth: layout.sheetMaxWidth,
+                alignSelf: layout.sheetMaxWidth ? 'center' : 'stretch',
+                width: '100%',
+                borderBottomLeftRadius: layout.isTablet ? 24 : 0,
+                borderBottomRightRadius: layout.isTablet ? 24 : 0,
+                marginBottom: layout.isTablet ? Math.max(layout.insets.bottom, 16) : 0,
+              },
+            ]}
+            onPress={() => {}}
+          >
+            <View style={styles.sheetHeader}>
+              <Text style={[styles.sheetTitle, { color: tokens.fg, flex: 1, paddingRight: 8 }]} numberOfLines={1}>
+                {title}
+              </Text>
+              <Pressable onPress={onClose} style={[styles.closeBtn, { backgroundColor: tokens.muted }]}>
+                <Icons.X size={16} color={tokens.fg} />
+              </Pressable>
+            </View>
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={{ paddingBottom: 8 }}
+            >
+              {children}
+            </ScrollView>
+          </Pressable>
         </Pressable>
-      </Pressable>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -393,14 +433,27 @@ export function ScreenHeader({
   right?: React.ReactNode;
 }) {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   return (
-    <View style={[styles.screenHeader, { borderBottomColor: tokens.border, backgroundColor: tokens.bg }]}>
+    <View
+      style={[
+        styles.screenHeader,
+        {
+          borderBottomColor: tokens.border,
+          backgroundColor: tokens.bg,
+          paddingTop: layout.headerTopPadding,
+          paddingLeft: 16 + layout.insets.left,
+          paddingRight: 16 + layout.insets.right,
+        },
+      ]}
+    >
+      <FocusStatusBar style="auto" />
       {onBack ? (
         <Pressable onPress={onBack} style={[styles.backBtn, { backgroundColor: tokens.muted }]}>
           <Icons.ArrowLeft size={18} color={tokens.fg} />
         </Pressable>
       ) : null}
-      <View style={{ flex: 1 }}>
+      <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={[styles.screenTitle, { color: tokens.fg }]} numberOfLines={1}>
           {title}
         </Text>
@@ -418,26 +471,41 @@ export function ScreenHeader({
 export function ToastOverlay() {
   const toasts = useUiStore((s) => s.toasts);
   const dismiss = useUiStore((s) => s.dismissToast);
+  const layout = useResponsiveLayout();
   if (toasts.length === 0) return null;
   const latest = toasts[toasts.length - 1];
   const bg = latest.type === 'error' ? '#B91C1C' : latest.type === 'info' ? '#390B38' : '#166534';
   return (
-    <Pressable onPress={() => dismiss(latest.id)} style={[styles.toastWrap, { backgroundColor: bg }]}>
-      <Text style={styles.toastTxt}>{latest.msg}</Text>
-    </Pressable>
+    <View
+      pointerEvents="box-none"
+      style={[
+        styles.toastAnchor,
+        {
+          bottom: Math.max(layout.insets.bottom, 16) + 72,
+          left: Math.max(layout.insets.left, 20),
+          right: Math.max(layout.insets.right, 20),
+        },
+      ]}
+    >
+      <Pressable onPress={() => dismiss(latest.id)} style={[styles.toastWrap, { backgroundColor: bg }]}>
+        <Text style={styles.toastTxt}>{latest.msg}</Text>
+      </Pressable>
+    </View>
   );
 }
+
+export * from './layout';
 
 const styles = StyleSheet.create({
   gradCard: { borderRadius: 20, padding: 16 },
   primaryBtnWrap: { borderRadius: 14, overflow: 'hidden' },
-  primaryBtn: { paddingVertical: 13, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' },
-  primaryBtnTxt: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
-  outlineBtn: { borderRadius: 14, borderWidth: 1, paddingVertical: 11, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
-  outlineBtnTxt: { fontSize: 13, fontWeight: '700' },
-  btnRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
+  primaryBtn: { paddingVertical: 13, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
+  primaryBtnTxt: { color: '#FFFFFF', fontSize: 14, fontWeight: '700', flexShrink: 1 },
+  outlineBtn: { borderRadius: 14, borderWidth: 1, paddingVertical: 11, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
+  outlineBtnTxt: { fontSize: 13, fontWeight: '700', flexShrink: 1 },
+  btnRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minWidth: 0 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, borderWidth: 1 },
-  chipTxt: { fontSize: 12, fontWeight: '600' },
+  chipTxt: { fontSize: 12, fontWeight: '600', flexShrink: 1 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, alignSelf: 'flex-start' },
   pillDot: { width: 6, height: 6, borderRadius: 3 },
   pillTxt: { fontSize: 11, fontWeight: '700' },
@@ -464,6 +532,7 @@ const styles = StyleSheet.create({
   backBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   screenTitle: { fontSize: 18, fontWeight: '800' },
   screenSub: { fontSize: 12, marginTop: 1 },
-  toastWrap: { position: 'absolute', bottom: 90, left: 20, right: 20, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 16, alignItems: 'center', zIndex: 999 },
+  toastAnchor: { position: 'absolute', alignItems: 'center', zIndex: 999 },
+  toastWrap: { width: '100%', maxWidth: 520, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 16, alignItems: 'center' },
   toastTxt: { color: '#FFFFFF', fontSize: 13, fontWeight: '700', textAlign: 'center' },
 });

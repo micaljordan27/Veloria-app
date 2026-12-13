@@ -9,7 +9,7 @@ function AppShell() {
   const { isDark } = useTheme();
   return (
     <>
-      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <StatusBar style={isDark ? 'light' : 'dark'} translucent />
       <RootNavigator />
       <ToastOverlay />
     </>

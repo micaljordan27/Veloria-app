@@ -1,13 +1,15 @@
 import * as React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { CheckCircle2, Sparkles } from 'lucide-react-native';
 import { CATEGORY_GROUPS } from '../../config/constants';
 import { useAuthStore, useCustomerStore, useUiStore } from '../../store';
 import { useTheme } from '../../components/theme/ThemeProvider';
-import { Card, Chip, GradCard, OutlineButton, PrimaryButton, TextField } from '../../components/ui';
+import { Card, Chip, FocusStatusBar, GradCard, OutlineButton, PrimaryButton, ResponsiveContainer, TextField } from '../../components/ui';
+import { KEYBOARD_BEHAVIOR, useHardwareBack, useResponsiveLayout } from '../../hooks/responsive';
 
 export function OnboardingScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const user = useAuthStore((s) => s.user);
   const mode = useAuthStore((s) => s.mode);
   const updateProfile = useAuthStore((s) => s.updateProfile);
@@ -19,6 +21,17 @@ export function OnboardingScreen() {
   const [displayName, setDisplayName] = React.useState(user?.name ?? '');
   const [selected, setSelected] = React.useState<string[]>(currentInterests.length ? currentInterests : ['nails', 'hair']);
   const [saving, setSaving] = React.useState(false);
+
+  useHardwareBack(
+    React.useCallback(() => {
+      if (step > 0) {
+        setStep((s) => Math.max(0, s - 1));
+        return true;
+      }
+      return false;
+    }, [step]),
+    step > 0,
+  );
 
   const toggleGroup = (key: string) => {
     setSelected((prev) => (prev.includes(key) ? prev.filter((x) => x !== key) : [...prev, key]));
@@ -42,8 +55,23 @@ export function OnboardingScreen() {
   };
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: tokens.bg }} contentContainerStyle={styles.wrap}>
-      <GradCard>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: tokens.bg }} behavior={KEYBOARD_BEHAVIOR}>
+      <FocusStatusBar style="auto" />
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={[
+          styles.wrap,
+          {
+            paddingTop: layout.screenTopPadding + 6,
+            paddingBottom: layout.bottomSafePadding + 24,
+            paddingHorizontal: layout.horizontalPadding,
+          },
+        ]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <ResponsiveContainer maxWidth={layout.formMaxWidth}>
+          <GradCard>
         <View style={styles.stepRow}>
           <Sparkles size={18} color="#F2E2B8" />
           <Text style={styles.stepTxt}>STEP {step + 1} OF 3</Text>
@@ -111,13 +139,15 @@ export function OnboardingScreen() {
             </View>
           </View>
         )}
-      </Card>
-    </ScrollView>
+          </Card>
+        </ResponsiveContainer>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { padding: 18, paddingTop: 64, paddingBottom: 40 },
+  wrap: { paddingBottom: 36 },
   stepRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 },
   stepTxt: { color: '#F2E2B8', fontSize: 11, fontWeight: '800', letterSpacing: 1 },
   heroTitle: { color: '#FFFFFF', fontSize: 22, fontWeight: '800' },

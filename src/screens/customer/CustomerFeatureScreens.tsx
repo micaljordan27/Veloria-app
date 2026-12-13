@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Award, Crown, MessageSquare, Package, Sparkles, Ticket, Users, Wallet } from 'lucide-react-native';
@@ -14,6 +14,7 @@ import {
   Money,
   OutlineButton,
   PrimaryButton,
+  ResponsiveContainer,
   ScreenHeader,
   StatusPill,
   TextField,
@@ -31,13 +32,14 @@ import {
 import { api } from '../../services/apiClient';
 import { fmtDate, fmtTime, money, timeAgo, todayStr, addDaysStr } from '../../services/format';
 import { useCustomerStore, useUiStore } from '../../store';
-import { useImageUpload } from '../../hooks';
+import { KEYBOARD_BEHAVIOR, useImageUpload, useResponsiveLayout } from '../../hooks';
 import type { CustomerStackParamList } from '../../types/navigation';
 
 type Nav = NativeStackNavigationProp<CustomerStackParamList>;
 
 export function PackagesListScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
   const { params } = useRoute<RouteProp<CustomerStackParamList, 'PackagesList'>>();
   const artistPackages = useCustomerStore((s) => s.artistPackages);
@@ -54,32 +56,45 @@ export function PackagesListScreen() {
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
       <ScreenHeader title="Packages & Bundles" onBack={() => navigation.goBack()} />
       {!params?.artistId && (boot?.featured?.length ?? 0) > 0 && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ maxHeight: 50, paddingHorizontal: 16 }}>
-          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', paddingVertical: 8 }}>
+        <View style={{ width: '100%', maxWidth: layout.contentMaxWidth, alignSelf: 'center' }}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={{ flexGrow: 0 }}
+            contentContainerStyle={{ paddingHorizontal: layout.horizontalPadding, paddingVertical: 10, gap: 8, alignItems: 'center' }}
+          >
             {boot!.featured.map((a) => (
               <Chip key={a.id} label={a.businessName} active={selectedArtistId === a.id} onPress={() => setSelectedArtistId(a.id)} />
             ))}
-          </View>
-        </ScrollView>
+          </ScrollView>
+        </View>
       )}
-      <ScrollView contentContainerStyle={styles.scroll}>
-        {artistPackages.length === 0 ? (
-          <EmptyState icon="Package" title="No packages available" body="Select another studio or book individual services." />
-        ) : (
-          artistPackages.map((pkg) => (
-            <Card key={pkg.id} onPress={() => navigation.navigate('PackageDetail', { id: pkg.id })} style={{ marginBottom: 12 }}>
-              <View style={styles.rowBetween}>
-                <Chip label={pkg.category} active />
-                <Money amount={pkg.price} style={{ fontSize: 17 }} />
-              </View>
-              <Text style={{ fontSize: 16, fontWeight: '800', color: tokens.fg, marginTop: 8 }}>{pkg.name}</Text>
-              <Text style={{ fontSize: 12, color: tokens.mutedFg, marginTop: 4 }}>{pkg.description}</Text>
-              <Text style={{ fontSize: 12, color: tokens.primary, fontWeight: '700', marginTop: 8 }}>
-                {pkg.services.length} services · {pkg.durationMin} min
-              </Text>
-            </Card>
-          ))
-        )}
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingHorizontal: layout.horizontalPadding, paddingBottom: layout.bottomSafePadding + 20 },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        <ResponsiveContainer>
+          {artistPackages.length === 0 ? (
+            <EmptyState icon="Package" title="No packages available" body="Select another studio or book individual services." />
+          ) : (
+            artistPackages.map((pkg) => (
+              <Card key={pkg.id} onPress={() => navigation.navigate('PackageDetail', { id: pkg.id })} style={{ marginBottom: 12 }}>
+                <View style={styles.rowBetween}>
+                  <Chip label={pkg.category} active />
+                  <Money amount={pkg.price} style={{ fontSize: 17 }} />
+                </View>
+                <Text style={{ fontSize: 16, fontWeight: '800', color: tokens.fg, marginTop: 8 }}>{pkg.name}</Text>
+                <Text style={{ fontSize: 12, color: tokens.mutedFg, marginTop: 4 }}>{pkg.description}</Text>
+                <Text style={{ fontSize: 12, color: tokens.primary, fontWeight: '700', marginTop: 8 }}>
+                  {pkg.services.length} services · {pkg.durationMin} min
+                </Text>
+              </Card>
+            ))
+          )}
+        </ResponsiveContainer>
       </ScrollView>
     </View>
   );
@@ -87,6 +102,7 @@ export function PackagesListScreen() {
 
 export function PackageDetailScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
   const { params } = useRoute<RouteProp<CustomerStackParamList, 'PackageDetail'>>();
   const pkg = useCustomerStore((s) => s.packageDetail);
@@ -115,28 +131,38 @@ export function PackageDetailScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
       <ScreenHeader title={pkg.name} subtitle={pkg.artist?.businessName} onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <GradCard style={{ marginBottom: 14 }}>
-          <Text style={{ color: '#F2E2B8', fontSize: 11, fontWeight: '800' }}>{pkg.category}</Text>
-          <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '800', marginTop: 4 }}>{pkg.name}</Text>
-          <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 13, marginTop: 6 }}>{pkg.description}</Text>
-          <View style={[styles.rowBetween, { marginTop: 14 }]}>
-            <Money amount={pkg.price} style={{ color: '#FFFFFF', fontSize: 22 }} />
-            <Text style={{ color: '#F2E2B8', fontWeight: '700' }}>{pkg.durationMin} min</Text>
-          </View>
-        </GradCard>
-
-        <Card style={{ marginBottom: 14 }}>
-          <Text style={[styles.secTitle, { color: tokens.fg }]}>Included Services</Text>
-          {pkg.services.map((s, i) => (
-            <View key={i} style={styles.rowBetween}>
-              <Text style={{ color: tokens.fg, fontSize: 13 }}>{s.name}</Text>
-              <Text style={{ color: tokens.mutedFg, fontSize: 12 }}>{s.durationMin} min</Text>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingHorizontal: layout.horizontalPadding, paddingBottom: layout.bottomSafePadding + 20 },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        <ResponsiveContainer>
+          <GradCard style={{ marginBottom: 14 }}>
+            <Text style={{ color: '#F2E2B8', fontSize: 11, fontWeight: '800' }}>{pkg.category}</Text>
+            <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '800', marginTop: 4 }}>{pkg.name}</Text>
+            <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 13, marginTop: 6 }}>{pkg.description}</Text>
+            <View style={[styles.rowBetween, { marginTop: 14 }]}>
+              <Money amount={pkg.price} style={{ color: '#FFFFFF', fontSize: 22 }} />
+              <Text style={{ color: '#F2E2B8', fontWeight: '700' }}>{pkg.durationMin} min</Text>
             </View>
-          ))}
-        </Card>
+          </GradCard>
 
-        <PrimaryButton title="Book This Package" onPress={() => setBookingOpen(true)} />
+          <Card style={{ marginBottom: 14 }}>
+            <Text style={[styles.secTitle, { color: tokens.fg }]}>Included Services</Text>
+            {pkg.services.map((s, i) => (
+              <View key={i} style={[styles.rowBetween, { paddingVertical: 3 }]}>
+                <Text style={{ color: tokens.fg, fontSize: 13, flex: 1, minWidth: 0 }} numberOfLines={1}>
+                  {s.name}
+                </Text>
+                <Text style={{ color: tokens.mutedFg, fontSize: 12 }}>{s.durationMin} min</Text>
+              </View>
+            ))}
+          </Card>
+
+          <PrimaryButton title="Book This Package" onPress={() => setBookingOpen(true)} />
+        </ResponsiveContainer>
       </ScrollView>
 
       <BottomSheet visible={bookingOpen} onClose={() => setBookingOpen(false)} title="Schedule Package">
@@ -167,6 +193,7 @@ export function PackageDetailScreen() {
 
 export function GroupsListScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
   const groups = useCustomerStore((s) => s.groups);
   const loadGroups = useCustomerStore((s) => s.loadGroups);
@@ -182,33 +209,43 @@ export function GroupsListScreen() {
         onBack={() => navigation.goBack()}
         right={<OutlineButton title="Plan New" onPress={() => navigation.navigate('GroupNew')} style={{ paddingVertical: 5, paddingHorizontal: 10 }} />}
       />
-      <ScrollView contentContainerStyle={styles.scroll}>
-        {groups.length === 0 ? (
-          <EmptyState
-            icon="Users"
-            title="No group bookings yet"
-            body="Coordinate bridal parties, friends outings, or corporate wellness visits."
-            actionLabel="Plan Group Visit"
-            onAction={() => navigation.navigate('GroupNew')}
-          />
-        ) : (
-          groups.map((g) => (
-            <Card key={g.id} onPress={() => navigation.navigate('GroupDetail', { id: g.id })} style={{ marginBottom: 12 }}>
-              <View style={styles.rowBetween}>
-                <Text style={{ fontWeight: '800', color: tokens.fg }}>{g.ref} · {GROUP_OCCASION_META[g.occasion]?.label ?? g.occasion}</Text>
-                <StatusPill status={g.status} />
-              </View>
-              <Text style={{ fontSize: 13, color: tokens.mutedFg, marginTop: 4 }}>
-                {g.artist?.businessName} · {fmtDate(g.date)} at {fmtTime(g.time)} · {g.participants} guests
-              </Text>
-              {g.totalQuoted != null && (
-                <View style={{ marginTop: 8 }}>
-                  <Money amount={g.totalQuoted} />
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingHorizontal: layout.horizontalPadding, paddingBottom: layout.bottomSafePadding + 20 },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        <ResponsiveContainer>
+          {groups.length === 0 ? (
+            <EmptyState
+              icon="Users"
+              title="No group bookings yet"
+              body="Coordinate bridal parties, friends outings, or corporate wellness visits."
+              actionLabel="Plan Group Visit"
+              onAction={() => navigation.navigate('GroupNew')}
+            />
+          ) : (
+            groups.map((g) => (
+              <Card key={g.id} onPress={() => navigation.navigate('GroupDetail', { id: g.id })} style={{ marginBottom: 12 }}>
+                <View style={styles.rowBetween}>
+                  <Text style={{ fontWeight: '800', color: tokens.fg, flex: 1, minWidth: 0 }} numberOfLines={1}>
+                    {g.ref} · {GROUP_OCCASION_META[g.occasion]?.label ?? g.occasion}
+                  </Text>
+                  <StatusPill status={g.status} />
                 </View>
-              )}
-            </Card>
-          ))
-        )}
+                <Text style={{ fontSize: 13, color: tokens.mutedFg, marginTop: 4 }}>
+                  {g.artist?.businessName} · {fmtDate(g.date)} at {fmtTime(g.time)} · {g.participants} guests
+                </Text>
+                {g.totalQuoted != null && (
+                  <View style={{ marginTop: 8 }}>
+                    <Money amount={g.totalQuoted} />
+                  </View>
+                )}
+              </Card>
+            ))
+          )}
+        </ResponsiveContainer>
       </ScrollView>
     </View>
   );
@@ -216,6 +253,7 @@ export function GroupsListScreen() {
 
 export function GroupNewScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
   const { params } = useRoute<RouteProp<CustomerStackParamList, 'GroupNew'>>();
   const boot = useCustomerStore((s) => s.boot);
@@ -262,44 +300,59 @@ export function GroupNewScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
       <ScreenHeader title="Plan Group Visit" onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <Text style={[styles.secTitle, { color: tokens.fg }]}>Studio</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 14 }}>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            {(boot?.featured ?? []).map((a) => (
-              <Chip key={a.id} label={a.businessName} active={artistId === a.id} onPress={() => setArtistId(a.id)} />
-            ))}
-          </View>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_BEHAVIOR}>
+        <ScrollView
+          contentContainerStyle={[
+            styles.scroll,
+            { paddingHorizontal: layout.horizontalPadding, paddingBottom: layout.bottomSafePadding + 24 },
+          ]}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <ResponsiveContainer maxWidth={layout.formMaxWidth}>
+            <Text style={[styles.secTitle, { color: tokens.fg }]}>Studio</Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={{ marginBottom: 14, marginHorizontal: -layout.horizontalPadding }}
+              contentContainerStyle={{ paddingHorizontal: layout.horizontalPadding, gap: 8 }}
+            >
+              {(boot?.featured ?? []).map((a) => (
+                <Chip key={a.id} label={a.businessName} active={artistId === a.id} onPress={() => setArtistId(a.id)} />
+              ))}
+            </ScrollView>
+
+            <Text style={[styles.secTitle, { color: tokens.fg }]}>Occasion</Text>
+            <View style={styles.chipsRow}>
+              {Object.entries(GROUP_OCCASION_META).map(([k, v]) => (
+                <Chip key={k} label={v.label} active={occasion === k} onPress={() => setOccasion(k)} />
+              ))}
+            </View>
+
+            <Text style={[styles.secTitle, { color: tokens.fg, marginTop: 14 }]}>Payment Mode</Text>
+            <View style={styles.chipsRow}>
+              {Object.entries(GROUP_PAYMENT_MODE_META).map(([k, v]) => (
+                <Chip key={k} label={v.label} active={paymentMode === k} onPress={() => setPaymentMode(k)} />
+              ))}
+            </View>
+
+            <Card style={{ marginTop: 14 }}>
+              <TextField label="Date (YYYY-MM-DD)" value={date} onChangeText={setDate} />
+              <TextField label="Start Time (HH:mm)" value={time} onChangeText={setTime} />
+              <TextField label="Number of Guests" value={String(guests)} onChangeText={(v) => setGuests(Math.max(2, Number(v) || 2))} keyboardType="number-pad" />
+              <TextField label="Group Notes" value={notes} onChangeText={setNotes} multiline placeholder="Bride squad / color theme / timing notes…" />
+              <PrimaryButton title="Create Group Booking" onPress={submit} loading={busy} />
+            </Card>
+          </ResponsiveContainer>
         </ScrollView>
-
-        <Text style={[styles.secTitle, { color: tokens.fg }]}>Occasion</Text>
-        <View style={styles.chipsRow}>
-          {Object.entries(GROUP_OCCASION_META).map(([k, v]) => (
-            <Chip key={k} label={v.label} active={occasion === k} onPress={() => setOccasion(k)} />
-          ))}
-        </View>
-
-        <Text style={[styles.secTitle, { color: tokens.fg, marginTop: 14 }]}>Payment Mode</Text>
-        <View style={styles.chipsRow}>
-          {Object.entries(GROUP_PAYMENT_MODE_META).map(([k, v]) => (
-            <Chip key={k} label={v.label} active={paymentMode === k} onPress={() => setPaymentMode(k)} />
-          ))}
-        </View>
-
-        <Card style={{ marginTop: 14 }}>
-          <TextField label="Date (YYYY-MM-DD)" value={date} onChangeText={setDate} />
-          <TextField label="Start Time (HH:mm)" value={time} onChangeText={setTime} />
-          <TextField label="Number of Guests" value={String(guests)} onChangeText={(v) => setGuests(Math.max(2, Number(v) || 2))} keyboardType="number-pad" />
-          <TextField label="Group Notes" value={notes} onChangeText={setNotes} multiline placeholder="Bride squad / color theme / timing notes…" />
-          <PrimaryButton title="Create Group Booking" onPress={submit} loading={busy} />
-        </Card>
-      </ScrollView>
+      </KeyboardAvoidingView>
     </View>
   );
 }
 
 export function GroupDetailScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
   const { params } = useRoute<RouteProp<CustomerStackParamList, 'GroupDetail'>>();
   const group = useCustomerStore((s) => s.group);
@@ -322,37 +375,49 @@ export function GroupDetailScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
       <ScreenHeader title={group.ref} subtitle={group.artist?.businessName} onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <Card style={{ marginBottom: 12 }}>
-          <View style={styles.rowBetween}>
-            <Text style={{ fontWeight: '800', fontSize: 16, color: tokens.fg }}>{GROUP_OCCASION_META[group.occasion]?.label}</Text>
-            <StatusPill status={group.status} />
-          </View>
-          <Text style={{ fontSize: 13, color: tokens.mutedFg, marginTop: 4 }}>
-            {fmtDate(group.date)} · {fmtTime(group.time)} · {group.participants} guests
-          </Text>
-        </Card>
-
-        {group.children.map((c) => (
-          <Card key={c.id} style={{ marginBottom: 8 }}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingHorizontal: layout.horizontalPadding, paddingBottom: layout.bottomSafePadding + 20 },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        <ResponsiveContainer>
+          <Card style={{ marginBottom: 12 }}>
             <View style={styles.rowBetween}>
-              <Text style={{ fontWeight: '700', color: tokens.fg }}>{c.participantLabel ?? c.ref}</Text>
-              <StatusPill status={c.status} />
+              <Text style={{ fontWeight: '800', fontSize: 16, color: tokens.fg, flex: 1, minWidth: 0 }} numberOfLines={1}>
+                {GROUP_OCCASION_META[group.occasion]?.label}
+              </Text>
+              <StatusPill status={group.status} />
             </View>
-            <Text style={{ fontSize: 12, color: tokens.mutedFg, marginTop: 4 }}>
-              {c.services.map((s) => s.name).join(', ')} · {fmtTime(c.time)}
+            <Text style={{ fontSize: 13, color: tokens.mutedFg, marginTop: 4 }}>
+              {fmtDate(group.date)} · {fmtTime(group.time)} · {group.participants} guests
             </Text>
           </Card>
-        ))}
 
-        {group.status !== 'CANCELLED' && (
-          <OutlineButton
-            title="Cancel Group Visit"
-            tone="danger"
-            onPress={() => void cancelGroup(group.id, 'Group cancelled')}
-            style={{ marginTop: 12 }}
-          />
-        )}
+          {group.children.map((c) => (
+            <Card key={c.id} style={{ marginBottom: 8 }}>
+              <View style={styles.rowBetween}>
+                <Text style={{ fontWeight: '700', color: tokens.fg, flex: 1, minWidth: 0 }} numberOfLines={1}>
+                  {c.participantLabel ?? c.ref}
+                </Text>
+                <StatusPill status={c.status} />
+              </View>
+              <Text style={{ fontSize: 12, color: tokens.mutedFg, marginTop: 4 }}>
+                {c.services.map((s) => s.name).join(', ')} · {fmtTime(c.time)}
+              </Text>
+            </Card>
+          ))}
+
+          {group.status !== 'CANCELLED' && (
+            <OutlineButton
+              title="Cancel Group Visit"
+              tone="danger"
+              onPress={() => void cancelGroup(group.id, 'Group cancelled')}
+              style={{ marginTop: 12 }}
+            />
+          )}
+        </ResponsiveContainer>
       </ScrollView>
     </View>
   );
@@ -360,6 +425,7 @@ export function GroupDetailScreen() {
 
 export function QueueJoinScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
   const { params } = useRoute<RouteProp<CustomerStackParamList, 'QueueJoin'>>();
   const detail = useCustomerStore((s) => s.artistDetail);
@@ -380,56 +446,68 @@ export function QueueJoinScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
       <ScreenHeader title="Join Walk-In Queue" subtitle={detail?.businessName} onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <GradCard style={{ marginBottom: 14 }}>
-          <Text style={{ color: '#F2E2B8', fontSize: 11, fontWeight: '800' }}>LIVE QUEUE STATUS</Text>
-          <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '800', marginTop: 4 }}>
-            {snap?.waitingCount ?? 0} Waiting · ~{snap?.estNextWaitMin ?? 15} min wait
-          </Text>
-          <Text style={{ color: 'rgba(255,255,255,0.82)', fontSize: 12, marginTop: 4 }}>
-            Status: {snap?.status ?? 'Checking'}
-          </Text>
-        </GradCard>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_BEHAVIOR}>
+        <ScrollView
+          contentContainerStyle={[
+            styles.scroll,
+            { paddingHorizontal: layout.horizontalPadding, paddingBottom: layout.bottomSafePadding + 24 },
+          ]}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <ResponsiveContainer maxWidth={layout.formMaxWidth}>
+            <GradCard style={{ marginBottom: 14 }}>
+              <Text style={{ color: '#F2E2B8', fontSize: 11, fontWeight: '800' }}>LIVE QUEUE STATUS</Text>
+              <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '800', marginTop: 4 }}>
+                {snap?.waitingCount ?? 0} Waiting · ~{snap?.estNextWaitMin ?? 15} min wait
+              </Text>
+              <Text style={{ color: 'rgba(255,255,255,0.82)', fontSize: 12, marginTop: 4 }}>
+                Status: {snap?.status ?? 'Checking'}
+              </Text>
+            </GradCard>
 
-        {detail && (
-          <Card>
-            <Text style={[styles.secTitle, { color: tokens.fg }]}>Select Service (optional)</Text>
-            <View style={styles.chipsRow}>
-              {detail.services.map((sv) => (
-                <Chip
-                  key={sv.id}
-                  label={`${sv.name} (${sv.durationMin}m)`}
-                  active={serviceId === sv.id}
-                  onPress={() => setServiceId(serviceId === sv.id ? undefined : sv.id)}
+            {detail && (
+              <Card>
+                <Text style={[styles.secTitle, { color: tokens.fg }]}>Select Service (optional)</Text>
+                <View style={styles.chipsRow}>
+                  {detail.services.map((sv) => (
+                    <Chip
+                      key={sv.id}
+                      label={`${sv.name} (${sv.durationMin}m)`}
+                      active={serviceId === sv.id}
+                      onPress={() => setServiceId(serviceId === sv.id ? undefined : sv.id)}
+                    />
+                  ))}
+                </View>
+                <TextField label="Notes" value={notes} onChangeText={setNotes} placeholder="Stylist preference or note…" containerStyle={{ marginTop: 12 }} />
+                <PrimaryButton
+                  title="Get Live Token"
+                  loading={busy}
+                  onPress={async () => {
+                    setBusy(true);
+                    try {
+                      const res = await joinQueue(params.artistId, { serviceId, notes });
+                      useUiStore.getState().toast(`Token #${res.tokenNumber} issued!`, 'success');
+                      navigation.replace('QueueStatus', { artistId: params.artistId });
+                    } catch (e) {
+                      useUiStore.getState().toast(e instanceof Error ? e.message : 'Could not join queue', 'error');
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
                 />
-              ))}
-            </View>
-            <TextField label="Notes" value={notes} onChangeText={setNotes} placeholder="Stylist preference or note…" containerStyle={{ marginTop: 12 }} />
-            <PrimaryButton
-              title="Get Live Token"
-              loading={busy}
-              onPress={async () => {
-                setBusy(true);
-                try {
-                  const res = await joinQueue(params.artistId, { serviceId, notes });
-                  useUiStore.getState().toast(`Token #${res.tokenNumber} issued!`, 'success');
-                  navigation.replace('QueueStatus', { artistId: params.artistId });
-                } catch (e) {
-                  useUiStore.getState().toast(e instanceof Error ? e.message : 'Could not join queue', 'error');
-                } finally {
-                  setBusy(false);
-                }
-              }}
-            />
-          </Card>
-        )}
-      </ScrollView>
+              </Card>
+            )}
+          </ResponsiveContainer>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </View>
   );
 }
 
 export function QueueStatusScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
   const { params } = useRoute<RouteProp<CustomerStackParamList, 'QueueStatus'>>();
   const tickets = useCustomerStore((s) => s.myQueueTickets);
@@ -445,31 +523,41 @@ export function QueueStatusScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
       <ScreenHeader title="Live Queue Tokens" onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={styles.scroll}>
-        {list.length === 0 ? (
-          <EmptyState icon="Ticket" title="No active queue tokens" body="Join a walk-in queue from any salon profile." />
-        ) : (
-          list.map((tk) => (
-            <Card key={tk.id} style={{ marginBottom: 12 }}>
-              <View style={styles.rowBetween}>
-                <Text style={{ fontSize: 22, fontWeight: '800', color: tokens.primary }}>Token #{tk.tokenNumber}</Text>
-                <StatusPill status={tk.status} tone={QUEUE_STATUS_HEX[tk.status]} />
-              </View>
-              <Text style={{ fontSize: 15, fontWeight: '700', color: tokens.fg, marginTop: 6 }}>{tk.artistName}</Text>
-              <Text style={{ fontSize: 13, color: tokens.mutedFg, marginTop: 2 }}>
-                {tk.serviceName} · Position #{tk.position ?? '—'} · ETA ~{tk.etaMin ?? 10} min
-              </Text>
-              {['WAITING', 'CALLED'].includes(tk.status) && (
-                <OutlineButton
-                  title="Leave Queue"
-                  tone="danger"
-                  onPress={() => void leaveQueue(tk.id)}
-                  style={{ marginTop: 12 }}
-                />
-              )}
-            </Card>
-          ))
-        )}
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingHorizontal: layout.horizontalPadding, paddingBottom: layout.bottomSafePadding + 20 },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        <ResponsiveContainer>
+          {list.length === 0 ? (
+            <EmptyState icon="Ticket" title="No active queue tokens" body="Join a walk-in queue from any salon profile." />
+          ) : (
+            list.map((tk) => (
+              <Card key={tk.id} style={{ marginBottom: 12 }}>
+                <View style={styles.rowBetween}>
+                  <Text style={{ fontSize: 22, fontWeight: '800', color: tokens.primary, flex: 1, minWidth: 0 }} numberOfLines={1}>
+                    Token #{tk.tokenNumber}
+                  </Text>
+                  <StatusPill status={tk.status} tone={QUEUE_STATUS_HEX[tk.status]} />
+                </View>
+                <Text style={{ fontSize: 15, fontWeight: '700', color: tokens.fg, marginTop: 6 }}>{tk.artistName}</Text>
+                <Text style={{ fontSize: 13, color: tokens.mutedFg, marginTop: 2 }}>
+                  {tk.serviceName} · Position #{tk.position ?? '—'} · ETA ~{tk.etaMin ?? 10} min
+                </Text>
+                {['WAITING', 'CALLED'].includes(tk.status) && (
+                  <OutlineButton
+                    title="Leave Queue"
+                    tone="danger"
+                    onPress={() => void leaveQueue(tk.id)}
+                    style={{ marginTop: 12 }}
+                  />
+                )}
+              </Card>
+            ))
+          )}
+        </ResponsiveContainer>
       </ScrollView>
     </View>
   );
@@ -477,6 +565,7 @@ export function QueueStatusScreen() {
 
 export function ConsultationsListScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
   const consultations = useCustomerStore((s) => s.consultations);
   const loadConsultations = useCustomerStore((s) => s.loadConsultations);
@@ -492,29 +581,39 @@ export function ConsultationsListScreen() {
         onBack={() => navigation.goBack()}
         right={<OutlineButton title="New" onPress={() => navigation.navigate('ConsultationNew')} style={{ paddingVertical: 5, paddingHorizontal: 10 }} />}
       />
-      <ScrollView contentContainerStyle={styles.scroll}>
-        {consultations.length === 0 ? (
-          <EmptyState
-            icon="MessageSquare"
-            title="No consultations yet"
-            body="Discuss bridal glam, hair color, or skin goals with a pro before booking."
-            actionLabel="Book Consultation"
-            onAction={() => navigation.navigate('ConsultationNew')}
-          />
-        ) : (
-          consultations.map((c) => (
-            <Card key={c.id} onPress={() => navigation.navigate('ConsultationDetail', { id: c.id })} style={{ marginBottom: 12 }}>
-              <View style={styles.rowBetween}>
-                <Text style={{ fontWeight: '800', color: tokens.fg }}>{c.ref}</Text>
-                <StatusPill status={c.status} />
-              </View>
-              <Text style={{ fontSize: 14, fontWeight: '700', color: tokens.fg, marginTop: 4 }}>{c.artist?.businessName}</Text>
-              <Text style={{ fontSize: 12, color: tokens.mutedFg, marginTop: 2 }} numberOfLines={2}>
-                {c.requirements}
-              </Text>
-            </Card>
-          ))
-        )}
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingHorizontal: layout.horizontalPadding, paddingBottom: layout.bottomSafePadding + 20 },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        <ResponsiveContainer>
+          {consultations.length === 0 ? (
+            <EmptyState
+              icon="MessageSquare"
+              title="No consultations yet"
+              body="Discuss bridal glam, hair color, or skin goals with a pro before booking."
+              actionLabel="Book Consultation"
+              onAction={() => navigation.navigate('ConsultationNew')}
+            />
+          ) : (
+            consultations.map((c) => (
+              <Card key={c.id} onPress={() => navigation.navigate('ConsultationDetail', { id: c.id })} style={{ marginBottom: 12 }}>
+                <View style={styles.rowBetween}>
+                  <Text style={{ fontWeight: '800', color: tokens.fg, flex: 1, minWidth: 0 }} numberOfLines={1}>
+                    {c.ref}
+                  </Text>
+                  <StatusPill status={c.status} />
+                </View>
+                <Text style={{ fontSize: 14, fontWeight: '700', color: tokens.fg, marginTop: 4 }}>{c.artist?.businessName}</Text>
+                <Text style={{ fontSize: 12, color: tokens.mutedFg, marginTop: 2 }} numberOfLines={2}>
+                  {c.requirements}
+                </Text>
+              </Card>
+            ))
+          )}
+        </ResponsiveContainer>
       </ScrollView>
     </View>
   );
@@ -522,6 +621,7 @@ export function ConsultationsListScreen() {
 
 export function ConsultationNewScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
   const { params } = useRoute<RouteProp<CustomerStackParamList, 'ConsultationNew'>>();
   const boot = useCustomerStore((s) => s.boot);
@@ -538,8 +638,17 @@ export function ConsultationNewScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
       <ScreenHeader title="New Consultation" onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <Text style={[styles.secTitle, { color: tokens.fg }]}>Topic</Text>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_BEHAVIOR}>
+        <ScrollView
+          contentContainerStyle={[
+            styles.scroll,
+            { paddingHorizontal: layout.horizontalPadding, paddingBottom: layout.bottomSafePadding + 24 },
+          ]}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <ResponsiveContainer maxWidth={layout.formMaxWidth}>
+            <Text style={[styles.secTitle, { color: tokens.fg }]}>Topic</Text>
         <View style={styles.chipsRow}>
           {Object.entries(CONSULTATION_TYPE_META).map(([k, v]) => (
             <Chip key={k} label={v.label} active={type === k} onPress={() => setType(k)} />
@@ -584,14 +693,18 @@ export function ConsultationNewScreen() {
             }}
           />
         </Card>
-      </ScrollView>
+          </ResponsiveContainer>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </View>
   );
 }
 
 export function ConsultationDetailScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
+  const scrollRef = React.useRef<ScrollView>(null);
   const { params } = useRoute<RouteProp<CustomerStackParamList, 'ConsultationDetail'>>();
   const c = useCustomerStore((s) => s.consultation);
   const loadConsultation = useCustomerStore((s) => s.loadConsultation);
@@ -617,43 +730,56 @@ export function ConsultationDetailScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
       <ScreenHeader title={c.ref} subtitle={c.artist?.businessName} onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <Card style={{ marginBottom: 12 }}>
-          <View style={styles.rowBetween}>
-            <StatusPill status={c.status} />
-            {c.fee > 0 && !c.feePaid && <PrimaryButton title={`Pay Fee ${money(c.fee)}`} onPress={() => setPayOpen(true)} />}
-          </View>
-          <Text style={{ fontSize: 13, color: tokens.fg, marginTop: 8 }}>{c.requirements}</Text>
-        </Card>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_BEHAVIOR}>
+        <ScrollView
+          ref={scrollRef}
+          contentContainerStyle={[
+            styles.scroll,
+            { paddingHorizontal: layout.horizontalPadding, paddingBottom: layout.bottomSafePadding + 24 },
+          ]}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <ResponsiveContainer maxWidth={layout.formMaxWidth}>
+            <Card style={{ marginBottom: 12 }}>
+              <View style={styles.rowBetween}>
+                <StatusPill status={c.status} />
+                {c.fee > 0 && !c.feePaid && <PrimaryButton title={`Pay Fee ${money(c.fee)}`} onPress={() => setPayOpen(true)} />}
+              </View>
+              <Text style={{ fontSize: 13, color: tokens.fg, marginTop: 8 }}>{c.requirements}</Text>
+            </Card>
 
-        {(c.messages ?? []).map((m) => (
-          <View
-            key={m.id}
-            style={[
-              styles.msgBubble,
-              {
-                alignSelf: m.fromCustomer ? 'flex-end' : 'flex-start',
-                backgroundColor: m.fromCustomer ? tokens.primary : tokens.card,
-                borderColor: tokens.border,
-              },
-            ]}
-          >
-            <Text style={{ color: m.fromCustomer ? tokens.primaryFg : tokens.fg, fontSize: 13 }}>{m.text}</Text>
-          </View>
-        ))}
+            {(c.messages ?? []).map((m) => (
+              <View
+                key={m.id}
+                style={[
+                  styles.msgBubble,
+                  {
+                    alignSelf: m.fromCustomer ? 'flex-end' : 'flex-start',
+                    backgroundColor: m.fromCustomer ? tokens.primary : tokens.card,
+                    borderColor: tokens.border,
+                  },
+                ]}
+              >
+                <Text style={{ color: m.fromCustomer ? tokens.primaryFg : tokens.fg, fontSize: 13 }}>{m.text}</Text>
+              </View>
+            ))}
 
-        <View style={{ marginTop: 12, gap: 8 }}>
-          <TextField label="Message" value={msg} onChangeText={setMsg} placeholder="Reply to artist…" />
-          <PrimaryButton
-            title="Send Message"
-            onPress={async () => {
-              if (!msg.trim()) return;
-              await sendMessage(c.id, { text: msg.trim() });
-              setMsg('');
-            }}
-          />
-        </View>
-      </ScrollView>
+            <View style={{ marginTop: 12, gap: 8 }}>
+              <TextField label="Message" value={msg} onChangeText={setMsg} placeholder="Reply to artist…" />
+              <PrimaryButton
+                title="Send Message"
+                onPress={async () => {
+                  if (!msg.trim()) return;
+                  await sendMessage(c.id, { text: msg.trim() });
+                  setMsg('');
+                  requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: true }));
+                }}
+              />
+            </View>
+          </ResponsiveContainer>
+        </ScrollView>
+      </KeyboardAvoidingView>
 
       <PaymentModal
         visible={payOpen}
@@ -668,6 +794,7 @@ export function ConsultationDetailScreen() {
 
 export function CustomDesignScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
   const { params } = useRoute<RouteProp<CustomerStackParamList, 'CustomDesign'>>();
   const submitDesign = useCustomerStore((s) => s.submitDesign);
@@ -683,8 +810,17 @@ export function CustomDesignScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
       <ScreenHeader title="Custom Look Request" onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <Card>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_BEHAVIOR}>
+        <ScrollView
+          contentContainerStyle={[
+            styles.scroll,
+            { paddingHorizontal: layout.horizontalPadding, paddingBottom: layout.bottomSafePadding + 24 },
+          ]}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <ResponsiveContainer maxWidth={layout.formMaxWidth}>
+            <Card>
           <TextField label="Style / Category" value={category} onChangeText={setCategory} />
           <TextField label="Length" value={length} onChangeText={setLength} />
           <TextField label="Shape" value={shape} onChangeText={setShape} />
@@ -719,13 +855,16 @@ export function CustomDesignScreen() {
             }}
           />
         </Card>
-      </ScrollView>
+          </ResponsiveContainer>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </View>
   );
 }
 
 export function LoyaltyWalletScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
   const { params } = useRoute<RouteProp<CustomerStackParamList, 'LoyaltyWallet'>>();
   const accounts = useCustomerStore((s) => s.loyaltyAccounts);
@@ -748,10 +887,21 @@ export function LoyaltyWalletScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
       <ScreenHeader title="Loyalty & Points" onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={styles.scroll}>
-        {accounts.length > 0 && (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 14 }}>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingHorizontal: layout.horizontalPadding, paddingBottom: layout.bottomSafePadding + 20 },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        <ResponsiveContainer>
+          {accounts.length > 0 && (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={{ marginBottom: 14, marginHorizontal: -layout.horizontalPadding }}
+              contentContainerStyle={{ paddingHorizontal: layout.horizontalPadding, gap: 8 }}
+            >
               {accounts.map((acc) => (
                 <Chip
                   key={acc.id}
@@ -760,46 +910,48 @@ export function LoyaltyWalletScreen() {
                   onPress={() => setSelectedArtist(acc.artistId)}
                 />
               ))}
-            </View>
-          </ScrollView>
-        )}
+            </ScrollView>
+          )}
 
-        {detail ? (
-          <View>
-            <GradCard style={{ marginBottom: 14 }}>
-              <Text style={{ color: '#F2E2B8', fontSize: 11, fontWeight: '800' }}>{detail.program.name}</Text>
-              <Text style={{ color: '#FFFFFF', fontSize: 28, fontWeight: '800', marginTop: 4 }}>
-                {detail.account.balance} Points
-              </Text>
-              <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12, marginTop: 4 }}>
-                Tier: {detail.account.tier?.name ?? 'Member'} · Lifetime {detail.account.lifetimeEarned} pts
-              </Text>
-            </GradCard>
+          {detail ? (
+            <View>
+              <GradCard style={{ marginBottom: 14 }}>
+                <Text style={{ color: '#F2E2B8', fontSize: 11, fontWeight: '800' }}>{detail.program.name}</Text>
+                <Text style={{ color: '#FFFFFF', fontSize: 28, fontWeight: '800', marginTop: 4 }}>
+                  {detail.account.balance} Points
+                </Text>
+                <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12, marginTop: 4 }}>
+                  Tier: {detail.account.tier?.name ?? 'Member'} · Lifetime {detail.account.lifetimeEarned} pts
+                </Text>
+              </GradCard>
 
-            <Text style={[styles.secTitle, { color: tokens.fg }]}>Redeemable Rewards</Text>
-            {detail.rewards.map((r) => (
-              <Card key={r.id} style={{ marginBottom: 10 }}>
-                <View style={styles.rowBetween}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ fontWeight: '800', color: tokens.fg }}>{r.name}</Text>
-                    <Text style={{ fontSize: 12, color: tokens.mutedFg }}>{r.description}</Text>
+              <Text style={[styles.secTitle, { color: tokens.fg }]}>Redeemable Rewards</Text>
+              {detail.rewards.map((r) => (
+                <Card key={r.id} style={{ marginBottom: 10 }}>
+                  <View style={styles.rowBetween}>
+                    <View style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
+                      <Text style={{ fontWeight: '800', color: tokens.fg }} numberOfLines={1}>
+                        {r.name}
+                      </Text>
+                      <Text style={{ fontSize: 12, color: tokens.mutedFg }}>{r.description}</Text>
+                    </View>
+                    <OutlineButton
+                      title={`${r.cost} pts`}
+                      disabled={!r.eligible}
+                      tone="primary"
+                      onPress={async () => {
+                        const res = await redeemReward(detail.program.artistId, r.id);
+                        useUiStore.getState().toast(res.redemption?.couponCode ? `Code: ${res.redemption.couponCode}` : 'Reward redeemed!', 'success');
+                      }}
+                    />
                   </View>
-                  <OutlineButton
-                    title={`${r.cost} pts`}
-                    disabled={!r.eligible}
-                    tone="primary"
-                    onPress={async () => {
-                      const res = await redeemReward(detail.program.artistId, r.id);
-                      useUiStore.getState().toast(res.redemption?.couponCode ? `Code: ${res.redemption.couponCode}` : 'Reward redeemed!', 'success');
-                    }}
-                  />
-                </View>
-              </Card>
-            ))}
-          </View>
-        ) : (
-          <EmptyState icon="Award" title="No loyalty accounts yet" body="Complete a visit at a participating studio to start earning points." />
-        )}
+                </Card>
+              ))}
+            </View>
+          ) : (
+            <EmptyState icon="Award" title="No loyalty accounts yet" body="Complete a visit at a participating studio to start earning points." />
+          )}
+        </ResponsiveContainer>
       </ScrollView>
     </View>
   );
@@ -807,6 +959,7 @@ export function LoyaltyWalletScreen() {
 
 export function MembershipsScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
   const subs = useCustomerStore((s) => s.myMemberships);
   const loadMyMemberships = useCustomerStore((s) => s.loadMyMemberships);
@@ -820,32 +973,42 @@ export function MembershipsScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
       <ScreenHeader title="VIP Memberships" onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={styles.scroll}>
-        {subs.length === 0 ? (
-          <EmptyState icon="Crown" title="No active memberships" body="Join a studio VIP plan from any artist's detail page for priority slots & discounts." />
-        ) : (
-          subs.map((sub) => {
-            const tierColors = TIER_HEX[sub.planTier]?.grad ?? [tokens.deep, tokens.plum];
-            return (
-              <GradCard key={sub.id} colors={tierColors} style={{ marginBottom: 12 }}>
-                <View style={styles.rowBetween}>
-                  <Text style={{ color: '#FDE68A', fontSize: 11, fontWeight: '800' }}>{sub.planTier} · {sub.status}</Text>
-                  <Text style={{ color: '#FFFFFF', fontSize: 12 }}>{sub.discountPct}% OFF</Text>
-                </View>
-                <Text style={{ color: '#FFFFFF', fontSize: 19, fontWeight: '800', marginTop: 4 }}>{sub.planName}</Text>
-                <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12, marginTop: 2 }}>
-                  {sub.artistName} · Renews {fmtDate(sub.renewsAt)}
-                </Text>
-                <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
-                  <OutlineButton title="Renew" onPress={() => void renew(sub.id)} style={{ flex: 1 }} />
-                  {sub.status === 'ACTIVE' && (
-                    <OutlineButton title="Cancel" onPress={() => void cancel(sub.id, 'No longer needed')} style={{ flex: 1 }} />
-                  )}
-                </View>
-              </GradCard>
-            );
-          })
-        )}
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingHorizontal: layout.horizontalPadding, paddingBottom: layout.bottomSafePadding + 20 },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        <ResponsiveContainer>
+          {subs.length === 0 ? (
+            <EmptyState icon="Crown" title="No active memberships" body="Join a studio VIP plan from any artist's detail page for priority slots & discounts." />
+          ) : (
+            subs.map((sub) => {
+              const tierColors = TIER_HEX[sub.planTier]?.grad ?? [tokens.deep, tokens.plum];
+              return (
+                <GradCard key={sub.id} colors={tierColors} style={{ marginBottom: 12 }}>
+                  <View style={styles.rowBetween}>
+                    <Text style={{ color: '#FDE68A', fontSize: 11, fontWeight: '800', flex: 1, minWidth: 0 }} numberOfLines={1}>
+                      {sub.planTier} · {sub.status}
+                    </Text>
+                    <Text style={{ color: '#FFFFFF', fontSize: 12 }}>{sub.discountPct}% OFF</Text>
+                  </View>
+                  <Text style={{ color: '#FFFFFF', fontSize: 19, fontWeight: '800', marginTop: 4 }}>{sub.planName}</Text>
+                  <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12, marginTop: 2 }}>
+                    {sub.artistName} · Renews {fmtDate(sub.renewsAt)}
+                  </Text>
+                  <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
+                    <OutlineButton title="Renew" onPress={() => void renew(sub.id)} style={{ flex: 1 }} />
+                    {sub.status === 'ACTIVE' && (
+                      <OutlineButton title="Cancel" onPress={() => void cancel(sub.id, 'No longer needed')} style={{ flex: 1 }} />
+                    )}
+                  </View>
+                </GradCard>
+              );
+            })
+          )}
+        </ResponsiveContainer>
       </ScrollView>
     </View>
   );
@@ -853,6 +1016,7 @@ export function MembershipsScreen() {
 
 export function WalletScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
   const wallet = useCustomerStore((s) => s.wallet);
   const feed = useCustomerStore((s) => s.walletFeed);
@@ -869,16 +1033,25 @@ export function WalletScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
       <ScreenHeader title="VELORIA Wallet" onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <GradCard style={{ marginBottom: 14 }}>
-          <Text style={{ color: '#F2E2B8', fontSize: 11, fontWeight: '800' }}>AVAILABLE BALANCE</Text>
-          <Money amount={wallet?.balance ?? 0} style={{ color: '#FFFFFF', fontSize: 32, marginTop: 4 }} />
-          <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-            {[500, 1000, 2500].map((v) => (
-              <Chip key={v} label={`+${money(v)}`} onPress={() => setAmount(String(v))} />
-            ))}
-          </View>
-        </GradCard>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_BEHAVIOR}>
+        <ScrollView
+          contentContainerStyle={[
+            styles.scroll,
+            { paddingHorizontal: layout.horizontalPadding, paddingBottom: layout.bottomSafePadding + 24 },
+          ]}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <ResponsiveContainer maxWidth={layout.formMaxWidth}>
+            <GradCard style={{ marginBottom: 14 }}>
+              <Text style={{ color: '#F2E2B8', fontSize: 11, fontWeight: '800' }}>AVAILABLE BALANCE</Text>
+              <Money amount={wallet?.balance ?? 0} style={{ color: '#FFFFFF', fontSize: 32, marginTop: 4 }} />
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
+                {[500, 1000, 2500].map((v) => (
+                  <Chip key={v} label={`+${money(v)}`} onPress={() => setAmount(String(v))} />
+                ))}
+              </View>
+            </GradCard>
 
         <Card style={{ marginBottom: 16 }}>
           <TextField label="Top-Up Amount" value={amount} onChangeText={setAmount} keyboardType="number-pad" />
@@ -900,9 +1073,13 @@ export function WalletScreen() {
           return (
             <Card key={tx.id} style={{ marginBottom: 8 }}>
               <View style={styles.rowBetween}>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontWeight: '700', color: tokens.fg }}>{meta.label}</Text>
-                  <Text style={{ fontSize: 11, color: tokens.mutedFg }}>{tx.description ?? timeAgo(tx.createdAt)}</Text>
+                <View style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
+                  <Text style={{ fontWeight: '700', color: tokens.fg }} numberOfLines={1}>
+                    {meta.label}
+                  </Text>
+                  <Text style={{ fontSize: 11, color: tokens.mutedFg }} numberOfLines={1}>
+                    {tx.description ?? timeAgo(tx.createdAt)}
+                  </Text>
                 </View>
                 <Text style={{ fontWeight: '800', color: tx.direction === 'CREDIT' ? '#16A34A' : tokens.fg }}>
                   {meta.sign}
@@ -912,7 +1089,9 @@ export function WalletScreen() {
             </Card>
           );
         })}
-      </ScrollView>
+          </ResponsiveContainer>
+        </ScrollView>
+      </KeyboardAvoidingView>
 
       <PaymentModal
         visible={payOpen}
@@ -927,7 +1106,9 @@ export function WalletScreen() {
 
 export function ConciergeScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
+  const scrollRef = React.useRef<ScrollView>(null);
   const [convId, setConvId] = React.useState<string | null>(null);
   const [messages, setMessages] = React.useState<{ role: 'user' | 'assistant'; text: string }[]>([
     { role: 'assistant', text: 'Hi! Ask me to find nearby nail artists, hair stylists, available slots today, or explain studio policies.' },
@@ -959,43 +1140,67 @@ export function ConciergeScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
       <ScreenHeader title="VELORIA Concierge AI" subtitle="Smart beauty & booking assistant" onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={styles.chipsRow}>
-          {['Best gel manicure nearby', 'Available slots today', 'Compare bridal packages'].map((p) => (
-            <Chip key={p} label={p} onPress={() => void send(p)} />
-          ))}
-        </View>
-        <View style={{ marginTop: 14 }}>
-          {messages.map((m, idx) => (
-            <View
-              key={idx}
-              style={[
-                styles.msgBubble,
-                {
-                  alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start',
-                  backgroundColor: m.role === 'user' ? tokens.primary : tokens.card,
-                  borderColor: tokens.border,
-                },
-              ]}
-            >
-              <Text style={{ color: m.role === 'user' ? tokens.primaryFg : tokens.fg, fontSize: 13, lineHeight: 19 }}>{m.text}</Text>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_BEHAVIOR}>
+        <ScrollView
+          ref={scrollRef}
+          contentContainerStyle={[styles.scroll, { paddingHorizontal: layout.horizontalPadding, paddingBottom: 20 }]}
+          keyboardShouldPersistTaps="handled"
+          onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: true })}
+          showsVerticalScrollIndicator={false}
+        >
+          <ResponsiveContainer maxWidth={layout.formMaxWidth}>
+            <View style={styles.chipsRow}>
+              {['Best gel manicure nearby', 'Available slots today', 'Compare bridal packages'].map((p) => (
+                <Chip key={p} label={p} onPress={() => void send(p)} />
+              ))}
             </View>
-          ))}
+            <View style={{ marginTop: 14 }}>
+              {messages.map((m, idx) => (
+                <View
+                  key={idx}
+                  style={[
+                    styles.msgBubble,
+                    {
+                      alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start',
+                      backgroundColor: m.role === 'user' ? tokens.primary : tokens.card,
+                      borderColor: tokens.border,
+                    },
+                  ]}
+                >
+                  <Text style={{ color: m.role === 'user' ? tokens.primaryFg : tokens.fg, fontSize: 13, lineHeight: 19 }}>{m.text}</Text>
+                </View>
+              ))}
+            </View>
+          </ResponsiveContainer>
+        </ScrollView>
+        <View
+          style={[
+            styles.chatInputBar,
+            {
+              backgroundColor: tokens.card,
+              borderTopColor: tokens.border,
+              paddingBottom: Math.max(layout.insets.bottom, 10),
+              paddingLeft: layout.horizontalPadding,
+              paddingRight: layout.horizontalPadding,
+            },
+          ]}
+        >
+          <ResponsiveContainer maxWidth={layout.formMaxWidth} style={styles.chatInputInner}>
+            <TextField value={input} onChangeText={setInput} placeholder="Ask VELORIA Concierge…" containerStyle={{ flex: 1, marginBottom: 0 }} />
+            <PrimaryButton title={sending ? '…' : 'Send'} onPress={() => void send(input)} disabled={sending} />
+          </ResponsiveContainer>
         </View>
-      </ScrollView>
-      <View style={[styles.chatInputBar, { backgroundColor: tokens.card, borderTopColor: tokens.border }]}>
-        <TextField value={input} onChangeText={setInput} placeholder="Ask VELORIA Concierge…" containerStyle={{ flex: 1, marginBottom: 0 }} />
-        <PrimaryButton title={sending ? '…' : 'Send'} onPress={() => void send(input)} disabled={sending} />
-      </View>
+      </KeyboardAvoidingView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  scroll: { padding: 16, paddingBottom: 40 },
+  scroll: { paddingVertical: 16, paddingBottom: 40 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   secTitle: { fontSize: 15, fontWeight: '800', marginBottom: 8 },
   chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   msgBubble: { maxWidth: '84%', padding: 12, borderRadius: 16, borderWidth: 1, marginBottom: 10 },
-  chatInputBar: { flexDirection: 'row', gap: 8, alignItems: 'center', padding: 12, borderTopWidth: 1 },
+  chatInputBar: { paddingTop: 10, borderTopWidth: 1 },
+  chatInputInner: { flexDirection: 'row', gap: 8, alignItems: 'center' },
 });

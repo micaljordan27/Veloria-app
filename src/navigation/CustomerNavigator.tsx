@@ -3,7 +3,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Calendar, Compass, Home, ShoppingBag, User } from 'lucide-react-native';
 import { useTheme } from '../components/theme/ThemeProvider';
-import { useRealtimeCustomer } from '../hooks';
+import { useRealtimeCustomer, useResponsiveLayout } from '../hooks';
 import { useShopStore } from '../store';
 import type { CustomerStackParamList, CustomerTabParamList } from '../types/navigation';
 import { HomeScreen } from '../screens/customer/HomeScreen';
@@ -53,6 +53,7 @@ const Stack = createNativeStackNavigator<CustomerStackParamList>();
 
 function CustomerTabs() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const cartCount = useShopStore((s) => s.cartCount);
 
   return (
@@ -64,11 +65,12 @@ function CustomerTabs() {
         tabBarStyle: {
           backgroundColor: tokens.card,
           borderTopColor: tokens.border,
-          height: 62,
-          paddingBottom: 8,
+          height: layout.tabBarHeight,
+          paddingBottom: layout.tabBarBottomPadding,
           paddingTop: 6,
         },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '700' },
+        tabBarItemStyle: { minWidth: 0, paddingHorizontal: 2 },
+        tabBarLabelStyle: { fontSize: layout.isCompact ? 10 : 11, fontWeight: '700' },
       }}
     >
       <Tab.Screen

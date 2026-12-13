@@ -1,9 +1,10 @@
 import * as React from 'react';
 import { Linking, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { Gift, Share2 } from 'lucide-react-native';
-import { Card, GradCard, OutlineButton, PrimaryButton, StatusPill } from '../ui';
+import { Card, GradCard, OutlineButton, PrimaryButton, ResponsiveContainer, StatusPill } from '../ui';
 import { useTheme } from '../theme/ThemeProvider';
 import { useUiStore } from '../../store';
+import { useResponsiveLayout } from '../../hooks/responsive';
 import type { ReferralView, SharePlan } from '../../types/veloria';
 
 export function InviteView({
@@ -18,6 +19,7 @@ export function InviteView({
   loading?: boolean;
 }) {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const [sharing, setSharing] = React.useState(false);
 
   const handleNativeShare = async () => {
@@ -46,8 +48,15 @@ export function InviteView({
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.wrap}>
-      <GradCard>
+    <ScrollView
+      contentContainerStyle={[
+        styles.wrap,
+        { paddingHorizontal: layout.horizontalPadding, paddingBottom: layout.bottomSafePadding + 24 },
+      ]}
+      showsVerticalScrollIndicator={false}
+    >
+      <ResponsiveContainer maxWidth={layout.contentMaxWidth}>
+        <GradCard>
         <View style={styles.heroTop}>
           <Gift size={24} color="#FFFFFF" />
           <Text style={styles.heroTag}>{targetKind === 'ARTIST' ? 'Artist Network Invite' : 'Refer & Earn'}</Text>
@@ -69,16 +78,25 @@ export function InviteView({
 
       <Card style={{ marginTop: 14 }}>
         <Text style={[styles.secTitle, { color: tokens.fg }]}>Referral Stats</Text>
-        <View style={styles.statGrid}>
+        <View style={[styles.statGrid, layout.isCompact && styles.statGridCompact]}>
           {[
             { label: 'Shares', value: referral?.stats.shares ?? 0 },
             { label: 'Clicks', value: referral?.stats.clicks ?? 0 },
             { label: 'Signups', value: referral?.stats.signups ?? 0 },
             { label: 'Rewarded', value: referral?.stats.completed ?? 0 },
           ].map((s) => (
-            <View key={s.label} style={[styles.statCell, { backgroundColor: tokens.muted }]}>
+            <View
+              key={s.label}
+              style={[
+                styles.statCell,
+                layout.isCompact && styles.statCellCompact,
+                { backgroundColor: tokens.muted },
+              ]}
+            >
               <Text style={[styles.statNum, { color: tokens.primary }]}>{s.value}</Text>
-              <Text style={[styles.statLbl, { color: tokens.mutedFg }]}>{s.label}</Text>
+              <Text style={[styles.statLbl, { color: tokens.mutedFg }]} numberOfLines={1}>
+                {s.label}
+              </Text>
             </View>
           ))}
         </View>
@@ -92,15 +110,20 @@ export function InviteView({
           </View>
           {referral!.records.map((r) => (
             <View key={r.id} style={[styles.recRow, { borderTopColor: tokens.border }]}>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.recName, { color: tokens.fg }]}>{r.inviteeName}</Text>
-                <Text style={[styles.recRole, { color: tokens.mutedFg }]}>{r.inviteeRole}</Text>
+              <View style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
+                <Text style={[styles.recName, { color: tokens.fg }]} numberOfLines={1}>
+                  {r.inviteeName}
+                </Text>
+                <Text style={[styles.recRole, { color: tokens.mutedFg }]} numberOfLines={1}>
+                  {r.inviteeRole}
+                </Text>
               </View>
               <StatusPill status={r.status} />
             </View>
           ))}
         </Card>
       )}
+      </ResponsiveContainer>
     </ScrollView>
   );
 }
@@ -117,7 +140,9 @@ const styles = StyleSheet.create({
   actions: { gap: 10, marginTop: 14 },
   secTitle: { fontSize: 15, fontWeight: '800', marginBottom: 10 },
   statGrid: { flexDirection: 'row', gap: 8 },
-  statCell: { flex: 1, padding: 10, borderRadius: 12, alignItems: 'center' },
+  statGridCompact: { flexWrap: 'wrap' },
+  statCell: { flex: 1, minWidth: 0, padding: 10, borderRadius: 12, alignItems: 'center' },
+  statCellCompact: { flex: 0, flexBasis: '47%', flexGrow: 1 },
   statNum: { fontSize: 18, fontWeight: '800' },
   statLbl: { fontSize: 11, marginTop: 2 },
   rowHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },

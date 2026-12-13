@@ -1,14 +1,16 @@
 import * as React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AlertTriangle } from 'lucide-react-native';
-import { Card, Chip, OutlineButton, PrimaryButton, StatusPill, TextField } from '../ui';
+import { Card, Chip, OutlineButton, PrimaryButton, ResponsiveContainer, StatusPill, TextField } from '../ui';
 import { useTheme } from '../theme/ThemeProvider';
 import { DELETION_REASONS } from '../../config/constants';
 import { useAuthStore, useUiStore } from '../../store';
 import { money } from '../../services/format';
+import { KEYBOARD_BEHAVIOR, useResponsiveLayout } from '../../hooks/responsive';
 
 export function DeleteAccountView() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const data = useAuthStore((s) => s.deletionData);
   const load = useAuthStore((s) => s.loadDeletion);
   const requestOtp = useAuthStore((s) => s.requestDeletionOtp);
@@ -60,8 +62,17 @@ export function DeleteAccountView() {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.wrap}>
-      <Card style={{ borderColor: '#FCA5A5' }}>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_BEHAVIOR}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.wrap,
+          { paddingHorizontal: layout.horizontalPadding, paddingBottom: layout.bottomSafePadding + 24 },
+        ]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <ResponsiveContainer maxWidth={layout.formMaxWidth}>
+          <Card style={{ borderColor: '#FCA5A5' }}>
         <View style={styles.warnRow}>
           <AlertTriangle size={20} color="#DC2626" />
           <Text style={[styles.warnTitle, { color: '#DC2626' }]}>Account Deletion Request</Text>
@@ -129,7 +140,9 @@ export function DeleteAccountView() {
           )}
         </Card>
       )}
-    </ScrollView>
+        </ResponsiveContainer>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 

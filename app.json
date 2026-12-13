@@ -33,6 +33,7 @@
         "CAMERA",
         "READ_MEDIA_IMAGES"
       ],
+      "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false
     },
     "web": {

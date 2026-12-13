@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   FlatList,
   Image,
+  KeyboardAvoidingView,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -11,7 +12,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import { useNavigation, useRoute, useScrollToTop, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Heart, MapPin, Minus, Plus, Search, ShoppingBag, Trash2 } from 'lucide-react-native';
 import { useTheme } from '../../components/theme/ThemeProvider';
@@ -20,14 +21,17 @@ import {
   Card,
   Chip,
   EmptyState,
+  FocusStatusBar,
   GradCard,
   Money,
   OutlineButton,
   PrimaryButton,
+  ResponsiveContainer,
   ScreenHeader,
   SectionHeader,
   StarRow,
   StatusPill,
+  StickyFooter,
   TextField,
 } from '../../components/ui';
 import { AddressSheet } from '../../components/shared/AddressSheet';
@@ -35,6 +39,7 @@ import { PaymentModal } from '../../components/shared/PaymentModal';
 import { SHOP_CANCELLABLE, SHOP_ORDER_STATUS_HEX, SHOP_RETURNABLE } from '../../config/constants';
 import { api, resolveMediaUrl } from '../../services/apiClient';
 import { addressShortLine, addressTitle, fmtDate, money } from '../../services/format';
+import { KEYBOARD_BEHAVIOR, useResponsiveLayout } from '../../hooks';
 import { useAuthStore, useCustomerStore, useShopStore, useUiStore } from '../../store';
 import type { CustomerStackParamList } from '../../types/navigation';
 import type { ShopProductCard } from '../../types/veloria';
@@ -98,7 +103,10 @@ function ProductCardTile({
 
 export function ShopHomeScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
+  const scrollRef = React.useRef<ScrollView>(null);
+  useScrollToTop(scrollRef);
   const boot = useShopStore((s) => s.boot);
   const loading = useShopStore((s) => s.bootLoading);
   const loadBoot = useShopStore((s) => s.loadBoot);
@@ -114,53 +122,81 @@ export function ShopHomeScreen() {
     void loadAll();
   }, [loadAll]);
 
+  const tileWidth = layout.getTileWidth(layout.gridColumns, layout.horizontalPadding * 2, 10, layout.contentMaxWidth);
+
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
-      <View style={[styles.shopHeader, { borderBottomColor: tokens.border }]}>
-        <View style={styles.rowBetween}>
-          <Text style={[styles.shopTitle, { color: tokens.fg }]}>VELORIA Shop</Text>
-          <View style={styles.headerActions}>
-            <OutlineButton
-              title="Orders"
-              onPress={() => navigation.navigate('ShopOrders')}
-              style={{ paddingVertical: 6, paddingHorizontal: 12 }}
-            />
-            <Pressable
-              onPress={() => navigation.navigate('ShopCart')}
-              style={[styles.cartBtn, { backgroundColor: tokens.tintA, borderColor: tokens.border }]}
-            >
-              <ShoppingBag size={18} color={tokens.primary} />
-              {cartCount > 0 && (
-                <View style={[styles.cartBadge, { backgroundColor: tokens.accent }]}>
-                  <Text style={styles.cartBadgeTxt}>{cartCount}</Text>
-                </View>
-              )}
-            </Pressable>
+      <FocusStatusBar style="auto" />
+      <View
+        style={[
+          styles.shopHeader,
+          {
+            borderBottomColor: tokens.border,
+            paddingTop: layout.headerTopPadding,
+            paddingHorizontal: layout.horizontalPadding,
+          },
+        ]}
+      >
+        <ResponsiveContainer>
+          <View style={styles.rowBetween}>
+            <Text style={[styles.shopTitle, { color: tokens.fg, flex: 1, minWidth: 0 }]} numberOfLines={1}>
+              VELORIA Shop
+            </Text>
+            <View style={styles.headerActions}>
+              <OutlineButton
+                title="Orders"
+                onPress={() => navigation.navigate('ShopOrders')}
+                style={{ paddingVertical: 6, paddingHorizontal: 12 }}
+              />
+              <Pressable
+                onPress={() => navigation.navigate('ShopCart')}
+                style={[styles.cartBtn, { backgroundColor: tokens.tintA, borderColor: tokens.border }]}
+              >
+                <ShoppingBag size={18} color={tokens.primary} />
+                {cartCount > 0 && (
+                  <View style={[styles.cartBadge, { backgroundColor: tokens.accent }]}>
+                    <Text style={styles.cartBadgeTxt}>{cartCount}</Text>
+                  </View>
+                )}
+              </Pressable>
+            </View>
           </View>
-        </View>
 
-        <Pressable
-          onPress={() => navigation.navigate('ShopSearch')}
-          style={[styles.searchBox, { backgroundColor: tokens.card, borderColor: tokens.border }]}
-        >
-          <Search size={16} color={tokens.mutedFg} />
-          <Text style={{ fontSize: 13, color: tokens.mutedFg }}>Search serums, nail kits, shampoos…</Text>
-        </Pressable>
+          <Pressable
+            onPress={() => navigation.navigate('ShopSearch')}
+            style={[styles.searchBox, { backgroundColor: tokens.card, borderColor: tokens.border }]}
+          >
+            <Search size={16} color={tokens.mutedFg} />
+            <Text style={{ fontSize: 13, color: tokens.mutedFg, flex: 1 }} numberOfLines={1}>
+              Search serums, nail kits, shampoos…
+            </Text>
+          </Pressable>
+        </ResponsiveContainer>
       </View>
 
       <ScrollView
-        contentContainerStyle={styles.scroll}
+        ref={scrollRef}
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingHorizontal: layout.horizontalPadding, paddingBottom: layout.bottomSafePadding + 20 },
+        ]}
+        showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={loadAll} tintColor={tokens.primary} />}
       >
-        {(boot?.categories?.length ?? 0) > 0 && (
-          <View style={{ marginBottom: 18 }}>
-            <SectionHeader
-              title="Shop Categories"
-              actionLabel="Browse"
-              onAction={() => navigation.navigate('ShopCategory', { title: 'All Products' })}
-            />
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              <View style={{ flexDirection: 'row', gap: 8 }}>
+        <ResponsiveContainer>
+          {(boot?.categories?.length ?? 0) > 0 && (
+            <View style={{ marginBottom: 18 }}>
+              <SectionHeader
+                title="Shop Categories"
+                actionLabel="Browse"
+                onAction={() => navigation.navigate('ShopCategory', { title: 'All Products' })}
+              />
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={{ marginHorizontal: -layout.horizontalPadding }}
+                contentContainerStyle={{ paddingHorizontal: layout.horizontalPadding, gap: 8 }}
+              >
                 {boot!.categories.map((c) => (
                   <Chip
                     key={c.key}
@@ -168,66 +204,72 @@ export function ShopHomeScreen() {
                     onPress={() => navigation.navigate('ShopCategory', { categoryKey: c.key, title: c.name })}
                   />
                 ))}
-              </View>
-            </ScrollView>
-          </View>
-        )}
+              </ScrollView>
+            </View>
+          )}
 
-        {(boot?.banners?.length ?? 0) > 0 && (
-          <GradCard
-            onPress={() => navigation.navigate('ShopCategory', { title: 'Featured Drops' })}
-            style={{ marginBottom: 18 }}
-          >
-            <Text style={{ color: '#F2E2B8', fontSize: 11, fontWeight: '800' }}>CURATED BEAUTY STORE</Text>
-            <Text style={{ color: '#FFFFFF', fontSize: 19, fontWeight: '800', marginTop: 4 }}>
-              {boot!.banners[0].title}
-            </Text>
-            <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12, marginTop: 4 }}>
-              {boot!.banners[0].subtitle}
-            </Text>
-          </GradCard>
-        )}
+          {(boot?.banners?.length ?? 0) > 0 && (
+            <GradCard
+              onPress={() => navigation.navigate('ShopCategory', { title: 'Featured Drops' })}
+              style={{ marginBottom: 18 }}
+            >
+              <Text style={{ color: '#F2E2B8', fontSize: 11, fontWeight: '800' }}>CURATED BEAUTY STORE</Text>
+              <Text style={{ color: '#FFFFFF', fontSize: 19, fontWeight: '800', marginTop: 4 }}>
+                {boot!.banners[0].title}
+              </Text>
+              <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12, marginTop: 4 }}>
+                {boot!.banners[0].subtitle}
+              </Text>
+            </GradCard>
+          )}
 
-        {(boot?.featured?.length ?? 0) > 0 && (
-          <View style={{ marginBottom: 20 }}>
-            <SectionHeader
-              title="Featured Bestsellers"
-              actionLabel="See all"
-              onAction={() => navigation.navigate('ShopCategory', { title: 'Featured' })}
-            />
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              <View style={{ flexDirection: 'row', gap: 12 }}>
+          {(boot?.featured?.length ?? 0) > 0 && (
+            <View style={{ marginBottom: 20 }}>
+              <SectionHeader
+                title="Featured Bestsellers"
+                actionLabel="See all"
+                onAction={() => navigation.navigate('ShopCategory', { title: 'Featured' })}
+              />
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={{ marginHorizontal: -layout.horizontalPadding }}
+                contentContainerStyle={{ paddingHorizontal: layout.horizontalPadding, gap: 12 }}
+              >
                 {boot!.featured.map((p) => (
                   <ProductCardTile key={p.id} item={p} />
                 ))}
-              </View>
-            </ScrollView>
-          </View>
-        )}
+              </ScrollView>
+            </View>
+          )}
 
-        {(boot?.trending?.length ?? 0) > 0 && (
-          <View style={{ marginBottom: 20 }}>
-            <SectionHeader title="Trending Now" />
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              <View style={{ flexDirection: 'row', gap: 12 }}>
+          {(boot?.trending?.length ?? 0) > 0 && (
+            <View style={{ marginBottom: 20 }}>
+              <SectionHeader title="Trending Now" />
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={{ marginHorizontal: -layout.horizontalPadding }}
+                contentContainerStyle={{ paddingHorizontal: layout.horizontalPadding, gap: 12 }}
+              >
                 {boot!.trending.map((p) => (
                   <ProductCardTile key={p.id} item={p} />
                 ))}
-              </View>
-            </ScrollView>
-          </View>
-        )}
-
-        {(boot?.newArrivals?.length ?? 0) > 0 && (
-          <View>
-            <SectionHeader title="New Arrivals" />
-            <View style={styles.gridWrap}>
-              {boot!.newArrivals.slice(0, 6).map((p) => (
-                <ProductCardTile key={p.id} item={p} width="48%" />
-              ))}
+              </ScrollView>
             </View>
-          </View>
-        )}
+          )}
+
+          {(boot?.newArrivals?.length ?? 0) > 0 && (
+            <View>
+              <SectionHeader title="New Arrivals" />
+              <View style={styles.gridWrap}>
+                {boot!.newArrivals.slice(0, 6).map((p) => (
+                  <ProductCardTile key={p.id} item={p} width={tileWidth} />
+                ))}
+              </View>
+            </View>
+          )}
+        </ResponsiveContainer>
       </ScrollView>
     </View>
   );
@@ -235,6 +277,7 @@ export function ShopHomeScreen() {
 
 export function ShopCategoryScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
   const { params } = useRoute<RouteProp<CustomerStackParamList, 'ShopCategory'>>();
   const listing = useShopStore((s) => s.listing);
@@ -242,6 +285,7 @@ export function ShopCategoryScreen() {
   const loadListing = useShopStore((s) => s.loadListing);
 
   const [sort, setSort] = React.useState('popular');
+  const tileWidth = layout.getTileWidth(layout.gridColumns, layout.horizontalPadding * 2, 10, layout.contentMaxWidth);
 
   React.useEffect(() => {
     void loadListing({ category: params?.categoryKey, sort, page: 1 });
@@ -250,8 +294,13 @@ export function ShopCategoryScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
       <ScreenHeader title={params?.title ?? 'Catalog'} onBack={() => navigation.goBack()} />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ maxHeight: 52, paddingHorizontal: 16 }}>
-        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', paddingVertical: 8 }}>
+      <View style={{ width: '100%', maxWidth: layout.contentMaxWidth, alignSelf: 'center' }}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={{ flexGrow: 0 }}
+          contentContainerStyle={{ paddingHorizontal: layout.horizontalPadding, paddingVertical: 10, gap: 8, alignItems: 'center' }}
+        >
           {[
             { k: 'popular', l: 'Popular' },
             { k: 'price_asc', l: 'Price: Low' },
@@ -260,16 +309,24 @@ export function ShopCategoryScreen() {
           ].map((s) => (
             <Chip key={s.k} label={s.l} active={sort === s.k} onPress={() => setSort(s.k)} />
           ))}
-        </View>
-      </ScrollView>
+        </ScrollView>
+      </View>
 
       <FlatList
+        key={`cols-${layout.gridColumns}`}
         data={listing?.items ?? []}
-        numColumns={2}
+        numColumns={layout.gridColumns}
         keyExtractor={(x) => x.id}
-        columnWrapperStyle={{ justifyContent: 'space-between', marginBottom: 12 }}
-        contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
-        renderItem={({ item }) => <ProductCardTile item={item} width="48%" />}
+        columnWrapperStyle={{ gap: 10, marginBottom: 12 }}
+        contentContainerStyle={{
+          paddingHorizontal: layout.horizontalPadding,
+          paddingTop: 6,
+          paddingBottom: layout.bottomSafePadding + 20,
+          maxWidth: layout.contentMaxWidth,
+          width: '100%',
+          alignSelf: 'center',
+        }}
+        renderItem={({ item }) => <ProductCardTile item={item} width={tileWidth} />}
         ListEmptyComponent={
           loading ? <ActivityIndicator size="large" color={tokens.primary} style={{ marginTop: 40 }} /> : <EmptyState title="No products found" body="Try another category or filter." />
         }
@@ -288,6 +345,7 @@ export function ShopCategoryScreen() {
 
 export function ShopSearchScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
   const runSearch = useShopStore((s) => s.runSearch);
   const result = useShopStore((s) => s.searchResult);
@@ -297,6 +355,7 @@ export function ShopSearchScreen() {
   const boot = useShopStore((s) => s.boot);
 
   const [q, setQ] = React.useState('');
+  const tileWidth = layout.getTileWidth(layout.gridColumns, layout.horizontalPadding * 2, 10, layout.contentMaxWidth);
 
   const doSearch = (term: string) => {
     setQ(term);
@@ -306,61 +365,73 @@ export function ShopSearchScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
       <ScreenHeader title="Search Shop" onBack={() => navigation.goBack()} />
-      <View style={{ padding: 16 }}>
-        <View style={[styles.searchBox, { backgroundColor: tokens.card, borderColor: tokens.border, marginTop: 0 }]}>
-          <Search size={16} color={tokens.mutedFg} />
-          <TextInput
-            value={q}
-            onChangeText={setQ}
-            onSubmitEditing={() => doSearch(q)}
-            returnKeyType="search"
-            autoFocus
-            placeholder="Search beauty products…"
-            placeholderTextColor={tokens.mutedFg}
-            style={{ flex: 1, color: tokens.fg, fontSize: 14 }}
-          />
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_BEHAVIOR}>
+        <View style={{ paddingHorizontal: layout.horizontalPadding, paddingVertical: 12 }}>
+          <ResponsiveContainer>
+            <View style={[styles.searchBox, { backgroundColor: tokens.card, borderColor: tokens.border, marginTop: 0 }]}>
+              <Search size={16} color={tokens.mutedFg} />
+              <TextInput
+                value={q}
+                onChangeText={setQ}
+                onSubmitEditing={() => doSearch(q)}
+                returnKeyType="search"
+                autoFocus
+                placeholder="Search beauty products…"
+                placeholderTextColor={tokens.mutedFg}
+                style={{ flex: 1, color: tokens.fg, fontSize: 14 }}
+              />
+            </View>
+          </ResponsiveContainer>
         </View>
-      </View>
 
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}>
-        {!q && history.length > 0 && (
-          <View style={{ marginBottom: 18 }}>
-            <SectionHeader title="Recent" actionLabel="Clear" onAction={clearSearchHistory} />
-            <View style={styles.chipsRow}>
-              {history.map((h) => (
-                <Chip key={h} label={h} onPress={() => doSearch(h)} />
-              ))}
-            </View>
-          </View>
-        )}
+        <ScrollView
+          contentContainerStyle={{ paddingHorizontal: layout.horizontalPadding, paddingBottom: layout.bottomSafePadding + 20 }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          showsVerticalScrollIndicator={false}
+        >
+          <ResponsiveContainer>
+            {!q && history.length > 0 && (
+              <View style={{ marginBottom: 18 }}>
+                <SectionHeader title="Recent" actionLabel="Clear" onAction={clearSearchHistory} />
+                <View style={styles.chipsRow}>
+                  {history.map((h) => (
+                    <Chip key={h} label={h} onPress={() => doSearch(h)} />
+                  ))}
+                </View>
+              </View>
+            )}
 
-        {!q && (boot?.popularSearches?.length ?? 0) > 0 && (
-          <View style={{ marginBottom: 18 }}>
-            <SectionHeader title="Popular Searches" />
-            <View style={styles.chipsRow}>
-              {boot!.popularSearches.map((p) => (
-                <Chip key={p} label={p} onPress={() => doSearch(p)} />
-              ))}
-            </View>
-          </View>
-        )}
+            {!q && (boot?.popularSearches?.length ?? 0) > 0 && (
+              <View style={{ marginBottom: 18 }}>
+                <SectionHeader title="Popular Searches" />
+                <View style={styles.chipsRow}>
+                  {boot!.popularSearches.map((p) => (
+                    <Chip key={p} label={p} onPress={() => doSearch(p)} />
+                  ))}
+                </View>
+              </View>
+            )}
 
-        {loading ? (
-          <ActivityIndicator size="large" color={tokens.primary} style={{ marginTop: 24 }} />
-        ) : result ? (
-          <View style={styles.gridWrap}>
-            {result.items.map((item) => (
-              <ProductCardTile key={item.id} item={item} width="48%" />
-            ))}
-          </View>
-        ) : null}
-      </ScrollView>
+            {loading ? (
+              <ActivityIndicator size="large" color={tokens.primary} style={{ marginTop: 24 }} />
+            ) : result ? (
+              <View style={styles.gridWrap}>
+                {result.items.map((item) => (
+                  <ProductCardTile key={item.id} item={item} width={tileWidth} />
+                ))}
+              </View>
+            ) : null}
+          </ResponsiveContainer>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </View>
   );
 }
 
 export function ShopProductScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
   const { params } = useRoute<RouteProp<CustomerStackParamList, 'ShopProduct'>>();
 
@@ -418,9 +489,12 @@ export function ShopProductScreen() {
         }
       />
 
-      <ScrollView contentContainerStyle={{ paddingBottom: 110 }}>
-        {heroUri ? <Image source={{ uri: heroUri }} style={{ width: '100%', height: 280 }} /> : null}
-        <View style={{ padding: 16 }}>
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: layout.stickySpacerHeight }}
+        showsVerticalScrollIndicator={false}
+      >
+        {heroUri ? <Image source={{ uri: heroUri }} style={{ width: '100%', height: layout.isTablet ? 360 : 280 }} /> : null}
+        <ResponsiveContainer style={{ paddingHorizontal: layout.horizontalPadding, paddingVertical: 16 }}>
           <Text style={{ fontSize: 12, color: tokens.primary, fontWeight: '700' }}>
             {detail.seller.name} · {detail.product.categoryName}
           </Text>
@@ -482,7 +556,9 @@ export function ShopProductScreen() {
               {detail.reviews.slice(0, 4).map((r) => (
                 <Card key={r.id} style={{ marginBottom: 8 }}>
                   <View style={styles.rowBetween}>
-                    <Text style={{ fontSize: 13, fontWeight: '700', color: tokens.fg }}>{r.customerName}</Text>
+                    <Text style={{ fontSize: 13, fontWeight: '700', color: tokens.fg, flex: 1, minWidth: 0 }} numberOfLines={1}>
+                      {r.customerName}
+                    </Text>
                     <StarRow rating={r.rating} />
                   </View>
                   <Text style={{ fontSize: 13, color: tokens.mutedFg, marginTop: 4 }}>{r.comment}</Text>
@@ -490,19 +566,22 @@ export function ShopProductScreen() {
               ))}
             </View>
           )}
-        </View>
+        </ResponsiveContainer>
       </ScrollView>
 
-      <View style={[styles.footerRow, { backgroundColor: tokens.card, borderTopColor: tokens.border }]}>
-        <OutlineButton title="Add to Bag" onPress={() => void handleAdd(false)} style={{ flex: 1 }} disabled={adding} />
-        <PrimaryButton title="Buy Now" onPress={() => void handleAdd(true)} loading={adding} style={{ flex: 1 }} />
-      </View>
+      <StickyFooter>
+        <View style={styles.footerInnerRow}>
+          <OutlineButton title="Add to Bag" onPress={() => void handleAdd(false)} style={{ flex: 1 }} disabled={adding} />
+          <PrimaryButton title="Buy Now" onPress={() => void handleAdd(true)} loading={adding} style={{ flex: 1 }} />
+        </View>
+      </StickyFooter>
     </View>
   );
 }
 
 export function ShopCartScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
   const cart = useShopStore((s) => s.cart);
   const loadCart = useShopStore((s) => s.loadCart);
@@ -516,77 +595,89 @@ export function ShopCartScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
       <ScreenHeader title="Beauty Bag" subtitle={`${cart?.itemCount ?? 0} items`} onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 110 }}>
-        {!cart || cart.lines.length === 0 ? (
-          <EmptyState
-            icon="ShoppingBag"
-            title="Your beauty bag is empty"
-            body="Explore salon-grade serums, nail kits, and styling essentials."
-            actionLabel="Browse Shop"
-            onAction={() => navigation.navigate('CustomerTabs', { screen: 'ShopTab' })}
-          />
-        ) : (
-          <View>
-            {cart.lines.map((line) => {
-              const uri = resolveMediaUrl(line.imageUrl);
-              return (
-                <Card key={line.id} style={{ marginBottom: 10 }}>
-                  <View style={styles.cartLine}>
-                    {uri ? <Image source={{ uri }} style={styles.cartThumb} /> : <View style={[styles.cartThumb, { backgroundColor: tokens.tintA }]} />}
-                    <View style={{ flex: 1 }}>
-                      <Text style={{ fontSize: 14, fontWeight: '700', color: tokens.fg }}>{line.name}</Text>
-                      <Text style={{ fontSize: 12, color: tokens.mutedFg }}>{line.variantName} · {line.sellerStoreName}</Text>
-                      <View style={[styles.rowBetween, { marginTop: 8 }]}>
-                        <Money amount={line.lineTotal} />
-                        <View style={styles.stepper}>
-                          <Pressable onPress={() => void setCartQty(line.id, Math.max(0, line.qty - 1))} style={[styles.stepBtn, { borderColor: tokens.border }]}>
-                            <Minus size={13} color={tokens.fg} />
-                          </Pressable>
-                          <Text style={{ fontSize: 13, fontWeight: '800', color: tokens.fg, minWidth: 20, textAlign: 'center' }}>{line.qty}</Text>
-                          <Pressable onPress={() => void setCartQty(line.id, line.qty + 1)} style={[styles.stepBtn, { borderColor: tokens.border }]}>
-                            <Plus size={13} color={tokens.fg} />
-                          </Pressable>
-                          <Pressable onPress={() => void removeCartLine(line.id)} style={{ marginLeft: 8 }}>
-                            <Trash2 size={16} color="#DC2626" />
-                          </Pressable>
+      <ScrollView
+        contentContainerStyle={{
+          paddingHorizontal: layout.horizontalPadding,
+          paddingVertical: 16,
+          paddingBottom: layout.stickySpacerHeight,
+        }}
+        showsVerticalScrollIndicator={false}
+      >
+        <ResponsiveContainer maxWidth={layout.formMaxWidth}>
+          {!cart || cart.lines.length === 0 ? (
+            <EmptyState
+              icon="ShoppingBag"
+              title="Your beauty bag is empty"
+              body="Explore salon-grade serums, nail kits, and styling essentials."
+              actionLabel="Browse Shop"
+              onAction={() => navigation.navigate('CustomerTabs', { screen: 'ShopTab' })}
+            />
+          ) : (
+            <View>
+              {cart.lines.map((line) => {
+                const uri = resolveMediaUrl(line.imageUrl);
+                return (
+                  <Card key={line.id} style={{ marginBottom: 10 }}>
+                    <View style={styles.cartLine}>
+                      {uri ? <Image source={{ uri }} style={styles.cartThumb} /> : <View style={[styles.cartThumb, { backgroundColor: tokens.tintA }]} />}
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text style={{ fontSize: 14, fontWeight: '700', color: tokens.fg }} numberOfLines={2}>
+                          {line.name}
+                        </Text>
+                        <Text style={{ fontSize: 12, color: tokens.mutedFg }} numberOfLines={1}>
+                          {line.variantName} · {line.sellerStoreName}
+                        </Text>
+                        <View style={[styles.rowBetween, { marginTop: 8 }]}>
+                          <Money amount={line.lineTotal} />
+                          <View style={styles.stepper}>
+                            <Pressable onPress={() => void setCartQty(line.id, Math.max(0, line.qty - 1))} style={[styles.stepBtn, { borderColor: tokens.border }]}>
+                              <Minus size={13} color={tokens.fg} />
+                            </Pressable>
+                            <Text style={{ fontSize: 13, fontWeight: '800', color: tokens.fg, minWidth: 20, textAlign: 'center' }}>{line.qty}</Text>
+                            <Pressable onPress={() => void setCartQty(line.id, line.qty + 1)} style={[styles.stepBtn, { borderColor: tokens.border }]}>
+                              <Plus size={13} color={tokens.fg} />
+                            </Pressable>
+                            <Pressable onPress={() => void removeCartLine(line.id)} style={{ marginLeft: 8 }}>
+                              <Trash2 size={16} color="#DC2626" />
+                            </Pressable>
+                          </View>
                         </View>
                       </View>
                     </View>
-                  </View>
-                </Card>
-              );
-            })}
+                  </Card>
+                );
+              })}
 
-            <Card style={{ marginTop: 8 }}>
-              <View style={styles.sumRow}>
-                <Text style={{ color: tokens.mutedFg }}>Items Total</Text>
-                <Money amount={cart.itemsTotal} />
-              </View>
-              <View style={styles.sumRow}>
-                <Text style={{ color: tokens.mutedFg }}>{cart.taxLabel}</Text>
-                <Money amount={cart.taxTotal} />
-              </View>
-              <View style={styles.sumRow}>
-                <Text style={{ color: tokens.mutedFg }}>Shipping</Text>
-                <Money amount={cart.shippingTotal} />
-              </View>
-              <View style={[styles.sumTotal, { borderTopColor: tokens.border }]}>
-                <Text style={{ fontSize: 16, fontWeight: '800', color: tokens.fg }}>Grand Total</Text>
-                <Money amount={cart.grandTotal} style={{ fontSize: 18 }} />
-              </View>
-            </Card>
-          </View>
-        )}
+              <Card style={{ marginTop: 8 }}>
+                <View style={styles.sumRow}>
+                  <Text style={{ color: tokens.mutedFg }}>Items Total</Text>
+                  <Money amount={cart.itemsTotal} />
+                </View>
+                <View style={styles.sumRow}>
+                  <Text style={{ color: tokens.mutedFg }}>{cart.taxLabel}</Text>
+                  <Money amount={cart.taxTotal} />
+                </View>
+                <View style={styles.sumRow}>
+                  <Text style={{ color: tokens.mutedFg }}>Shipping</Text>
+                  <Money amount={cart.shippingTotal} />
+                </View>
+                <View style={[styles.sumTotal, { borderTopColor: tokens.border }]}>
+                  <Text style={{ fontSize: 16, fontWeight: '800', color: tokens.fg }}>Grand Total</Text>
+                  <Money amount={cart.grandTotal} style={{ fontSize: 18 }} />
+                </View>
+              </Card>
+            </View>
+          )}
+        </ResponsiveContainer>
       </ScrollView>
 
       {cart && cart.lines.length > 0 && (
-        <View style={[styles.footerRow, { backgroundColor: tokens.card, borderTopColor: tokens.border }]}>
+        <StickyFooter maxWidth={layout.formMaxWidth}>
           <PrimaryButton
             title={`Proceed to Checkout · ${money(cart.grandTotal)}`}
             onPress={() => navigation.navigate('ShopCheckout')}
-            style={{ flex: 1 }}
           />
-        </View>
+        </StickyFooter>
       )}
     </View>
   );
@@ -594,6 +685,7 @@ export function ShopCartScreen() {
 
 export function ShopCheckoutScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
   const countryCode = useAuthStore((s) => s.countryCode);
   const cart = useShopStore((s) => s.cart);
@@ -645,50 +737,61 @@ export function ShopCheckoutScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
       <ScreenHeader title="Checkout" onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 100 }}>
-        <Card style={{ marginBottom: 12 }}>
-          <View style={styles.rowBetween}>
-            <Text style={{ fontSize: 15, fontWeight: '800', color: tokens.fg }}>Delivery Address</Text>
-            <OutlineButton title="Change" onPress={() => setAddrOpen(true)} style={{ paddingVertical: 5, paddingHorizontal: 10 }} />
-          </View>
-          {activeAddress ? (
-            <View style={{ marginTop: 8 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <MapPin size={14} color={tokens.primary} />
-                <Text style={{ fontWeight: '700', color: tokens.fg }}>{addressTitle(activeAddress)}</Text>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_BEHAVIOR}>
+        <ScrollView
+          contentContainerStyle={{
+            paddingHorizontal: layout.horizontalPadding,
+            paddingVertical: 16,
+            paddingBottom: layout.stickySpacerHeight,
+          }}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <ResponsiveContainer maxWidth={layout.formMaxWidth}>
+            <Card style={{ marginBottom: 12 }}>
+              <View style={styles.rowBetween}>
+                <Text style={{ fontSize: 15, fontWeight: '800', color: tokens.fg, flex: 1, minWidth: 0 }}>Delivery Address</Text>
+                <OutlineButton title="Change" onPress={() => setAddrOpen(true)} style={{ paddingVertical: 5, paddingHorizontal: 10 }} />
               </View>
-              <Text style={{ color: tokens.mutedFg, fontSize: 13, marginTop: 3 }}>{addressShortLine(activeAddress)}</Text>
-            </View>
-          ) : (
-            <OutlineButton title="Add Delivery Address" onPress={() => setAddrOpen(true)} style={{ marginTop: 8 }} />
-          )}
-        </Card>
+              {activeAddress ? (
+                <View style={{ marginTop: 8 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <MapPin size={14} color={tokens.primary} />
+                    <Text style={{ fontWeight: '700', color: tokens.fg }}>{addressTitle(activeAddress)}</Text>
+                  </View>
+                  <Text style={{ color: tokens.mutedFg, fontSize: 13, marginTop: 3 }}>{addressShortLine(activeAddress)}</Text>
+                </View>
+              ) : (
+                <OutlineButton title="Add Delivery Address" onPress={() => setAddrOpen(true)} style={{ marginTop: 8 }} />
+              )}
+            </Card>
 
-        <Card style={{ marginBottom: 12 }}>
-          <Text style={{ fontSize: 15, fontWeight: '800', color: tokens.fg, marginBottom: 10 }}>Payment Method</Text>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Chip label="Online / Wallet" active={payMode === 'GATEWAY'} onPress={() => setPayMode('GATEWAY')} />
-            <Chip label="Cash on Delivery" active={payMode === 'COD'} onPress={() => setPayMode('COD')} />
-          </View>
-        </Card>
+            <Card style={{ marginBottom: 12 }}>
+              <Text style={{ fontSize: 15, fontWeight: '800', color: tokens.fg, marginBottom: 10 }}>Payment Method</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                <Chip label="Online / Wallet" active={payMode === 'GATEWAY'} onPress={() => setPayMode('GATEWAY')} />
+                <Chip label="Cash on Delivery" active={payMode === 'COD'} onPress={() => setPayMode('COD')} />
+              </View>
+            </Card>
 
-        <Card style={{ marginBottom: 12 }}>
-          <TextField label="Coupon Code (optional)" value={couponCode} onChangeText={setCouponCode} autoCapitalize="characters" placeholder="e.g. GLOW10" />
-          <View style={styles.sumRow}>
-            <Text style={{ fontWeight: '700', color: tokens.fg }}>Grand Total</Text>
-            <Money amount={cart?.grandTotal ?? 0} style={{ fontSize: 18 }} />
-          </View>
-        </Card>
-      </ScrollView>
+            <Card style={{ marginBottom: 12 }}>
+              <TextField label="Coupon Code (optional)" value={couponCode} onChangeText={setCouponCode} autoCapitalize="characters" placeholder="e.g. GLOW10" />
+              <View style={styles.sumRow}>
+                <Text style={{ fontWeight: '700', color: tokens.fg }}>Grand Total</Text>
+                <Money amount={cart?.grandTotal ?? 0} style={{ fontSize: 18 }} />
+              </View>
+            </Card>
+          </ResponsiveContainer>
+        </ScrollView>
+      </KeyboardAvoidingView>
 
-      <View style={[styles.footerRow, { backgroundColor: tokens.card, borderTopColor: tokens.border }]}>
+      <StickyFooter maxWidth={layout.formMaxWidth}>
         <PrimaryButton
           title={payMode === 'GATEWAY' ? 'Place Order & Pay' : 'Place COD Order'}
           onPress={handlePlaceOrder}
           loading={placing}
-          style={{ flex: 1 }}
         />
-      </View>
+      </StickyFooter>
 
       <AddressSheet visible={addrOpen} onClose={() => setAddrOpen(false)} />
 
@@ -724,6 +827,7 @@ export function ShopCheckoutScreen() {
 
 export function ShopOrdersScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
   const orders = useShopStore((s) => s.orders);
   const loading = useShopStore((s) => s.ordersLoading);
@@ -738,33 +842,53 @@ export function ShopOrdersScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
       <ScreenHeader title="My Orders" onBack={() => navigation.goBack()} />
-      <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingVertical: 10 }}>
-        {['ACTIVE', 'DELIVERED', 'CANCELLED', 'ALL'].map((f) => (
-          <Chip key={f} label={f} active={filter === f} onPress={() => setFilter(f)} />
-        ))}
+      <View style={{ width: '100%', maxWidth: layout.contentMaxWidth, alignSelf: 'center' }}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={{ flexGrow: 0 }}
+          contentContainerStyle={{ paddingHorizontal: layout.horizontalPadding, paddingVertical: 10, gap: 8 }}
+        >
+          {['ACTIVE', 'DELIVERED', 'CANCELLED', 'ALL'].map((f) => (
+            <Chip key={f} label={f} active={filter === f} onPress={() => setFilter(f)} />
+          ))}
+        </ScrollView>
       </View>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
-        {loading ? (
-          <ActivityIndicator size="large" color={tokens.primary} style={{ marginTop: 40 }} />
-        ) : orders.length === 0 ? (
-          <EmptyState icon="Package" title="No orders yet" body="Your beauty marketplace orders will appear here." />
-        ) : (
-          orders.map((o) => (
-            <Card key={o.id} onPress={() => navigation.navigate('ShopOrderDetail', { id: o.id })} style={{ marginBottom: 12 }}>
-              <View style={styles.rowBetween}>
-                <Text style={{ fontWeight: '800', color: tokens.fg }}>{o.ref}</Text>
-                <StatusPill status={o.status} tone={SHOP_ORDER_STATUS_HEX[o.status]} />
-              </View>
-              <Text style={{ fontSize: 12, color: tokens.mutedFg, marginTop: 4 }}>
-                {fmtDate(o.placedAt)} · {o.itemCount} item(s)
-              </Text>
-              <View style={[styles.rowBetween, { marginTop: 10 }]}>
-                <Text style={{ fontSize: 12, color: tokens.fg }}>{o.items[0]?.name}</Text>
-                <Money amount={o.grandTotal} />
-              </View>
-            </Card>
-          ))
-        )}
+      <ScrollView
+        contentContainerStyle={{
+          paddingHorizontal: layout.horizontalPadding,
+          paddingVertical: 12,
+          paddingBottom: layout.bottomSafePadding + 20,
+        }}
+        showsVerticalScrollIndicator={false}
+      >
+        <ResponsiveContainer>
+          {loading ? (
+            <ActivityIndicator size="large" color={tokens.primary} style={{ marginTop: 40 }} />
+          ) : orders.length === 0 ? (
+            <EmptyState icon="Package" title="No orders yet" body="Your beauty marketplace orders will appear here." />
+          ) : (
+            orders.map((o) => (
+              <Card key={o.id} onPress={() => navigation.navigate('ShopOrderDetail', { id: o.id })} style={{ marginBottom: 12 }}>
+                <View style={styles.rowBetween}>
+                  <Text style={{ fontWeight: '800', color: tokens.fg, flex: 1, minWidth: 0, paddingRight: 8 }} numberOfLines={1}>
+                    {o.ref}
+                  </Text>
+                  <StatusPill status={o.status} tone={SHOP_ORDER_STATUS_HEX[o.status]} />
+                </View>
+                <Text style={{ fontSize: 12, color: tokens.mutedFg, marginTop: 4 }}>
+                  {fmtDate(o.placedAt)} · {o.itemCount} item(s)
+                </Text>
+                <View style={[styles.rowBetween, { marginTop: 10 }]}>
+                  <Text style={{ fontSize: 12, color: tokens.fg, flex: 1, minWidth: 0, paddingRight: 8 }} numberOfLines={1}>
+                    {o.items[0]?.name}
+                  </Text>
+                  <Money amount={o.grandTotal} />
+                </View>
+              </Card>
+            ))
+          )}
+        </ResponsiveContainer>
       </ScrollView>
     </View>
   );
@@ -772,6 +896,7 @@ export function ShopOrdersScreen() {
 
 export function ShopOrderDetailScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
   const { params } = useRoute<RouteProp<CustomerStackParamList, 'ShopOrderDetail'>>();
 
@@ -803,49 +928,60 @@ export function ShopOrderDetailScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
       <ScreenHeader title={detail.ref} subtitle={detail.status} onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
-        <Card style={{ marginBottom: 12 }}>
-          <View style={styles.rowBetween}>
-            <StatusPill status={detail.status} tone={SHOP_ORDER_STATUS_HEX[detail.status]} />
-            <Money amount={detail.grandTotal} style={{ fontSize: 18 }} />
-          </View>
-          <Text style={{ fontSize: 12, color: tokens.mutedFg, marginTop: 8 }}>
-            Payment: {detail.paymentMethod} · {detail.payStatus}
-          </Text>
-        </Card>
-
-        {detail.items.map((it) => (
-          <Card key={it.id} style={{ marginBottom: 10 }}>
+      <ScrollView
+        contentContainerStyle={{
+          paddingHorizontal: layout.horizontalPadding,
+          paddingVertical: 16,
+          paddingBottom: layout.bottomSafePadding + 24,
+        }}
+        showsVerticalScrollIndicator={false}
+      >
+        <ResponsiveContainer maxWidth={layout.contentMaxWidth}>
+          <Card style={{ marginBottom: 12 }}>
             <View style={styles.rowBetween}>
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: 14, fontWeight: '700', color: tokens.fg }}>{it.name}</Text>
-                <Text style={{ fontSize: 12, color: tokens.mutedFg }}>{it.variantName} × {it.qty}</Text>
-              </View>
-              <Money amount={it.lineTotal} />
+              <StatusPill status={detail.status} tone={SHOP_ORDER_STATUS_HEX[detail.status]} />
+              <Money amount={detail.grandTotal} style={{ fontSize: 18 }} />
             </View>
-            {SHOP_RETURNABLE.includes(it.status) && (
-              <OutlineButton
-                title="Request Return"
-                onPress={() => setReturnItemId(it.id)}
-                style={{ marginTop: 8, paddingVertical: 6 }}
-              />
-            )}
+            <Text style={{ fontSize: 12, color: tokens.mutedFg, marginTop: 8 }}>
+              Payment: {detail.paymentMethod} · {detail.payStatus}
+            </Text>
           </Card>
-        ))}
 
-        <View style={{ gap: 10, marginTop: 8 }}>
-          <PrimaryButton
-            title="Reorder Items"
-            onPress={() => {
-              void reorder(detail.id).then((res) => {
-                if (res && res.added.length > 0) navigation.navigate('ShopCart');
-              });
-            }}
-          />
-          {SHOP_CANCELLABLE.includes(detail.status) && (
-            <OutlineButton title="Cancel Order" tone="danger" onPress={() => setCancelOpen(true)} />
-          )}
-        </View>
+          {detail.items.map((it) => (
+            <Card key={it.id} style={{ marginBottom: 10 }}>
+              <View style={styles.rowBetween}>
+                <View style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
+                  <Text style={{ fontSize: 14, fontWeight: '700', color: tokens.fg }} numberOfLines={2}>
+                    {it.name}
+                  </Text>
+                  <Text style={{ fontSize: 12, color: tokens.mutedFg }}>{it.variantName} × {it.qty}</Text>
+                </View>
+                <Money amount={it.lineTotal} />
+              </View>
+              {SHOP_RETURNABLE.includes(it.status) && (
+                <OutlineButton
+                  title="Request Return"
+                  onPress={() => setReturnItemId(it.id)}
+                  style={{ marginTop: 8, paddingVertical: 6 }}
+                />
+              )}
+            </Card>
+          ))}
+
+          <View style={{ gap: 10, marginTop: 8 }}>
+            <PrimaryButton
+              title="Reorder Items"
+              onPress={() => {
+                void reorder(detail.id).then((res) => {
+                  if (res && res.added.length > 0) navigation.navigate('ShopCart');
+                });
+              }}
+            />
+            {SHOP_CANCELLABLE.includes(detail.status) && (
+              <OutlineButton title="Cancel Order" tone="danger" onPress={() => setCancelOpen(true)} />
+            )}
+          </View>
+        </ResponsiveContainer>
       </ScrollView>
 
       <BottomSheet visible={cancelOpen} onClose={() => setCancelOpen(false)} title="Cancel Order">
@@ -875,23 +1011,23 @@ export function ShopOrderDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  shopHeader: { paddingTop: 52, paddingHorizontal: 16, paddingBottom: 12, borderBottomWidth: 1 },
+  shopHeader: { paddingBottom: 12, borderBottomWidth: 1 },
   shopTitle: { fontSize: 22, fontWeight: '800' },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   cartBtn: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   cartBadge: { position: 'absolute', top: -3, right: -3, minWidth: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   cartBadgeTxt: { color: '#FFFFFF', fontSize: 10, fontWeight: '800' },
   searchBox: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, height: 42, marginTop: 10 },
-  scroll: { padding: 16, paddingBottom: 32 },
-  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  scroll: { paddingVertical: 16 },
+  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   wishFloat: { position: 'absolute', top: 8, right: 8, width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   priceRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginVertical: 4 },
-  gridWrap: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10 },
+  gridWrap: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-start', gap: 10 },
   chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   qtyRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   stepBtn: { width: 28, height: 28, borderRadius: 8, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  footerRow: { position: 'absolute', bottom: 0, left: 0, right: 0, flexDirection: 'row', gap: 10, padding: 14, borderTopWidth: 1 },
+  footerInnerRow: { flexDirection: 'row', gap: 10 },
   cartLine: { flexDirection: 'row', gap: 12 },
   cartThumb: { width: 64, height: 64, borderRadius: 10 },
   sumRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 5 },

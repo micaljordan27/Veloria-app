@@ -1,14 +1,14 @@
 import * as React from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Camera, Check, Home, Store } from 'lucide-react-native';
 import { useTheme } from '../../components/theme/ThemeProvider';
-import { Card, Chip, Money, OutlineButton, PrimaryButton, ScreenHeader, TextField } from '../../components/ui';
+import { Card, Chip, Money, OutlineButton, PrimaryButton, ResponsiveContainer, ScreenHeader, StickyFooter, TextField } from '../../components/ui';
 import { AddressSheet } from '../../components/shared/AddressSheet';
 import { PaymentModal } from '../../components/shared/PaymentModal';
 import { useCustomerStore, useUiStore } from '../../store';
-import { useImageUpload } from '../../hooks';
+import { KEYBOARD_BEHAVIOR, useHardwareBack, useImageUpload, useResponsiveLayout } from '../../hooks';
 import { addDaysStr, fmtDate, fmtTime, money, todayStr } from '../../services/format';
 import type { CustomerStackParamList } from '../../types/navigation';
 import type { Booking } from '../../types/veloria';
@@ -18,6 +18,7 @@ type Rt = RouteProp<CustomerStackParamList, 'BookingWizard'>;
 
 export function BookingWizardScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
   const { params } = useRoute<Rt>();
 
@@ -44,6 +45,17 @@ export function BookingWizardScreen() {
   const [submitting, setSubmitting] = React.useState(false);
   const [createdBooking, setCreatedBooking] = React.useState<Booking | null>(null);
   const [payOpen, setPayOpen] = React.useState(false);
+
+  useHardwareBack(
+    React.useCallback(() => {
+      if (step > 0) {
+        setStep((s) => Math.max(0, s - 1));
+        return true;
+      }
+      return false;
+    }, [step]),
+    step > 0,
+  );
 
   const selectedDate = draft.date ?? todayStr();
   const dates = React.useMemo(() => Array.from({ length: 14 }, (_, i) => addDaysStr(todayStr(), i)), []);
@@ -125,7 +137,14 @@ export function BookingWizardScreen() {
     }
   };
 
-  if (!detail) return null;
+  if (!detail) {
+    return (
+      <View style={{ flex: 1, backgroundColor: tokens.bg }}>
+        <ScreenHeader title="Book Appointment" onBack={() => navigation.goBack()} />
+        <ActivityIndicator size="large" color={tokens.primary} style={{ marginTop: 60 }} />
+      </View>
+    );
+  }
 
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
@@ -135,64 +154,80 @@ export function BookingWizardScreen() {
         onBack={() => (step > 0 ? setStep(step - 1) : navigation.goBack())}
       />
 
-      <ScrollView contentContainerStyle={styles.scroll}>
-        {step === 0 && (
-          <View>
-            <Text style={[styles.secTitle, { color: tokens.fg }]}>Select Services</Text>
-            {detail.services.map((sv) => {
-              const active = draft.serviceIds.includes(sv.id);
-              return (
-                <Card
-                  key={sv.id}
-                  onPress={() => toggleService(sv.id)}
-                  style={{
-                    marginBottom: 10,
-                    borderColor: active ? tokens.primary : tokens.border,
-                    borderWidth: active ? 2 : 1,
-                    backgroundColor: active ? tokens.tintA : tokens.card,
-                  }}
-                >
-                  <View style={styles.rowBetween}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.svcName, { color: tokens.fg }]}>{sv.name}</Text>
-                      <Text style={{ fontSize: 12, color: tokens.mutedFg, marginTop: 2 }}>{sv.durationMin} min</Text>
-                    </View>
-                    <View style={styles.priceCheck}>
-                      <Money amount={sv.basePrice} />
-                      {active && <Check size={16} color={tokens.primary} />}
-                    </View>
-                  </View>
-                </Card>
-              );
-            })}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_BEHAVIOR}>
+        <ScrollView
+          contentContainerStyle={{
+            paddingVertical: 16,
+            paddingHorizontal: layout.horizontalPadding,
+            paddingBottom: layout.stickySpacerHeight,
+          }}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <ResponsiveContainer maxWidth={layout.formMaxWidth}>
+            {step === 0 && (
+              <View>
+                <Text style={[styles.secTitle, { color: tokens.fg }]}>Select Services</Text>
+                {detail.services.map((sv) => {
+                  const active = draft.serviceIds.includes(sv.id);
+                  return (
+                    <Card
+                      key={sv.id}
+                      onPress={() => toggleService(sv.id)}
+                      style={{
+                        marginBottom: 10,
+                        borderColor: active ? tokens.primary : tokens.border,
+                        borderWidth: active ? 2 : 1,
+                        backgroundColor: active ? tokens.tintA : tokens.card,
+                      }}
+                    >
+                      <View style={styles.rowBetween}>
+                        <View style={{ flex: 1, minWidth: 0 }}>
+                          <Text style={[styles.svcName, { color: tokens.fg }]} numberOfLines={2}>
+                            {sv.name}
+                          </Text>
+                          <Text style={{ fontSize: 12, color: tokens.mutedFg, marginTop: 2 }}>{sv.durationMin} min</Text>
+                        </View>
+                        <View style={styles.priceCheck}>
+                          <Money amount={sv.basePrice} />
+                          {active && <Check size={16} color={tokens.primary} />}
+                        </View>
+                      </View>
+                    </Card>
+                  );
+                })}
 
-            <Text style={[styles.secTitle, { color: tokens.fg, marginTop: 14 }]}>Where should it happen?</Text>
-            <View style={styles.modeRow}>
-              {detail.salonService && (
-                <Pressable
-                  onPress={() => setDraft({ mode: 'SALON' })}
-                  style={[
-                    styles.modeBtn,
-                    { backgroundColor: draft.mode === 'SALON' ? tokens.tintA : tokens.card, borderColor: draft.mode === 'SALON' ? tokens.primary : tokens.border },
-                  ]}
-                >
-                  <Store size={16} color={draft.mode === 'SALON' ? tokens.primary : tokens.mutedFg} />
-                  <Text style={[styles.modeTxt, { color: tokens.fg }]}>At Salon</Text>
-                </Pressable>
-              )}
-              {detail.homeService && (
-                <Pressable
-                  onPress={() => setDraft({ mode: 'HOME' })}
-                  style={[
-                    styles.modeBtn,
-                    { backgroundColor: draft.mode === 'HOME' ? tokens.tintA : tokens.card, borderColor: draft.mode === 'HOME' ? tokens.primary : tokens.border },
-                  ]}
-                >
-                  <Home size={16} color={draft.mode === 'HOME' ? tokens.primary : tokens.mutedFg} />
-                  <Text style={[styles.modeTxt, { color: tokens.fg }]}>Home Visit (+{money(detail.homeServiceCharge)})</Text>
-                </Pressable>
-              )}
-            </View>
+                <Text style={[styles.secTitle, { color: tokens.fg, marginTop: 14 }]}>Where should it happen?</Text>
+                <View style={[styles.modeRow, layout.isCompact && { flexWrap: 'wrap' }]}>
+                  {detail.salonService && (
+                    <Pressable
+                      onPress={() => setDraft({ mode: 'SALON' })}
+                      style={[
+                        styles.modeBtn,
+                        { backgroundColor: draft.mode === 'SALON' ? tokens.tintA : tokens.card, borderColor: draft.mode === 'SALON' ? tokens.primary : tokens.border },
+                      ]}
+                    >
+                      <Store size={16} color={draft.mode === 'SALON' ? tokens.primary : tokens.mutedFg} />
+                      <Text style={[styles.modeTxt, { color: tokens.fg }]} numberOfLines={1}>
+                        At Salon
+                      </Text>
+                    </Pressable>
+                  )}
+                  {detail.homeService && (
+                    <Pressable
+                      onPress={() => setDraft({ mode: 'HOME' })}
+                      style={[
+                        styles.modeBtn,
+                        { backgroundColor: draft.mode === 'HOME' ? tokens.tintA : tokens.card, borderColor: draft.mode === 'HOME' ? tokens.primary : tokens.border },
+                      ]}
+                    >
+                      <Home size={16} color={draft.mode === 'HOME' ? tokens.primary : tokens.mutedFg} />
+                      <Text style={[styles.modeTxt, { color: tokens.fg }]} numberOfLines={1}>
+                        Home Visit (+{money(detail.homeServiceCharge)})
+                      </Text>
+                    </Pressable>
+                  )}
+                </View>
 
             {draft.mode === 'HOME' && (
               <Card style={{ marginTop: 10 }}>
@@ -209,18 +244,21 @@ export function BookingWizardScreen() {
             {detail.staff.length > 0 && (
               <View style={{ marginTop: 16 }}>
                 <Text style={[styles.secTitle, { color: tokens.fg }]}>Preferred Stylist</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                  <View style={{ flexDirection: 'row', gap: 8 }}>
-                    <Chip label="Any available" active={!draft.staffId} onPress={() => setDraft({ staffId: null })} />
-                    {detail.staff.map((st) => (
-                      <Chip
-                        key={st.id}
-                        label={st.name}
-                        active={draft.staffId === st.id}
-                        onPress={() => setDraft({ staffId: st.id })}
-                      />
-                    ))}
-                  </View>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  style={{ marginHorizontal: -layout.horizontalPadding }}
+                  contentContainerStyle={{ paddingHorizontal: layout.horizontalPadding, gap: 8 }}
+                >
+                  <Chip label="Any available" active={!draft.staffId} onPress={() => setDraft({ staffId: null })} />
+                  {detail.staff.map((st) => (
+                    <Chip
+                      key={st.id}
+                      label={st.name}
+                      active={draft.staffId === st.id}
+                      onPress={() => setDraft({ staffId: st.id })}
+                    />
+                  ))}
                 </ScrollView>
               </View>
             )}
@@ -230,17 +268,20 @@ export function BookingWizardScreen() {
         {step === 1 && (
           <View>
             <Text style={[styles.secTitle, { color: tokens.fg }]}>Pick a Date</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 16 }}>
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                {dates.map((d) => (
-                  <Chip
-                    key={d}
-                    label={fmtDate(d)}
-                    active={selectedDate === d}
-                    onPress={() => setDraft({ date: d, time: undefined })}
-                  />
-                ))}
-              </View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={{ marginBottom: 16, marginHorizontal: -layout.horizontalPadding }}
+              contentContainerStyle={{ paddingHorizontal: layout.horizontalPadding, gap: 8 }}
+            >
+              {dates.map((d) => (
+                <Chip
+                  key={d}
+                  label={fmtDate(d)}
+                  active={selectedDate === d}
+                  onPress={() => setDraft({ date: d, time: undefined })}
+                />
+              ))}
             </ScrollView>
 
             <Text style={[styles.secTitle, { color: tokens.fg }]}>Available Time Slots ({totalDuration} min)</Text>
@@ -277,12 +318,15 @@ export function BookingWizardScreen() {
                 onPress={handleUploadRef}
               />
               {draft.refImages.length > 0 && (
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10 }}>
-                  <View style={{ flexDirection: 'row', gap: 8 }}>
-                    {draft.refImages.map((img, i) => (
-                      <Image key={i} source={{ uri: img }} style={styles.refImg} />
-                    ))}
-                  </View>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  style={{ marginTop: 10, marginHorizontal: -layout.horizontalPadding }}
+                  contentContainerStyle={{ paddingHorizontal: layout.horizontalPadding, gap: 8 }}
+                >
+                  {draft.refImages.map((img, i) => (
+                    <Image key={i} source={{ uri: img }} style={styles.refImg} />
+                  ))}
                 </ScrollView>
               )}
             </View>
@@ -298,7 +342,9 @@ export function BookingWizardScreen() {
               </Text>
               {selectedServices.map((sv) => (
                 <View key={sv.id} style={styles.sumRow}>
-                  <Text style={{ color: tokens.fg, fontSize: 14 }}>{sv.name}</Text>
+                  <Text style={{ color: tokens.fg, fontSize: 14, flex: 1, minWidth: 0, paddingRight: 8 }} numberOfLines={1}>
+                    {sv.name}
+                  </Text>
                   <Money amount={sv.basePrice} />
                 </View>
               ))}
@@ -352,9 +398,11 @@ export function BookingWizardScreen() {
             </Card>
           </View>
         )}
-      </ScrollView>
+          </ResponsiveContainer>
+        </ScrollView>
+      </KeyboardAvoidingView>
 
-      <View style={[styles.footer, { backgroundColor: tokens.card, borderTopColor: tokens.border }]}>
+      <StickyFooter maxWidth={layout.formMaxWidth}>
         {step < 2 ? (
           <PrimaryButton
             title={step === 0 ? `Next: Pick Time (${draft.serviceIds.length})` : 'Next: Review Quote'}
@@ -368,7 +416,7 @@ export function BookingWizardScreen() {
             loading={submitting}
           />
         )}
-      </View>
+      </StickyFooter>
 
       <AddressSheet
         visible={addrOpen}
@@ -400,18 +448,16 @@ export function BookingWizardScreen() {
 }
 
 const styles = StyleSheet.create({
-  scroll: { padding: 16, paddingBottom: 110 },
   secTitle: { fontSize: 16, fontWeight: '800', marginBottom: 10 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
   svcName: { fontSize: 15, fontWeight: '800' },
   priceCheck: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   modeRow: { flexDirection: 'row', gap: 10 },
-  modeBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 13, borderRadius: 14, borderWidth: 1 },
-  modeTxt: { fontSize: 13, fontWeight: '700' },
+  modeBtn: { flex: 1, minWidth: 130, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 13, paddingHorizontal: 10, borderRadius: 14, borderWidth: 1 },
+  modeTxt: { fontSize: 13, fontWeight: '700', flexShrink: 1 },
   slotGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   refImg: { width: 72, height: 72, borderRadius: 10 },
-  sumRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6 },
-  sumTotal: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, marginTop: 8, paddingTop: 10 },
+  sumRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 6 },
+  sumTotal: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, marginTop: 8, paddingTop: 10 },
   couponRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  footer: { position: 'absolute', bottom: 0, left: 0, right: 0, padding: 14, borderTopWidth: 1 },
 });

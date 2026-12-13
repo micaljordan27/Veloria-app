@@ -1,12 +1,13 @@
 import * as React from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useScrollToTop } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTheme } from '../../components/theme/ThemeProvider';
-import { BottomSheet, Card, Chip, EmptyState, Money, OutlineButton, PrimaryButton, StatusPill, TextField } from '../../components/ui';
+import { BottomSheet, Card, Chip, EmptyState, FocusStatusBar, Money, OutlineButton, PrimaryButton, ResponsiveContainer, StatusPill, TextField } from '../../components/ui';
 import { PaymentModal } from '../../components/shared/PaymentModal';
 import { CUSTOMER_TABS } from '../../config/constants';
 import { useCustomerStore, useUiStore } from '../../store';
+import { useResponsiveLayout } from '../../hooks';
 import { fmtDate, fmtTime } from '../../services/format';
 import type { CustomerStackParamList } from '../../types/navigation';
 import type { Booking } from '../../types/veloria';
@@ -17,7 +18,10 @@ const TABS = ['ALL', ...CUSTOMER_TABS];
 
 export function AppointmentsScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
+  const scrollRef = React.useRef<ScrollView>(null);
+  useScrollToTop(scrollRef);
 
   const bookings = useCustomerStore((s) => s.bookings);
   const tab = useCustomerStore((s) => s.bookingsTab);
@@ -77,15 +81,30 @@ export function AppointmentsScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
-      <View style={[styles.header, { borderBottomColor: tokens.border }]}>
-        <Text style={[styles.title, { color: tokens.fg }]}>Appointments</Text>
-        <View style={styles.shortcutRow}>
-          <Chip label="Groups" icon="Users" onPress={() => navigation.navigate('GroupsList')} />
-          <Chip label="Consultations" icon="MessageSquare" onPress={() => navigation.navigate('ConsultationsList')} />
-          <Chip label="Walk-In Queue" icon="Ticket" onPress={() => navigation.navigate('QueueStatus')} />
-        </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10 }}>
-          <View style={{ flexDirection: 'row', gap: 7 }}>
+      <FocusStatusBar style="auto" />
+      <View
+        style={[
+          styles.header,
+          {
+            borderBottomColor: tokens.border,
+            paddingTop: layout.headerTopPadding,
+            paddingHorizontal: layout.horizontalPadding,
+          },
+        ]}
+      >
+        <ResponsiveContainer>
+          <Text style={[styles.title, { color: tokens.fg }]}>Appointments</Text>
+          <View style={styles.shortcutRow}>
+            <Chip label="Groups" icon="Users" onPress={() => navigation.navigate('GroupsList')} />
+            <Chip label="Consultations" icon="MessageSquare" onPress={() => navigation.navigate('ConsultationsList')} />
+            <Chip label="Walk-In Queue" icon="Ticket" onPress={() => navigation.navigate('QueueStatus')} />
+          </View>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={{ marginTop: 10, marginHorizontal: -layout.horizontalPadding }}
+            contentContainerStyle={{ paddingHorizontal: layout.horizontalPadding, gap: 7 }}
+          >
             {TABS.map((k) => (
               <Chip
                 key={k}
@@ -94,12 +113,23 @@ export function AppointmentsScreen() {
                 onPress={() => setTab(k)}
               />
             ))}
-          </View>
-        </ScrollView>
+          </ScrollView>
+        </ResponsiveContainer>
       </View>
 
       <ScrollView
-        contentContainerStyle={styles.scroll}
+        ref={scrollRef}
+        contentContainerStyle={[
+          styles.scroll,
+          {
+            paddingHorizontal: layout.horizontalPadding,
+            paddingBottom: layout.bottomSafePadding + 20,
+            maxWidth: layout.contentMaxWidth,
+            width: '100%',
+            alignSelf: 'center',
+          },
+        ]}
+        showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={tokens.primary} />}
       >
         {filtered.length === 0 ? (
@@ -134,9 +164,9 @@ export function AppointmentsScreen() {
                 </Text>
 
                 <View style={[styles.amountRow, { borderTopColor: tokens.border }]}>
-                  <View>
+                  <View style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
                     <Text style={{ fontSize: 11, color: tokens.mutedFg }}>Total / Paid</Text>
-                    <Text style={{ fontSize: 14, fontWeight: '700', color: tokens.fg }}>
+                    <Text style={{ fontSize: 14, fontWeight: '700', color: tokens.fg }} numberOfLines={1}>
                       <Money amount={total} /> · Paid <Money amount={b.paidTotal} />
                     </Text>
                   </View>
@@ -213,17 +243,17 @@ export function AppointmentsScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { paddingTop: 52, paddingHorizontal: 16, paddingBottom: 12, borderBottomWidth: 1 },
+  header: { paddingBottom: 12, borderBottomWidth: 1 },
   title: { fontSize: 22, fontWeight: '800' },
-  shortcutRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
-  scroll: { padding: 16, paddingBottom: 32 },
-  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  refTxt: { fontSize: 11, fontWeight: '700' },
+  shortcutRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
+  scroll: { paddingVertical: 16 },
+  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  refTxt: { fontSize: 11, fontWeight: '700', flexShrink: 1 },
   artistName: { fontSize: 16, fontWeight: '800', marginTop: 6 },
   meta: { fontSize: 12, marginTop: 2 },
   svcList: { fontSize: 13, fontWeight: '600', marginTop: 6 },
   amountRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, marginTop: 10, paddingTop: 10 },
   propBox: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 12, marginTop: 10 },
-  cardActions: { flexDirection: 'row', gap: 8, marginTop: 10 },
-  starsRow: { flexDirection: 'row', gap: 8, marginBottom: 14 },
+  cardActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
+  starsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 },
 });

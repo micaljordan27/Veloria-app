@@ -33,7 +33,9 @@ export function AppearanceSection() {
               ]}
             >
               <Icon size={15} color={active ? tokens.primaryFg : tokens.fg} />
-              <Text style={[styles.modeTxt, { color: active ? tokens.primaryFg : tokens.fg }]}>{label}</Text>
+              <Text style={[styles.modeTxt, { color: active ? tokens.primaryFg : tokens.fg }]} numberOfLines={1}>
+                {label}
+              </Text>
             </Pressable>
           );
         })}
@@ -94,10 +96,12 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
   },
-  modeTxt: { fontSize: 13, fontWeight: '600' },
+  modeTxt: { fontSize: 13, fontWeight: '600', flexShrink: 1 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   palCard: {
-    width: '48%',
+    flexBasis: '47%',
+    flexGrow: 1,
+    minWidth: 0,
     padding: 12,
     borderRadius: 14,
   },

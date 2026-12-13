@@ -3,7 +3,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Calendar, ClipboardList, LayoutDashboard, Menu, MessageCircle, Ticket } from 'lucide-react-native';
 import { useTheme } from '../components/theme/ThemeProvider';
-import { useRealtimeArtist } from '../hooks';
+import { useRealtimeArtist, useResponsiveLayout } from '../hooks';
 import type { ArtistStackParamList, ArtistTabParamList } from '../types/navigation';
 import {
   ArtistBookingsScreen,
@@ -48,6 +48,8 @@ const Stack = createNativeStackNavigator<ArtistStackParamList>();
 
 function ArtistTabs() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
+  const iconSize = layout.isCompact ? 19 : 21;
   return (
     <Tab.Navigator
       screenOptions={{
@@ -57,42 +59,43 @@ function ArtistTabs() {
         tabBarStyle: {
           backgroundColor: tokens.card,
           borderTopColor: tokens.border,
-          height: 62,
-          paddingBottom: 8,
+          height: layout.tabBarHeight,
+          paddingBottom: layout.tabBarBottomPadding,
           paddingTop: 6,
         },
-        tabBarLabelStyle: { fontSize: 10, fontWeight: '700' },
+        tabBarItemStyle: { minWidth: 0, paddingHorizontal: 1 },
+        tabBarLabelStyle: { fontSize: layout.isCompact ? 9 : 10, fontWeight: '700' },
       }}
     >
       <Tab.Screen
         name="DashboardTab"
         component={DashboardScreen}
-        options={{ title: 'Dashboard', tabBarIcon: ({ color, size }) => <LayoutDashboard size={size} color={color} /> }}
+        options={{ title: layout.isCompact ? 'Home' : 'Dashboard', tabBarIcon: ({ color }) => <LayoutDashboard size={iconSize} color={color} /> }}
       />
       <Tab.Screen
         name="BookingsTab"
         component={ArtistBookingsScreen}
-        options={{ title: 'Bookings', tabBarIcon: ({ color, size }) => <ClipboardList size={size} color={color} /> }}
+        options={{ title: 'Bookings', tabBarIcon: ({ color }) => <ClipboardList size={iconSize} color={color} /> }}
       />
       <Tab.Screen
         name="QueueTab"
         component={QueueConsoleScreen}
-        options={{ title: 'Queue', tabBarIcon: ({ color, size }) => <Ticket size={size} color={color} /> }}
+        options={{ title: 'Queue', tabBarIcon: ({ color }) => <Ticket size={iconSize} color={color} /> }}
       />
       <Tab.Screen
         name="CalendarTab"
         component={CalendarScreen}
-        options={{ title: 'Calendar', tabBarIcon: ({ color, size }) => <Calendar size={size} color={color} /> }}
+        options={{ title: 'Calendar', tabBarIcon: ({ color }) => <Calendar size={iconSize} color={color} /> }}
       />
       <Tab.Screen
         name="InboxTab"
         component={InboxScreen}
-        options={{ title: 'Inbox', tabBarIcon: ({ color, size }) => <MessageCircle size={size} color={color} /> }}
+        options={{ title: 'Inbox', tabBarIcon: ({ color }) => <MessageCircle size={iconSize} color={color} /> }}
       />
       <Tab.Screen
         name="MoreTab"
         component={MoreScreen}
-        options={{ title: 'More', tabBarIcon: ({ color, size }) => <Menu size={size} color={color} /> }}
+        options={{ title: 'More', tabBarIcon: ({ color }) => <Menu size={iconSize} color={color} /> }}
       />
     </Tab.Navigator>
   );

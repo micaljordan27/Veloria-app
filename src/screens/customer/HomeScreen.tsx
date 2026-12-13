@@ -1,13 +1,14 @@
 import * as React from 'react';
 import { Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useScrollToTop } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Bell, ChevronDown, MapPin, Search, Sparkles, Ticket } from 'lucide-react-native';
 import { useTheme } from '../../components/theme/ThemeProvider';
-import { Avatar, Card, Chip, GradCard, LucideIcon, Money, SectionHeader, StarRow, StatusPill } from '../../components/ui';
+import { Avatar, Card, Chip, FocusStatusBar, GradCard, LucideIcon, Money, ResponsiveContainer, SectionHeader, StarRow, StatusPill } from '../../components/ui';
 import { LocationPickerSheet } from '../../components/map/LocationPickerSheet';
 import { AddressSheet } from '../../components/shared/AddressSheet';
 import { useAuthStore, useCustomerStore, useShopStore, useUiStore } from '../../store';
+import { useResponsiveLayout } from '../../hooks';
 import { getCountry } from '../../config/countries';
 import { fmtDate, fmtTime } from '../../services/format';
 import { resolveMediaUrl } from '../../services/apiClient';
@@ -20,9 +21,12 @@ type TabNav = BottomTabNavigationProp<CustomerTabParamList>;
 
 export function HomeScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const t = useT();
   const stackNav = useNavigation<StackNav>();
   const tabNav = useNavigation<TabNav>();
+  const scrollRef = React.useRef<ScrollView>(null);
+  useScrollToTop(scrollRef);
 
   const countryCode = useAuthStore((s) => s.countryCode);
   const cfg = getCountry(countryCode);
@@ -66,48 +70,63 @@ export function HomeScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
+      <FocusStatusBar style="auto" />
       <ScrollView
-        contentContainerStyle={styles.scroll}
+        ref={scrollRef}
+        contentContainerStyle={[styles.scroll, { paddingBottom: layout.bottomSafePadding + 20 }]}
+        showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={bootLoading} onRefresh={loadAll} tintColor={tokens.primary} />}
       >
-        <View style={[styles.topBar, { borderBottomColor: tokens.border }]}>
-          <Pressable onPress={openLocSheet} style={styles.locTrigger}>
-            <View style={[styles.locPin, { backgroundColor: tokens.tintA }]}>
-              <MapPin size={16} color={tokens.primary} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <View style={styles.locLabelRow}>
-                <Text style={[styles.locLabel, { color: tokens.fg }]} numberOfLines={1}>
-                  {discoverLoc?.label ?? cfg.defaultCity}
+        <View
+          style={[
+            styles.topBar,
+            {
+              borderBottomColor: tokens.border,
+              paddingTop: layout.headerTopPadding,
+              paddingLeft: layout.horizontalPadding,
+              paddingRight: layout.horizontalPadding,
+            },
+          ]}
+        >
+          <ResponsiveContainer style={styles.topBarInner}>
+            <Pressable onPress={openLocSheet} style={styles.locTrigger}>
+              <View style={[styles.locPin, { backgroundColor: tokens.tintA }]}>
+                <MapPin size={16} color={tokens.primary} />
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <View style={styles.locLabelRow}>
+                  <Text style={[styles.locLabel, { color: tokens.fg }]} numberOfLines={1}>
+                    {discoverLoc?.label ?? cfg.defaultCity}
+                  </Text>
+                  <ChevronDown size={14} color={tokens.mutedFg} />
+                </View>
+                <Text style={[styles.locSub, { color: tokens.mutedFg }]} numberOfLines={1}>
+                  {cfg.flag} {cfg.name} · Hi {user?.name?.split(' ')[0] ?? 'Guest'}
                 </Text>
-                <ChevronDown size={14} color={tokens.mutedFg} />
               </View>
-              <Text style={[styles.locSub, { color: tokens.mutedFg }]}>
-                {cfg.flag} {cfg.name} · Hi {user?.name?.split(' ')[0] ?? 'Guest'}
-              </Text>
-            </View>
-          </Pressable>
+            </Pressable>
 
-          <Pressable
-            onPress={() => stackNav.navigate('Notifications', { tab: 'alerts' })}
-            style={[styles.bellBtn, { backgroundColor: tokens.card, borderColor: tokens.border }]}
-          >
-            <Bell size={18} color={tokens.fg} />
-            {unread > 0 && (
-              <View style={[styles.badge, { backgroundColor: tokens.accent }]}>
-                <Text style={styles.badgeTxt}>{unread > 9 ? '9+' : unread}</Text>
-              </View>
-            )}
-          </Pressable>
+            <Pressable
+              onPress={() => stackNav.navigate('Notifications', { tab: 'alerts' })}
+              style={[styles.bellBtn, { backgroundColor: tokens.card, borderColor: tokens.border }]}
+            >
+              <Bell size={18} color={tokens.fg} />
+              {unread > 0 && (
+                <View style={[styles.badge, { backgroundColor: tokens.accent }]}>
+                  <Text style={styles.badgeTxt}>{unread > 9 ? '9+' : unread}</Text>
+                </View>
+              )}
+            </Pressable>
+          </ResponsiveContainer>
         </View>
 
-        <View style={styles.body}>
+        <ResponsiveContainer style={[styles.body, { paddingHorizontal: layout.horizontalPadding }]}>
           <Pressable
             onPress={() => tabNav.navigate('DiscoverTab')}
             style={[styles.searchBar, { backgroundColor: tokens.card, borderColor: tokens.border }]}
           >
             <Search size={17} color={tokens.mutedFg} />
-            <Text style={[styles.searchPlaceholder, { color: tokens.mutedFg }]}>
+            <Text style={[styles.searchPlaceholder, { color: tokens.mutedFg }]} numberOfLines={1}>
               Search salons, barbers, nail artists or services…
             </Text>
           </Pressable>
@@ -158,27 +177,30 @@ export function HomeScreen() {
           )}
 
           {(boot?.banners?.length ?? 0) > 0 && (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 18 }}>
-              <View style={{ flexDirection: 'row', gap: 12 }}>
-                {boot!.banners.map((b) => (
-                  <GradCard
-                    key={b.id}
-                    onPress={() => tabNav.navigate('DiscoverTab')}
-                    style={{ width: 278 }}
-                  >
-                    <View style={styles.bannerTop}>
-                      <Sparkles size={14} color="#F2E2B8" />
-                      <Text style={styles.bannerTag}>VELORIA CURATED</Text>
-                    </View>
-                    <Text style={styles.bannerTitle} numberOfLines={2}>
-                      {b.title}
-                    </Text>
-                    <Text style={styles.bannerSub} numberOfLines={2}>
-                      {b.subtitle}
-                    </Text>
-                  </GradCard>
-                ))}
-              </View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={{ marginBottom: 18, marginHorizontal: -layout.horizontalPadding }}
+              contentContainerStyle={{ paddingHorizontal: layout.horizontalPadding, gap: 12 }}
+            >
+              {boot!.banners.map((b) => (
+                <GradCard
+                  key={b.id}
+                  onPress={() => tabNav.navigate('DiscoverTab')}
+                  style={{ width: Math.min(296, Math.max(240, layout.width - 68)) }}
+                >
+                  <View style={styles.bannerTop}>
+                    <Sparkles size={14} color="#F2E2B8" />
+                    <Text style={styles.bannerTag}>VELORIA CURATED</Text>
+                  </View>
+                  <Text style={styles.bannerTitle} numberOfLines={2}>
+                    {b.title}
+                  </Text>
+                  <Text style={styles.bannerSub} numberOfLines={2}>
+                    {b.subtitle}
+                  </Text>
+                </GradCard>
+              ))}
             </ScrollView>
           )}
 
@@ -187,9 +209,13 @@ export function HomeScreen() {
             actionLabel="All"
             onAction={() => tabNav.navigate('DiscoverTab')}
           />
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 18 }}>
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              {(boot?.categories ?? []).slice(0, 12).map((cat) => (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={{ marginBottom: 18, marginHorizontal: -layout.horizontalPadding }}
+            contentContainerStyle={{ paddingHorizontal: layout.horizontalPadding, gap: 10 }}
+          >
+            {(boot?.categories ?? []).slice(0, 12).map((cat) => (
                 <Pressable
                   key={cat.key}
                   onPress={() => {
@@ -206,7 +232,6 @@ export function HomeScreen() {
                   </Text>
                 </Pressable>
               ))}
-            </View>
           </ScrollView>
 
           <SectionHeader
@@ -215,45 +240,48 @@ export function HomeScreen() {
             actionLabel="See all"
             onAction={() => tabNav.navigate('DiscoverTab')}
           />
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 18 }}>
-            <View style={{ flexDirection: 'row', gap: 12 }}>
-              {(boot?.featured ?? []).map((a) => {
-                const cover = resolveMediaUrl(a.coverUrl ?? a.avatarUrl);
-                return (
-                  <Card
-                    key={a.id}
-                    onPress={() => stackNav.navigate('ArtistDetail', { id: a.id })}
-                    style={{ width: 236, padding: 0, overflow: 'hidden' }}
-                  >
-                    {cover ? (
-                      <Image source={{ uri: cover }} style={styles.featImg} />
-                    ) : (
-                      <View style={[styles.featImg, { backgroundColor: tokens.tintA, alignItems: 'center', justifyContent: 'center' }]}>
-                        <Avatar uri={a.avatarUrl} name={a.businessName} size={56} />
-                      </View>
-                    )}
-                    <View style={{ padding: 12 }}>
-                      <View style={styles.rowBetween}>
-                        <Text style={[styles.cardTitle, { color: tokens.fg, flex: 1 }]} numberOfLines={1}>
-                          {a.businessName}
-                        </Text>
-                        <StarRow rating={a.rating} count={a.reviewCount} />
-                      </View>
-                      <Text style={[styles.cardSub, { color: tokens.mutedFg }]} numberOfLines={1}>
-                        {a.area}, {a.city}
-                        {a.distanceLabel ? ` · ${a.distanceLabel}` : ''}
-                      </Text>
-                      <View style={[styles.rowBetween, { marginTop: 8 }]}>
-                        <Text style={{ fontSize: 12, color: tokens.primary, fontWeight: '700' }}>
-                          {a.popularService}
-                        </Text>
-                        <Money amount={a.startingPrice} style={{ fontSize: 13 }} />
-                      </View>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={{ marginBottom: 18, marginHorizontal: -layout.horizontalPadding }}
+            contentContainerStyle={{ paddingHorizontal: layout.horizontalPadding, gap: 12 }}
+          >
+            {(boot?.featured ?? []).map((a) => {
+              const cover = resolveMediaUrl(a.coverUrl ?? a.avatarUrl);
+              return (
+                <Card
+                  key={a.id}
+                  onPress={() => stackNav.navigate('ArtistDetail', { id: a.id })}
+                  style={{ width: Math.min(256, Math.max(210, layout.width - 96)), padding: 0, overflow: 'hidden' }}
+                >
+                  {cover ? (
+                    <Image source={{ uri: cover }} style={styles.featImg} />
+                  ) : (
+                    <View style={[styles.featImg, { backgroundColor: tokens.tintA, alignItems: 'center', justifyContent: 'center' }]}>
+                      <Avatar uri={a.avatarUrl} name={a.businessName} size={56} />
                     </View>
-                  </Card>
-                );
-              })}
-            </View>
+                  )}
+                  <View style={{ padding: 12 }}>
+                    <View style={styles.rowBetween}>
+                      <Text style={[styles.cardTitle, { color: tokens.fg, flex: 1, minWidth: 0 }]} numberOfLines={1}>
+                        {a.businessName}
+                      </Text>
+                      <StarRow rating={a.rating} count={a.reviewCount} />
+                    </View>
+                    <Text style={[styles.cardSub, { color: tokens.mutedFg }]} numberOfLines={1}>
+                      {a.area}, {a.city}
+                      {a.distanceLabel ? ` · ${a.distanceLabel}` : ''}
+                    </Text>
+                    <View style={[styles.rowBetween, { marginTop: 8 }]}>
+                      <Text style={{ fontSize: 12, color: tokens.primary, fontWeight: '700', flex: 1, minWidth: 0 }} numberOfLines={1}>
+                        {a.popularService}
+                      </Text>
+                      <Money amount={a.startingPrice} style={{ fontSize: 13 }} />
+                    </View>
+                  </View>
+                </Card>
+              );
+            })}
           </ScrollView>
 
           {(boot?.nearby?.length ?? 0) > 0 && (
@@ -271,9 +299,9 @@ export function HomeScreen() {
                 >
                   <View style={styles.nearRow}>
                     <Avatar uri={a.avatarUrl} name={a.businessName} size={52} />
-                    <View style={{ flex: 1 }}>
+                    <View style={{ flex: 1, minWidth: 0 }}>
                       <View style={styles.rowBetween}>
-                        <Text style={[styles.cardTitle, { color: tokens.fg }]} numberOfLines={1}>
+                        <Text style={[styles.cardTitle, { color: tokens.fg, flex: 1, minWidth: 0 }]} numberOfLines={1}>
                           {a.businessName}
                         </Text>
                         <StarRow rating={a.rating} />
@@ -297,7 +325,7 @@ export function HomeScreen() {
               ))}
             </View>
           )}
-        </View>
+        </ResponsiveContainer>
       </ScrollView>
 
       <LocationPickerSheet
@@ -316,16 +344,16 @@ export function HomeScreen() {
 const styles = StyleSheet.create({
   scroll: { paddingBottom: 32 },
   topBar: {
+    paddingBottom: 12,
+    borderBottomWidth: 1,
+  },
+  topBarInner: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: 52,
-    paddingBottom: 12,
-    borderBottomWidth: 1,
     gap: 10,
   },
-  locTrigger: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  locTrigger: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 },
   locPin: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   locLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   locLabel: { fontSize: 14, fontWeight: '800', flexShrink: 1 },
@@ -333,7 +361,7 @@ const styles = StyleSheet.create({
   bellBtn: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', top: -2, right: -2, minWidth: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   badgeTxt: { color: '#FFFFFF', fontSize: 10, fontWeight: '800' },
-  body: { padding: 16 },
+  body: { paddingVertical: 16 },
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -344,7 +372,7 @@ const styles = StyleSheet.create({
     height: 46,
     marginBottom: 12,
   },
-  searchPlaceholder: { fontSize: 13 },
+  searchPlaceholder: { fontSize: 13, flex: 1 },
   quickActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
   ticketRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   ticketTitle: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },

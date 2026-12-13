@@ -6,7 +6,8 @@ import { BRAND } from '../../config/brand';
 import { getCountry, isValidNationalPhone, listActiveCountries } from '../../config/countries';
 import { useAuthStore, useUiStore } from '../../store';
 import { useTheme } from '../../components/theme/ThemeProvider';
-import { Card, Chip, OutlineButton, PrimaryButton, TextField } from '../../components/ui';
+import { Card, Chip, FocusStatusBar, OutlineButton, PrimaryButton, ResponsiveContainer, TextField } from '../../components/ui';
+import { KEYBOARD_BEHAVIOR, useHardwareBack, useResponsiveLayout } from '../../hooks/responsive';
 
 const SLIDES = [
   {
@@ -25,6 +26,7 @@ const SLIDES = [
 
 export function AuthScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const countryCode = useAuthStore((s) => s.countryCode);
   const setAnonCountry = useAuthStore((s) => s.setAnonCountry);
   const requestOtp = useAuthStore((s) => s.authRequestOtp);
@@ -44,6 +46,17 @@ export function AuthScreen() {
   const [step, setStep] = React.useState<'input' | 'otp'>('input');
   const [debugCode, setDebugCode] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
+
+  useHardwareBack(
+    React.useCallback(() => {
+      if (step === 'otp') {
+        setStep('input');
+        return true;
+      }
+      return false;
+    }, [step]),
+    step === 'otp',
+  );
 
   const handleSendOtp = async () => {
     if (channel === 'sms') {
@@ -118,34 +131,54 @@ export function AuthScreen() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: tokens.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-        <LinearGradient colors={[tokens.deep, tokens.plum, tokens.accent]} style={styles.hero}>
-          <View style={styles.heroHeader}>
-            <Image source={require('../../../assets/logo-mark.png')} style={styles.logo} resizeMode="contain" />
-            <Text style={styles.heroBrand}>{BRAND.name}</Text>
-          </View>
-          <Text style={styles.heroTitle}>{SLIDES[slideIdx].title}</Text>
-          <Text style={styles.heroSub}>{SLIDES[slideIdx].sub}</Text>
-          <View style={styles.dotsRow}>
-            {SLIDES.map((_, i) => (
-              <Pressable key={i} onPress={() => setSlideIdx(i)} style={[styles.dot, i === slideIdx && styles.dotActive]} />
-            ))}
-          </View>
-        </LinearGradient>
-
-        <View style={styles.body}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 14 }}>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              {activeCountries.map((c) => (
-                <Chip
-                  key={c.code}
-                  label={`${c.flag} ${c.name} (${c.phone.dialCode})`}
-                  active={c.code === cfg.code}
-                  onPress={() => setAnonCountry(c.code)}
-                />
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: tokens.bg }} behavior={KEYBOARD_BEHAVIOR}>
+      <FocusStatusBar style="light" />
+      <ScrollView
+        contentContainerStyle={[styles.scroll, { paddingBottom: layout.bottomSafePadding + 24 }]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <LinearGradient
+          colors={[tokens.deep, tokens.plum, tokens.accent]}
+          style={[
+            styles.hero,
+            {
+              paddingTop: Math.max(layout.insets.top + 16, 44),
+              paddingHorizontal: layout.horizontalPadding + 4,
+            },
+          ]}
+        >
+          <ResponsiveContainer maxWidth={layout.formMaxWidth}>
+            <View style={styles.heroHeader}>
+              <Image source={require('../../../assets/logo-mark.png')} style={styles.logo} resizeMode="contain" />
+              <Text style={styles.heroBrand}>{BRAND.name}</Text>
+            </View>
+            <Text style={styles.heroTitle}>{SLIDES[slideIdx].title}</Text>
+            <Text style={styles.heroSub}>{SLIDES[slideIdx].sub}</Text>
+            <View style={styles.dotsRow}>
+              {SLIDES.map((_, i) => (
+                <Pressable key={i} onPress={() => setSlideIdx(i)} style={[styles.dot, i === slideIdx && styles.dotActive]} />
               ))}
             </View>
+          </ResponsiveContainer>
+        </LinearGradient>
+
+        <ResponsiveContainer maxWidth={layout.formMaxWidth} style={[styles.body, { paddingHorizontal: layout.horizontalPadding }]}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            style={{ marginBottom: 14, marginHorizontal: -layout.horizontalPadding }}
+            contentContainerStyle={{ paddingHorizontal: layout.horizontalPadding, gap: 8 }}
+          >
+            {activeCountries.map((c) => (
+              <Chip
+                key={c.code}
+                label={`${c.flag} ${c.name} (${c.phone.dialCode})`}
+                active={c.code === cfg.code}
+                onPress={() => setAnonCountry(c.code)}
+              />
+            ))}
           </ScrollView>
 
           <Card>
@@ -254,15 +287,15 @@ export function AuthScreen() {
               />
             </View>
           </Card>
-        </View>
+        </ResponsiveContainer>
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  scroll: { paddingBottom: 40 },
-  hero: { paddingTop: 58, paddingBottom: 28, paddingHorizontal: 22, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
+  scroll: { paddingBottom: 36 },
+  hero: { paddingBottom: 28, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
   heroHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 14 },
   logo: { width: 32, height: 32 },
   heroBrand: { color: '#FFFFFF', fontSize: 18, fontWeight: '800', letterSpacing: 4 },

@@ -4,9 +4,10 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Award, Heart, MapPin, MessageSquare, Package, Ticket, Users } from 'lucide-react-native';
 import { useTheme } from '../../components/theme/ThemeProvider';
-import { Avatar, Card, Chip, GradCard, Money, OutlineButton, PrimaryButton, ScreenHeader, StarRow } from '../../components/ui';
+import { Avatar, Card, Chip, GradCard, Money, OutlineButton, PrimaryButton, ResponsiveContainer, ScreenHeader, StarRow, StickyFooter } from '../../components/ui';
 import { BUSINESS_TYPE_META, queueEnabled } from '../../config/constants';
 import { useCustomerStore, useUiStore } from '../../store';
+import { useResponsiveLayout } from '../../hooks';
 import { resolveMediaUrl } from '../../services/apiClient';
 import { DAY_NAMES, fmtTime } from '../../services/format';
 import type { CustomerStackParamList } from '../../types/navigation';
@@ -16,6 +17,7 @@ type Rt = RouteProp<CustomerStackParamList, 'ArtistDetail'>;
 
 export function ArtistDetailScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
   const { params } = useRoute<Rt>();
 
@@ -71,15 +73,20 @@ export function ArtistDetailScreen() {
           </Pressable>
         }
       />
-      <ScrollView contentContainerStyle={styles.scroll}>
-        {cover ? <Image source={{ uri: cover }} style={styles.cover} /> : null}
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: layout.stickySpacerHeight }}
+        showsVerticalScrollIndicator={false}
+      >
+        {cover ? <Image source={{ uri: cover }} style={[styles.cover, layout.isTablet && { height: 240 }]} /> : null}
 
-        <View style={styles.body}>
+        <ResponsiveContainer style={[styles.body, { paddingHorizontal: layout.horizontalPadding }]}>
           <View style={styles.profileRow}>
             <Avatar uri={detail.avatarUrl} name={detail.businessName} size={64} />
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.bizName, { color: tokens.fg }]}>{detail.businessName}</Text>
-              <Text style={[styles.artistSub, { color: tokens.mutedFg }]}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={[styles.bizName, { color: tokens.fg }]} numberOfLines={2}>
+                {detail.businessName}
+              </Text>
+              <Text style={[styles.artistSub, { color: tokens.mutedFg }]} numberOfLines={2}>
                 {detail.name} {bizMeta ? `· ${bizMeta.label}` : ''} · {detail.experienceYears}y exp
               </Text>
               <View style={styles.ratingRow}>
@@ -87,7 +94,9 @@ export function ArtistDetailScreen() {
                 {detail.distanceLabel ? (
                   <View style={styles.locInline}>
                     <MapPin size={12} color={tokens.mutedFg} />
-                    <Text style={{ fontSize: 12, color: tokens.mutedFg }}>{detail.distanceLabel}</Text>
+                    <Text style={{ fontSize: 12, color: tokens.mutedFg }} numberOfLines={1}>
+                      {detail.distanceLabel}
+                    </Text>
                   </View>
                 ) : null}
               </View>
@@ -96,14 +105,14 @@ export function ArtistDetailScreen() {
 
           {detail.bio ? <Text style={[styles.bio, { color: tokens.fg }]}>{detail.bio}</Text> : null}
 
-          <View style={styles.quickRow}>
+          <View style={[styles.quickRow, layout.isCompact && styles.quickRowCompact]}>
             {hasQueue && (
               <OutlineButton
                 title={detail.queueSnapshot?.status === 'OPEN' ? `Live Queue (${detail.queueSnapshot.waitingCount})` : 'Walk-in Queue'}
                 icon="Ticket"
                 tone="primary"
                 onPress={() => navigation.navigate('QueueJoin', { artistId: detail.id })}
-                style={{ flex: 1 }}
+                style={layout.isCompact ? { flexBasis: '100%' } : { flex: 1 }}
               />
             )}
             <OutlineButton
@@ -134,18 +143,23 @@ export function ArtistDetailScreen() {
           {detail.staff.length > 0 && (
             <View style={styles.section}>
               <Text style={[styles.secTitle, { color: tokens.fg }]}>Team & Specialists</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                <View style={{ flexDirection: 'row', gap: 10 }}>
-                  {detail.staff.map((st) => (
-                    <Card key={st.id} style={{ width: 132, alignItems: 'center', padding: 10 }}>
-                      <Avatar uri={st.avatarUrl} name={st.name} size={46} />
-                      <Text style={[styles.staffName, { color: tokens.fg }]} numberOfLines={1}>
-                        {st.name}
-                      </Text>
-                      <Text style={{ fontSize: 11, color: tokens.mutedFg }}>{st.role}</Text>
-                    </Card>
-                  ))}
-                </View>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={{ marginHorizontal: -layout.horizontalPadding }}
+                contentContainerStyle={{ paddingHorizontal: layout.horizontalPadding, gap: 10 }}
+              >
+                {detail.staff.map((st) => (
+                  <Card key={st.id} style={{ width: 132, alignItems: 'center', padding: 10 }}>
+                    <Avatar uri={st.avatarUrl} name={st.name} size={46} />
+                    <Text style={[styles.staffName, { color: tokens.fg }]} numberOfLines={1}>
+                      {st.name}
+                    </Text>
+                    <Text style={{ fontSize: 11, color: tokens.mutedFg }} numberOfLines={1}>
+                      {st.role}
+                    </Text>
+                  </Card>
+                ))}
               </ScrollView>
             </View>
           )}
@@ -155,8 +169,10 @@ export function ArtistDetailScreen() {
             {detail.services.map((sv) => (
               <Card key={sv.id} style={{ marginBottom: 10 }}>
                 <View style={styles.svcRow}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.svcName, { color: tokens.fg }]}>{sv.name}</Text>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={[styles.svcName, { color: tokens.fg }]} numberOfLines={2}>
+                      {sv.name}
+                    </Text>
                     {sv.description ? (
                       <Text style={[styles.svcDesc, { color: tokens.mutedFg }]} numberOfLines={2}>
                         {sv.description}
@@ -190,8 +206,10 @@ export function ArtistDetailScreen() {
                   style={{ marginBottom: 10 }}
                 >
                   <View style={styles.rowBetween}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.svcName, { color: tokens.fg }]}>{pkg.name}</Text>
+                    <View style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
+                      <Text style={[styles.svcName, { color: tokens.fg }]} numberOfLines={1}>
+                        {pkg.name}
+                      </Text>
                       <Text style={{ fontSize: 12, color: tokens.mutedFg }}>
                         {pkg.services.length} services · {pkg.durationMin} min
                       </Text>
@@ -209,9 +227,11 @@ export function ArtistDetailScreen() {
               {artistPlans.map((plan) => (
                 <GradCard key={plan.id} style={{ marginBottom: 10 }}>
                   <View style={styles.rowBetween}>
-                    <View style={{ flex: 1 }}>
+                    <View style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
                       <Text style={{ color: '#F2E2B8', fontSize: 11, fontWeight: '800' }}>{plan.tier}</Text>
-                      <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '800' }}>{plan.name}</Text>
+                      <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '800' }} numberOfLines={1}>
+                        {plan.name}
+                      </Text>
                       <Text style={{ color: 'rgba(255,255,255,0.84)', fontSize: 12, marginTop: 3 }}>
                         {plan.discountPct}% off services {plan.waiveHomeFee ? '· Free doorstep travel' : ''}
                       </Text>
@@ -233,15 +253,18 @@ export function ArtistDetailScreen() {
           {detail.portfolio.length > 0 && (
             <View style={styles.section}>
               <Text style={[styles.secTitle, { color: tokens.fg }]}>Portfolio</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                <View style={{ flexDirection: 'row', gap: 10 }}>
-                  {detail.portfolio.map((p) => {
-                    const uri = resolveMediaUrl(p.imageUrl);
-                    return uri ? (
-                      <Image key={p.id} source={{ uri }} style={styles.portImg} />
-                    ) : null;
-                  })}
-                </View>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={{ marginHorizontal: -layout.horizontalPadding }}
+                contentContainerStyle={{ paddingHorizontal: layout.horizontalPadding, gap: 10 }}
+              >
+                {detail.portfolio.map((p) => {
+                  const uri = resolveMediaUrl(p.imageUrl);
+                  return uri ? (
+                    <Image key={p.id} source={{ uri }} style={styles.portImg} />
+                  ) : null;
+                })}
               </ScrollView>
             </View>
           )}
@@ -269,7 +292,9 @@ export function ArtistDetailScreen() {
               {detail.reviews.slice(0, 5).map((r) => (
                 <Card key={r.id} style={{ marginBottom: 8 }}>
                   <View style={styles.rowBetween}>
-                    <Text style={{ fontSize: 13, fontWeight: '700', color: tokens.fg }}>{r.customerName}</Text>
+                    <Text style={{ fontSize: 13, fontWeight: '700', color: tokens.fg, flex: 1, minWidth: 0 }} numberOfLines={1}>
+                      {r.customerName}
+                    </Text>
                     <StarRow rating={r.rating} />
                   </View>
                   <Text style={{ fontSize: 13, color: tokens.mutedFg, marginTop: 4 }}>{r.comment}</Text>
@@ -277,27 +302,27 @@ export function ArtistDetailScreen() {
               ))}
             </View>
           )}
-        </View>
+        </ResponsiveContainer>
       </ScrollView>
 
-      <View style={[styles.footer, { backgroundColor: tokens.card, borderTopColor: tokens.border }]}>
+      <StickyFooter>
         <PrimaryButton title="Book Appointment" icon="CalendarCheck" onPress={() => startBooking()} />
-      </View>
+      </StickyFooter>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  scroll: { paddingBottom: 100 },
   cover: { width: '100%', height: 180 },
-  body: { padding: 16 },
+  body: { paddingVertical: 16 },
   profileRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   bizName: { fontSize: 20, fontWeight: '800' },
   artistSub: { fontSize: 13, marginTop: 2 },
-  ratingRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 6 },
+  ratingRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginTop: 6 },
   locInline: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   bio: { fontSize: 13, lineHeight: 19, marginTop: 12 },
   quickRow: { flexDirection: 'row', gap: 8, marginTop: 14 },
+  quickRowCompact: { flexWrap: 'wrap' },
   loyaltyBar: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 14, borderWidth: 1, marginTop: 12 },
   section: { marginTop: 20 },
   secTitle: { fontSize: 16, fontWeight: '800', marginBottom: 10 },
@@ -305,8 +330,7 @@ const styles = StyleSheet.create({
   svcRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
   svcName: { fontSize: 15, fontWeight: '800' },
   svcDesc: { fontSize: 12, marginTop: 3 },
-  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   portImg: { width: 124, height: 124, borderRadius: 14 },
   hourRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 },
-  footer: { position: 'absolute', bottom: 0, left: 0, right: 0, padding: 14, borderTopWidth: 1 },
 });

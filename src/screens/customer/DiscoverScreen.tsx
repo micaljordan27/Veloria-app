@@ -1,12 +1,13 @@
 import * as React from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useScrollToTop } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { MapPin, Search, X } from 'lucide-react-native';
 import { useTheme } from '../../components/theme/ThemeProvider';
-import { Avatar, Card, Chip, EmptyState, Money, OutlineButton, StarRow } from '../../components/ui';
+import { Avatar, Card, Chip, EmptyState, FocusStatusBar, Money, OutlineButton, ResponsiveContainer, StarRow } from '../../components/ui';
 import { CATEGORY_GROUPS } from '../../config/constants';
 import { useCustomerStore, useUiStore } from '../../store';
+import { useResponsiveLayout } from '../../hooks';
 import type { CustomerStackParamList } from '../../types/navigation';
 import type { DiscoverArtist } from '../../types/veloria';
 
@@ -23,7 +24,10 @@ const RADII = [5, 10, 20, 40];
 
 export function DiscoverScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
+  const listRef = React.useRef<FlatList<DiscoverArtist>>(null);
+  useScrollToTop(listRef);
 
   const discoverLoc = useCustomerStore((s) => s.discoverLoc);
   const openLocSheet = useUiStore((s) => s.openLocSheet);
@@ -65,7 +69,9 @@ export function DiscoverScreen() {
             {item.queueLive && <Chip label={`Queue: ${item.queueLive.waiting}`} active />}
           </View>
           <View style={[styles.rowBetween, { marginTop: 8 }]}>
-            <Text style={{ fontSize: 12, color: tokens.primary, fontWeight: '700' }}>{item.popularService}</Text>
+            <Text style={{ fontSize: 12, color: tokens.primary, fontWeight: '700', flex: 1, minWidth: 0 }} numberOfLines={1}>
+              {item.popularService}
+            </Text>
             <Money amount={item.startingPrice} style={{ fontSize: 14 }} />
           </View>
         </View>
@@ -75,39 +81,55 @@ export function DiscoverScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
-      <View style={[styles.header, { borderBottomColor: tokens.border }]}>
-        <Pressable onPress={openLocSheet} style={styles.locPill}>
-          <MapPin size={15} color={tokens.primary} />
-          <Text style={[styles.locTxt, { color: tokens.fg }]} numberOfLines={1}>
-            {discoverLoc?.label ?? 'Select search area'}
-          </Text>
-        </Pressable>
+      <FocusStatusBar style="auto" />
+      <View
+        style={[
+          styles.header,
+          {
+            borderBottomColor: tokens.border,
+            paddingTop: layout.headerTopPadding,
+            paddingHorizontal: layout.horizontalPadding,
+          },
+        ]}
+      >
+        <ResponsiveContainer>
+          <Pressable onPress={openLocSheet} style={styles.locPill}>
+            <MapPin size={15} color={tokens.primary} />
+            <Text style={[styles.locTxt, { color: tokens.fg }]} numberOfLines={1}>
+              {discoverLoc?.label ?? 'Select search area'}
+            </Text>
+          </Pressable>
 
-        <View style={[styles.searchBox, { backgroundColor: tokens.card, borderColor: tokens.border }]}>
-          <Search size={16} color={tokens.mutedFg} />
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            onSubmitEditing={submitSearch}
-            returnKeyType="search"
-            placeholder="Search salon, service, nail art, barber…"
-            placeholderTextColor={tokens.mutedFg}
-            style={[styles.searchInput, { color: tokens.fg }]}
-          />
-          {query ? (
-            <Pressable
-              onPress={() => {
-                setQuery('');
-                setFilters({ ...filters, search: undefined });
-              }}
-            >
-              <X size={15} color={tokens.mutedFg} />
-            </Pressable>
-          ) : null}
-        </View>
+          <View style={[styles.searchBox, { backgroundColor: tokens.card, borderColor: tokens.border }]}>
+            <Search size={16} color={tokens.mutedFg} />
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              onSubmitEditing={submitSearch}
+              returnKeyType="search"
+              placeholder="Search salon, service, nail art, barber…"
+              placeholderTextColor={tokens.mutedFg}
+              style={[styles.searchInput, { color: tokens.fg }]}
+            />
+            {query ? (
+              <Pressable
+                onPress={() => {
+                  setQuery('');
+                  setFilters({ ...filters, search: undefined });
+                }}
+              >
+                <X size={15} color={tokens.mutedFg} />
+              </Pressable>
+            ) : null}
+          </View>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10 }}>
-          <View style={{ flexDirection: 'row', gap: 7 }}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            style={{ marginTop: 10, marginHorizontal: -layout.horizontalPadding }}
+            contentContainerStyle={{ paddingHorizontal: layout.horizontalPadding, gap: 7 }}
+          >
             {CATEGORY_GROUPS.map((g) => (
               <Chip
                 key={g.key}
@@ -116,11 +138,15 @@ export function DiscoverScreen() {
                 onPress={() => setFilters({ ...filters, group: g.key === 'all' ? null : g.key, category: null })}
               />
             ))}
-          </View>
-        </ScrollView>
+          </ScrollView>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8 }}>
-          <View style={{ flexDirection: 'row', gap: 7 }}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            style={{ marginTop: 8, marginHorizontal: -layout.horizontalPadding }}
+            contentContainerStyle={{ paddingHorizontal: layout.horizontalPadding, gap: 7 }}
+          >
             {SORTS.map((s) => (
               <Chip
                 key={s.key}
@@ -147,15 +173,27 @@ export function DiscoverScreen() {
                 onPress={() => setRadius(km)}
               />
             ))}
-          </View>
-        </ScrollView>
+          </ScrollView>
+        </ResponsiveContainer>
       </View>
 
       <FlatList
+        ref={listRef}
         data={discover.results}
         keyExtractor={(x) => x.id}
         renderItem={renderItem}
-        contentContainerStyle={styles.list}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        contentContainerStyle={[
+          styles.list,
+          {
+            paddingHorizontal: layout.horizontalPadding,
+            paddingBottom: layout.bottomSafePadding + 20,
+            maxWidth: layout.contentMaxWidth,
+            width: '100%',
+            alignSelf: 'center',
+          },
+        ]}
         ListHeaderComponent={
           <Text style={[styles.countTxt, { color: tokens.mutedFg }]}>
             {discover.total} studio{discover.total === 1 ? '' : 's'} found
@@ -192,12 +230,12 @@ export function DiscoverScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { paddingTop: 52, paddingHorizontal: 16, paddingBottom: 12, borderBottomWidth: 1 },
+  header: { paddingBottom: 12, borderBottomWidth: 1 },
   locPill: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 },
   locTxt: { fontSize: 14, fontWeight: '800', flex: 1 },
   searchBox: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, height: 42 },
   searchInput: { flex: 1, fontSize: 13 },
-  list: { padding: 16, paddingBottom: 32 },
+  list: { paddingVertical: 16 },
   countTxt: { fontSize: 12, fontWeight: '600', marginBottom: 10 },
   cardRow: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 6 },
