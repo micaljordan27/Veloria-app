@@ -1,9 +1,8 @@
 import * as React from 'react';
 import * as Linking from 'expo-linking';
 import { NavigationContainer } from '@react-navigation/native';
-import { StyleSheet, Text, View } from 'react-native';
-import { Card, OutlineButton, SafeScreen } from '../components/ui';
-import { useTheme } from '../components/theme/ThemeProvider';
+import { StyleSheet, View } from 'react-native';
+import { ErrorState, SafeScreen } from '../components/ui';
 import { useAuthStore } from '../store';
 import { SplashScreen } from '../screens/auth/SplashScreen';
 import { AuthScreen } from '../screens/auth/AuthScreen';
@@ -12,20 +11,19 @@ import { CustomerNavigator } from './CustomerNavigator';
 import { ArtistNavigator } from './ArtistNavigator';
 
 function AdminFallbackScreen() {
-  const { tokens } = useTheme();
   const user = useAuthStore((s) => s.user);
   const logoutAll = useAuthStore((s) => s.logoutAll);
 
   return (
     <SafeScreen edges={['top', 'bottom', 'left', 'right']} statusBarStyle="auto">
       <View style={styles.adminWrap}>
-        <Card style={{ width: '100%', maxWidth: 520, alignSelf: 'center' }}>
-          <Text style={{ fontSize: 18, fontWeight: '800', color: tokens.fg }}>Platform Admin Account</Text>
-          <Text style={{ fontSize: 13, color: tokens.mutedFg, marginTop: 6, lineHeight: 20 }}>
-            Signed in as {user?.name} ({user?.role}). Admin moderation consoles run in the web portal (`project-web`).
-          </Text>
-          <OutlineButton title="Sign Out" tone="danger" onPress={() => void logoutAll()} style={{ marginTop: 16 }} />
-        </Card>
+        <ErrorState
+          icon="restricted"
+          title="Platform Admin Account"
+          body={`Signed in as ${user?.name ?? 'Admin'} (${user?.role ?? 'ADMIN'}). Admin moderation consoles run exclusively in the VELORIA web portal.`}
+          retryLabel="Sign Out"
+          onRetry={() => void logoutAll()}
+        />
       </View>
     </SafeScreen>
   );

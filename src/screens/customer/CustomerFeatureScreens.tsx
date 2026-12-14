@@ -2,19 +2,21 @@ import * as React from 'react';
 import { Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Award, Crown, MessageSquare, Package, Sparkles, Ticket, Users, Wallet } from 'lucide-react-native';
+import { ArrowDownLeft, ArrowUpRight, Award, Crown, MessageSquare, Package, Send, ShieldCheck, Sparkles, Ticket, Users, Wallet } from 'lucide-react-native';
 import { useTheme } from '../../components/theme/ThemeProvider';
 import {
   Avatar,
   BottomSheet,
   Card,
   Chip,
+  ConfirmDialog,
   EmptyState,
   GradCard,
   GroupedList,
   ListRow,
   Money,
   OutlineButton,
+  PressableScale,
   PrimaryButton,
   ResponsiveContainer,
   ScreenHeader,
@@ -527,6 +529,7 @@ export function QueueStatusScreen() {
   const tickets = useCustomerStore((s) => s.myQueueTickets);
   const loadMyQueueTickets = useCustomerStore((s) => s.loadMyQueueTickets);
   const leaveQueue = useCustomerStore((s) => s.leaveQueue);
+  const [leaveTargetId, setLeaveTargetId] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     void loadMyQueueTickets();
@@ -564,7 +567,7 @@ export function QueueStatusScreen() {
                   <OutlineButton
                     title="Leave Queue"
                     tone="danger"
-                    onPress={() => void leaveQueue(tk.id)}
+                    onPress={() => setLeaveTargetId(tk.id)}
                     style={{ marginTop: 12 }}
                   />
                 )}
@@ -573,6 +576,18 @@ export function QueueStatusScreen() {
           )}
         </ResponsiveContainer>
       </ScrollView>
+      <ConfirmDialog
+        visible={!!leaveTargetId}
+        title="Leave walk-in queue?"
+        message="You will lose your current queue spot and need a new token to rejoin."
+        confirmLabel="Leave Queue"
+        destructive
+        onCancel={() => setLeaveTargetId(null)}
+        onConfirm={() => {
+          if (leaveTargetId) void leaveQueue(leaveTargetId);
+          setLeaveTargetId(null);
+        }}
+      />
     </View>
   );
 }
@@ -760,12 +775,13 @@ export function ConsultationDetailScreen() {
           showsVerticalScrollIndicator={false}
         >
           <ResponsiveContainer maxWidth={layout.formMaxWidth}>
-            <Card style={{ marginBottom: 12 }}>
+            <Card tone="elevated" style={{ marginBottom: 14, borderRadius: 20 }}>
               <View style={styles.rowBetween}>
                 <StatusPill status={c.status} />
                 {c.fee > 0 && !c.feePaid && <PrimaryButton title={`Pay Fee ${money(c.fee)}`} onPress={() => setPayOpen(true)} />}
               </View>
-              <Text style={{ fontSize: 13, color: tokens.fg, marginTop: 8 }}>{c.requirements}</Text>
+              <Text style={{ fontSize: 11, fontWeight: '800', color: tokens.mutedFg, letterSpacing: 0.8, marginTop: 12 }}>REQUIREMENTS</Text>
+              <Text style={{ fontSize: 13.5, color: tokens.fg, marginTop: 4, lineHeight: 20 }}>{c.requirements}</Text>
             </Card>
 
             {(c.messages ?? []).map((m) => (
@@ -776,28 +792,45 @@ export function ConsultationDetailScreen() {
                   {
                     alignSelf: m.fromCustomer ? 'flex-end' : 'flex-start',
                     backgroundColor: m.fromCustomer ? tokens.primary : tokens.card,
-                    borderColor: tokens.border,
+                    borderColor: m.fromCustomer ? tokens.primary : tokens.border,
+                    borderBottomRightRadius: m.fromCustomer ? 4 : 18,
+                    borderBottomLeftRadius: m.fromCustomer ? 18 : 4,
                   },
                 ]}
               >
-                <Text style={{ color: m.fromCustomer ? tokens.primaryFg : tokens.fg, fontSize: 13 }}>{m.text}</Text>
+                <Text style={{ color: m.fromCustomer ? tokens.primaryFg : tokens.fg, fontSize: 13.5, lineHeight: 19 }}>{m.text}</Text>
               </View>
             ))}
-
-            <View style={{ marginTop: 12, gap: 8 }}>
-              <TextField label="Message" value={msg} onChangeText={setMsg} placeholder="Reply to artist…" />
-              <PrimaryButton
-                title="Send Message"
-                onPress={async () => {
-                  if (!msg.trim()) return;
-                  await sendMessage(c.id, { text: msg.trim() });
-                  setMsg('');
-                  requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: true }));
-                }}
-              />
-            </View>
           </ResponsiveContainer>
         </ScrollView>
+
+        <View
+          style={[
+            styles.chatInputBar,
+            {
+              backgroundColor: tokens.card,
+              borderTopColor: tokens.border,
+              paddingBottom: Math.max(layout.insets.bottom, 10),
+              paddingLeft: layout.horizontalPadding,
+              paddingRight: layout.horizontalPadding,
+            },
+          ]}
+        >
+          <ResponsiveContainer maxWidth={layout.formMaxWidth} style={styles.chatInputInner}>
+            <TextField value={msg} onChangeText={setMsg} placeholder="Reply to artist…" containerStyle={{ flex: 1, marginBottom: 0 }} />
+            <PressableScale
+              onPress={async () => {
+                if (!msg.trim()) return;
+                await sendMessage(c.id, { text: msg.trim() });
+                setMsg('');
+                requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: true }));
+              }}
+              style={[styles.sendCircle, { backgroundColor: tokens.primary }]}
+            >
+              <Send size={16} color={tokens.primaryFg} />
+            </PressableScale>
+          </ResponsiveContainer>
+        </View>
       </KeyboardAvoidingView>
 
       <PaymentModal
@@ -934,25 +967,37 @@ export function LoyaltyWalletScreen() {
 
           {detail ? (
             <View>
-              <GradCard style={{ marginBottom: 14 }}>
-                <Text style={{ color: '#F2E2B8', fontSize: 11, fontWeight: '800' }}>{detail.program.name}</Text>
-                <Text style={{ color: '#FFFFFF', fontSize: 28, fontWeight: '800', marginTop: 4 }}>
-                  {detail.account.balance} Points
+              <GradCard style={{ marginBottom: 18, borderRadius: 24, padding: 20 }}>
+                <View style={styles.rowBetween}>
+                  <View style={styles.chipBadgeGold}>
+                    <Award size={12} color="#F2E2B8" />
+                    <Text style={{ color: '#F2E2B8', fontSize: 10, fontWeight: '800', letterSpacing: 1 }}>
+                      {detail.program.name}
+                    </Text>
+                  </View>
+                  <View style={styles.tierTagDark}>
+                    <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>
+                      {detail.account.tier?.name ?? 'Member'}
+                    </Text>
+                  </View>
+                </View>
+                <Text style={{ color: '#FFFFFF', fontSize: 32, fontWeight: '800', marginTop: 14, letterSpacing: -0.6 }}>
+                  {detail.account.balance} <Text style={{ fontSize: 16, fontWeight: '600', color: 'rgba(255,255,255,0.75)' }}>pts</Text>
                 </Text>
-                <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12, marginTop: 4 }}>
-                  Tier: {detail.account.tier?.name ?? 'Member'} · Lifetime {detail.account.lifetimeEarned} pts
+                <Text style={{ color: 'rgba(255,255,255,0.78)', fontSize: 12, marginTop: 4 }}>
+                  Lifetime earned: {detail.account.lifetimeEarned} pts
                 </Text>
               </GradCard>
 
               <Text style={[styles.secTitle, { color: tokens.fg }]}>Redeemable Rewards</Text>
               {detail.rewards.map((r) => (
-                <Card key={r.id} style={{ marginBottom: 10 }}>
+                <Card key={r.id} tone="elevated" style={{ marginBottom: 10, borderRadius: 18 }}>
                   <View style={styles.rowBetween}>
                     <View style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
-                      <Text style={{ fontWeight: '800', color: tokens.fg }} numberOfLines={1}>
+                      <Text style={{ fontWeight: '800', color: tokens.fg, fontSize: 15 }} numberOfLines={1}>
                         {r.name}
                       </Text>
-                      <Text style={{ fontSize: 12, color: tokens.mutedFg }}>{r.description}</Text>
+                      <Text style={{ fontSize: 12, color: tokens.mutedFg, marginTop: 3 }}>{r.description}</Text>
                     </View>
                     <OutlineButton
                       title={`${r.cost} pts`}
@@ -1062,18 +1107,36 @@ export function WalletScreen() {
           showsVerticalScrollIndicator={false}
         >
           <ResponsiveContainer maxWidth={layout.formMaxWidth}>
-            <GradCard style={{ marginBottom: 14 }}>
-              <Text style={{ color: '#F2E2B8', fontSize: 11, fontWeight: '800' }}>AVAILABLE BALANCE</Text>
-              <Money amount={wallet?.balance ?? 0} style={{ color: '#FFFFFF', fontSize: 32, marginTop: 4 }} />
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
-                {[500, 1000, 2500].map((v) => (
-                  <Chip key={v} label={`+${money(v)}`} onPress={() => setAmount(String(v))} />
-                ))}
+            <GradCard style={{ marginBottom: 16, borderRadius: 24, padding: 22 }}>
+              <View style={styles.rowBetween}>
+                <View style={styles.chipBadgeGold}>
+                  <Wallet size={12} color="#F2E2B8" />
+                  <Text style={{ color: '#F2E2B8', fontSize: 10, fontWeight: '800', letterSpacing: 1.3 }}>VELORIA PAY</Text>
+                </View>
+                <View style={styles.emvChip} />
+              </View>
+              <Text style={{ color: 'rgba(255,255,255,0.68)', fontSize: 11, fontWeight: '600', marginTop: 18 }}>
+                Available Balance
+              </Text>
+              <Money amount={wallet?.balance ?? 0} style={{ color: '#FFFFFF', fontSize: 34, marginTop: 2 }} />
+              <View style={styles.walletCardFooter}>
+                <ShieldCheck size={13} color="#F2E2B8" />
+                <Text style={{ color: 'rgba(255,255,255,0.75)', fontSize: 11, fontWeight: '600' }}>
+                  Instant checkout for bookings & shop orders
+                </Text>
               </View>
             </GradCard>
 
-        <Card style={{ marginBottom: 16 }}>
-          <TextField label="Top-Up Amount" value={amount} onChangeText={setAmount} keyboardType="number-pad" />
+        <Card tone="elevated" style={{ marginBottom: 18, borderRadius: 22 }}>
+          <Text style={{ fontSize: 12, fontWeight: '800', color: tokens.mutedFg, letterSpacing: 0.7, marginBottom: 10 }}>
+            QUICK TOP-UP
+          </Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
+            {[500, 1000, 2500].map((v) => (
+              <Chip key={v} label={`+${money(v)}`} active={amount === String(v)} onPress={() => setAmount(String(v))} />
+            ))}
+          </View>
+          <TextField label="Custom Amount" value={amount} onChangeText={setAmount} keyboardType="number-pad" />
           <PrimaryButton
             title={`Add ${money(Number(amount) || 0)} to Wallet`}
             onPress={() => {
@@ -1086,20 +1149,35 @@ export function WalletScreen() {
           />
         </Card>
 
-        <GroupedList title="Transactions">
+        <GroupedList title="Recent Activity">
           {(feed?.transactions ?? []).length === 0 ? (
             <ListRow title="No transactions yet" subtitle="Wallet top-ups and settled bookings appear here." divider={false} />
           ) : (
             (feed?.transactions ?? []).map((tx, idx) => {
-              const meta = WALLET_TX_META[tx.type] ?? { label: tx.type, sign: tx.direction === 'CREDIT' ? '+' : '−', bg: '#F3F4F6', text: tokens.fg };
+              const isCredit = tx.direction === 'CREDIT';
+              const meta = WALLET_TX_META[tx.type] ?? { label: tx.type, sign: isCredit ? '+' : '−', bg: '#F3F4F6', text: tokens.fg };
               return (
                 <ListRow
                   key={tx.id}
+                  leading={
+                    <View
+                      style={[
+                        styles.txIconWell,
+                        { backgroundColor: isCredit ? 'rgba(22,163,74,0.12)' : tokens.muted },
+                      ]}
+                    >
+                      {isCredit ? (
+                        <ArrowDownLeft size={15} color="#16A34A" />
+                      ) : (
+                        <ArrowUpRight size={15} color={tokens.mutedFg} />
+                      )}
+                    </View>
+                  }
                   title={meta.label}
                   subtitle={tx.description ?? timeAgo(tx.createdAt)}
                   divider={idx > 0}
                   right={
-                    <Text style={{ fontWeight: '800', fontVariant: ['tabular-nums'], color: tx.direction === 'CREDIT' ? '#16A34A' : tokens.fg }}>
+                    <Text style={{ fontWeight: '800', fontVariant: ['tabular-nums'], color: isCredit ? '#16A34A' : tokens.fg }}>
                       {meta.sign}
                       {money(tx.amount)}
                     </Text>
@@ -1169,32 +1247,48 @@ export function ConciergeScreen() {
           showsVerticalScrollIndicator={false}
         >
           <ResponsiveContainer maxWidth={layout.formMaxWidth}>
-            <View style={styles.chipsRow}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={{ marginHorizontal: -layout.horizontalPadding }}
+              contentContainerStyle={{ paddingHorizontal: layout.horizontalPadding, gap: 8 }}
+            >
               {['Best gel manicure nearby', 'Available slots today', 'Compare bridal packages'].map((p) => (
                 <Chip key={p} label={p} onPress={() => void send(p)} />
               ))}
-            </View>
-            <View style={{ marginTop: 14 }}>
-              {messages.map((m, idx) => (
-                <View
-                  key={idx}
-                  style={[
-                    styles.msgBubble,
-                    {
-                      alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start',
-                      backgroundColor: m.role === 'user' ? tokens.primary : tokens.card,
-                      borderColor: tokens.border,
-                    },
-                  ]}
-                >
-                  <Text style={{ color: m.role === 'user' ? tokens.primaryFg : tokens.fg, fontSize: 13, lineHeight: 19 }}>{m.text}</Text>
-                </View>
-              ))}
+            </ScrollView>
+            <View style={{ marginTop: 16 }}>
+              {messages.map((m, idx) => {
+                const isUser = m.role === 'user';
+                return (
+                  <View
+                    key={idx}
+                    style={[
+                      styles.msgBubble,
+                      {
+                        alignSelf: isUser ? 'flex-end' : 'flex-start',
+                        backgroundColor: isUser ? tokens.primary : tokens.card,
+                        borderColor: isUser ? tokens.primary : tokens.border,
+                        borderBottomRightRadius: isUser ? 4 : 18,
+                        borderBottomLeftRadius: isUser ? 18 : 4,
+                      },
+                    ]}
+                  >
+                    {!isUser && (
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 4 }}>
+                        <Sparkles size={11} color={tokens.primary} />
+                        <Text style={{ fontSize: 10, fontWeight: '800', color: tokens.primary, letterSpacing: 0.7 }}>CONCIERGE</Text>
+                      </View>
+                    )}
+                    <Text style={{ color: isUser ? tokens.primaryFg : tokens.fg, fontSize: 13.5, lineHeight: 20 }}>{m.text}</Text>
+                  </View>
+                );
+              })}
               {sending && (
                 <View
                   style={[
                     styles.msgBubble,
-                    { alignSelf: 'flex-start', backgroundColor: tokens.card, borderColor: tokens.border },
+                    { alignSelf: 'flex-start', backgroundColor: tokens.card, borderColor: tokens.border, borderBottomLeftRadius: 4 },
                   ]}
                 >
                   <Text style={{ color: tokens.mutedFg, fontSize: 12, fontWeight: '600' }}>Concierge is thinking…</Text>
@@ -1217,7 +1311,13 @@ export function ConciergeScreen() {
         >
           <ResponsiveContainer maxWidth={layout.formMaxWidth} style={styles.chatInputInner}>
             <TextField value={input} onChangeText={setInput} placeholder="Ask VELORIA Concierge…" containerStyle={{ flex: 1, marginBottom: 0 }} />
-            <PrimaryButton title={sending ? '…' : 'Send'} onPress={() => void send(input)} disabled={sending} />
+            <PressableScale
+              onPress={() => void send(input)}
+              disabled={sending}
+              style={[styles.sendCircle, { backgroundColor: tokens.primary, opacity: sending ? 0.55 : 1 }]}
+            >
+              <Send size={16} color={tokens.primaryFg} />
+            </PressableScale>
           </ResponsiveContainer>
         </View>
       </KeyboardAvoidingView>
@@ -1228,9 +1328,15 @@ export function ConciergeScreen() {
 const styles = StyleSheet.create({
   scroll: { paddingVertical: 16, paddingBottom: 40 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  secTitle: { fontSize: 15, fontWeight: '800', marginBottom: 8 },
+  secTitle: { fontSize: 16, fontWeight: '800', marginBottom: 10, letterSpacing: -0.2 },
   chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  msgBubble: { maxWidth: '84%', padding: 12, borderRadius: 16, borderWidth: 1, marginBottom: 10 },
-  chatInputBar: { paddingTop: 10, borderTopWidth: 1 },
+  chipBadgeGold: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.1)' },
+  tierTagDark: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.16)' },
+  emvChip: { width: 32, height: 22, borderRadius: 5, borderWidth: 1, borderColor: 'rgba(242,226,184,0.45)', backgroundColor: 'rgba(242,226,184,0.18)' },
+  walletCardFooter: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 18, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.14)' },
+  txIconWell: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  msgBubble: { maxWidth: '84%', paddingHorizontal: 14, paddingVertical: 11, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, marginBottom: 10 },
+  chatInputBar: { paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth },
   chatInputInner: { flexDirection: 'row', gap: 8, alignItems: 'center' },
+  sendCircle: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
 });

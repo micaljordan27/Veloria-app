@@ -81,8 +81,9 @@ function CustomerTabs() {
         options={{
           title: 'Home',
           tabBarIcon: ({ color, size, focused }) => (
-            <View style={{ backgroundColor: focused ? tokens.tintA : 'transparent', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 3 }}>
-              <Home size={Math.min(size, 20)} color={color} />
+            <View style={{ alignItems: 'center' }}>
+              {focused && <View style={{ width: 20, height: 2.5, borderRadius: 2, backgroundColor: tokens.primary, marginBottom: 3 }} />}
+              <Home size={Math.min(size, 20)} color={color} strokeWidth={focused ? 2.3 : 1.9} />
             </View>
           ),
         }}
@@ -93,8 +94,9 @@ function CustomerTabs() {
         options={{
           title: 'Discover',
           tabBarIcon: ({ color, size, focused }) => (
-            <View style={{ backgroundColor: focused ? tokens.tintA : 'transparent', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 3 }}>
-              <Compass size={Math.min(size, 20)} color={color} />
+            <View style={{ alignItems: 'center' }}>
+              {focused && <View style={{ width: 20, height: 2.5, borderRadius: 2, backgroundColor: tokens.primary, marginBottom: 3 }} />}
+              <Compass size={Math.min(size, 20)} color={color} strokeWidth={focused ? 2.3 : 1.9} />
             </View>
           ),
         }}
@@ -107,8 +109,9 @@ function CustomerTabs() {
           tabBarBadge: cartCount > 0 ? cartCount : undefined,
           tabBarBadgeStyle: { backgroundColor: tokens.accent, color: '#FFFFFF', fontSize: 10, fontWeight: '800' },
           tabBarIcon: ({ color, size, focused }) => (
-            <View style={{ backgroundColor: focused ? tokens.tintA : 'transparent', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 3 }}>
-              <ShoppingBag size={Math.min(size, 20)} color={color} />
+            <View style={{ alignItems: 'center' }}>
+              {focused && <View style={{ width: 20, height: 2.5, borderRadius: 2, backgroundColor: tokens.primary, marginBottom: 3 }} />}
+              <ShoppingBag size={Math.min(size, 20)} color={color} strokeWidth={focused ? 2.3 : 1.9} />
             </View>
           ),
         }}
@@ -119,8 +122,9 @@ function CustomerTabs() {
         options={{
           title: 'Bookings',
           tabBarIcon: ({ color, size, focused }) => (
-            <View style={{ backgroundColor: focused ? tokens.tintA : 'transparent', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 3 }}>
-              <Calendar size={Math.min(size, 20)} color={color} />
+            <View style={{ alignItems: 'center' }}>
+              {focused && <View style={{ width: 20, height: 2.5, borderRadius: 2, backgroundColor: tokens.primary, marginBottom: 3 }} />}
+              <Calendar size={Math.min(size, 20)} color={color} strokeWidth={focused ? 2.3 : 1.9} />
             </View>
           ),
         }}
@@ -131,8 +135,9 @@ function CustomerTabs() {
         options={{
           title: 'Profile',
           tabBarIcon: ({ color, size, focused }) => (
-            <View style={{ backgroundColor: focused ? tokens.tintA : 'transparent', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 3 }}>
-              <User size={Math.min(size, 20)} color={color} />
+            <View style={{ alignItems: 'center' }}>
+              {focused && <View style={{ width: 20, height: 2.5, borderRadius: 2, backgroundColor: tokens.primary, marginBottom: 3 }} />}
+              <User size={Math.min(size, 20)} color={color} strokeWidth={focused ? 2.3 : 1.9} />
             </View>
           ),
         }}

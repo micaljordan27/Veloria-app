@@ -2,8 +2,9 @@ import * as React from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation, useScrollToTop } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { Clock, MapPin } from 'lucide-react-native';
 import { useTheme } from '../../components/theme/ThemeProvider';
-import { BottomSheet, Card, Chip, EmptyState, FocusStatusBar, Money, OutlineButton, PrimaryButton, ResponsiveContainer, StatusPill, TextField } from '../../components/ui';
+import { Avatar, BottomSheet, Card, Chip, EmptyState, FocusStatusBar, Money, OutlineButton, PrimaryButton, ResponsiveContainer, StatusPill, TextField } from '../../components/ui';
 import { PaymentModal } from '../../components/shared/PaymentModal';
 import { CUSTOMER_TABS } from '../../config/constants';
 import { useCustomerStore, useUiStore } from '../../store';
@@ -145,42 +146,66 @@ export function AppointmentsScreen() {
             const balanceDue = Math.max(0, total - b.paidTotal);
             const canPay = b.status === 'APPROVED_AWAITING_PAYMENT' ? depositDue > 0 : b.status === 'CONFIRMED' && balanceDue > 0;
             const canCancel = ['PENDING_APPROVAL', 'APPROVED_AWAITING_PAYMENT', 'CONFIRMED'].includes(b.status);
+            const parsedDate = new Date(`${b.date}T00:00:00`);
+            const validDate = !Number.isNaN(parsedDate.getTime());
+            const dayNum = validDate ? String(parsedDate.getDate()) : b.date.slice(-2);
+            const monStr = validDate ? parsedDate.toLocaleDateString('en-US', { month: 'short' }).toUpperCase() : 'DATE';
 
             return (
-              <Card key={b.id} style={{ marginBottom: 12 }}>
-                <View style={styles.rowBetween}>
-                  <Text style={[styles.refTxt, { color: tokens.mutedFg }]}>{b.ref}</Text>
-                  <StatusPill status={b.status} />
+              <Card key={b.id} tone="elevated" style={{ marginBottom: 14, borderRadius: 20 }}>
+                <View style={styles.cardTopRow}>
+                  <View style={[styles.dateBadge, { backgroundColor: tokens.tintA, borderColor: tokens.border }]}>
+                    <Text style={[styles.dateBadgeMon, { color: tokens.primary }]}>{monStr}</Text>
+                    <Text style={[styles.dateBadgeDay, { color: tokens.fg }]}>{dayNum}</Text>
+                  </View>
+
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <View style={styles.rowBetween}>
+                      <Text style={[styles.refTxt, { color: tokens.mutedFg }]}>{b.ref}</Text>
+                      <StatusPill status={b.status} />
+                    </View>
+                    <Text style={[styles.artistName, { color: tokens.fg }]} numberOfLines={1}>
+                      {b.artist?.businessName ?? 'Studio'}
+                    </Text>
+                    <View style={styles.metaLine}>
+                      <Clock size={11} color={tokens.mutedFg} />
+                      <Text style={[styles.meta, { color: tokens.mutedFg }]} numberOfLines={1}>
+                        {fmtDate(b.date)} · {fmtTime(b.time)}
+                      </Text>
+                      <MapPin size={11} color={tokens.mutedFg} />
+                      <Text style={[styles.meta, { color: tokens.mutedFg }]} numberOfLines={1}>
+                        {b.mode === 'HOME' ? 'Home' : 'Salon'}
+                      </Text>
+                    </View>
+                  </View>
                 </View>
 
-                <Text style={[styles.artistName, { color: tokens.fg }]}>
-                  {b.artist?.businessName ?? 'Studio'}
-                </Text>
-                <Text style={[styles.meta, { color: tokens.mutedFg }]}>
-                  {fmtDate(b.date)} · {fmtTime(b.time)} · {b.mode === 'HOME' ? 'Home visit' : 'At salon'}
-                </Text>
-                <Text style={[styles.svcList, { color: tokens.fg }]}>
-                  {b.services.map((s) => s.name).join(', ')}
+                <Text style={[styles.svcList, { color: tokens.fg }]} numberOfLines={2}>
+                  {b.services.map((s) => s.name).join(' · ')}
                 </Text>
 
                 <View style={[styles.amountRow, { borderTopColor: tokens.border }]}>
                   <View style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
-                    <Text style={{ fontSize: 11, color: tokens.mutedFg }}>Total / Paid</Text>
-                    <Text style={{ fontSize: 14, fontWeight: '700', color: tokens.fg }} numberOfLines={1}>
-                      <Money amount={total} /> · Paid <Money amount={b.paidTotal} />
-                    </Text>
+                    <Text style={{ fontSize: 11, color: tokens.mutedFg, fontWeight: '600' }}>TOTAL · PAID</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: 2 }}>
+                      <Money amount={total} style={{ fontSize: 15 }} />
+                      <Text style={{ fontSize: 12, color: tokens.mutedFg }}>·</Text>
+                      <Text style={{ fontSize: 12, color: tokens.mutedFg }}>
+                        Paid <Money amount={b.paidTotal} style={{ fontSize: 12, color: tokens.fg }} />
+                      </Text>
+                    </View>
                   </View>
                   {b.artistId ? (
                     <OutlineButton
                       title="Studio"
                       onPress={() => navigation.navigate('ArtistDetail', { id: b.artistId })}
-                      style={{ paddingVertical: 6, paddingHorizontal: 12 }}
+                      style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 10 }}
                     />
                   ) : null}
                 </View>
 
                 {b.proposedDate && b.proposedTime && b.status === 'PENDING_APPROVAL' && (
-                  <View style={[styles.propBox, { backgroundColor: tokens.tintA }]}>
+                  <View style={[styles.propBox, { backgroundColor: tokens.tintA, borderColor: tokens.border }]}>
                     <Text style={{ fontSize: 12, color: tokens.primary, fontWeight: '700', flex: 1 }}>
                       Artist proposed {fmtDate(b.proposedDate)} at {fmtTime(b.proposedTime)}
                     </Text>
@@ -188,21 +213,23 @@ export function AppointmentsScreen() {
                   </View>
                 )}
 
-                <View style={styles.cardActions}>
-                  {canPay && (
-                    <PrimaryButton
-                      title={b.status === 'APPROVED_AWAITING_PAYMENT' ? 'Pay Deposit' : 'Pay Balance'}
-                      onPress={() => setPayTarget(b)}
-                      style={{ flex: 1 }}
-                    />
-                  )}
-                  {b.status === 'COMPLETED' && (
-                    <OutlineButton title="Leave Review" tone="primary" onPress={() => setReviewTarget(b)} style={{ flex: 1 }} />
-                  )}
-                  {canCancel && (
-                    <OutlineButton title="Cancel" tone="danger" onPress={() => setCancelTarget(b)} style={{ flex: 1 }} />
-                  )}
-                </View>
+                {(canPay || b.status === 'COMPLETED' || canCancel) && (
+                  <View style={styles.cardActions}>
+                    {canPay && (
+                      <PrimaryButton
+                        title={b.status === 'APPROVED_AWAITING_PAYMENT' ? 'Pay Deposit' : 'Pay Balance'}
+                        onPress={() => setPayTarget(b)}
+                        style={{ flex: 1 }}
+                      />
+                    )}
+                    {b.status === 'COMPLETED' && (
+                      <OutlineButton title="Leave Review" tone="primary" onPress={() => setReviewTarget(b)} style={{ flex: 1 }} />
+                    )}
+                    {canCancel && (
+                      <OutlineButton title="Cancel" tone="danger" onPress={() => setCancelTarget(b)} style={{ flex: 1 }} />
+                    )}
+                  </View>
+                )}
               </Card>
             );
           })
@@ -243,17 +270,30 @@ export function AppointmentsScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { paddingBottom: 12, borderBottomWidth: 1 },
-  title: { fontSize: 22, fontWeight: '800' },
+  header: { paddingBottom: 12, borderBottomWidth: StyleSheet.hairlineWidth },
+  title: { fontSize: 24, fontWeight: '800', letterSpacing: -0.4 },
   shortcutRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
   scroll: { paddingVertical: 16 },
+  cardTopRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  dateBadge: {
+    width: 52,
+    height: 58,
+    borderRadius: 15,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 1,
+  },
+  dateBadgeMon: { fontSize: 10, fontWeight: '800', letterSpacing: 0.7 },
+  dateBadgeDay: { fontSize: 20, fontWeight: '800', letterSpacing: -0.4 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  refTxt: { fontSize: 11, fontWeight: '700', flexShrink: 1 },
-  artistName: { fontSize: 16, fontWeight: '800', marginTop: 6 },
-  meta: { fontSize: 12, marginTop: 2 },
-  svcList: { fontSize: 13, fontWeight: '600', marginTop: 6 },
-  amountRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, marginTop: 10, paddingTop: 10 },
-  propBox: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 12, marginTop: 10 },
-  cardActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
+  refTxt: { fontSize: 10, fontWeight: '800', letterSpacing: 0.6, flexShrink: 1 },
+  artistName: { fontSize: 16, fontWeight: '800', marginTop: 3 },
+  metaLine: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 3 },
+  meta: { fontSize: 11, fontWeight: '600' },
+  svcList: { fontSize: 13, fontWeight: '600', marginTop: 10, lineHeight: 18 },
+  amountRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth, marginTop: 12, paddingTop: 10 },
+  propBox: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, marginTop: 10 },
+  cardActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
   starsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 },
 });

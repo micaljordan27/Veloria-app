@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, StyleSheet
 import { useNavigation, useRoute, useScrollToTop, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
-import { Bell, Calendar as CalIcon, ChevronLeft, ChevronRight, Plus, Scissors, Ticket, Users, Wallet } from 'lucide-react-native';
+import { Bell, Calendar, ChevronLeft, ChevronRight, Clock, Plus, Scissors, Ticket, Wallet } from 'lucide-react-native';
 import { useTheme } from '../../components/theme/ThemeProvider';
 import {
   Avatar,
@@ -13,8 +13,11 @@ import {
   EmptyState,
   FocusStatusBar,
   GradCard,
+  GroupedList,
+  ListRow,
   Money,
   OutlineButton,
+  PressableScale,
   PrimaryButton,
   ResponsiveContainer,
   ScreenHeader,
@@ -101,11 +104,11 @@ export function DashboardScreen() {
           </Pressable>
         </View>
 
-        <GradCard style={{ marginBottom: 16 }}>
+        <GradCard style={{ marginBottom: 18, borderRadius: 24, padding: 20 }}>
           <View style={styles.rowBetween}>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={{ color: '#F2E2B8', fontSize: 11, fontWeight: '800' }}>TODAY EARNINGS</Text>
-              <Money amount={stats?.todayEarnings ?? 0} style={{ color: '#FFFFFF', fontSize: 28, marginTop: 2 }} />
+              <Text style={{ color: '#F2E2B8', fontSize: 10, fontWeight: '800', letterSpacing: 1.2 }}>TODAY EARNINGS</Text>
+              <Money amount={stats?.todayEarnings ?? 0} style={{ color: '#FFFFFF', fontSize: 32, marginTop: 2 }} />
             </View>
             <StatusPill status={session?.status ?? 'PENDING'} />
           </View>
@@ -114,14 +117,17 @@ export function DashboardScreen() {
               <Text style={styles.kpiVal} numberOfLines={1}>{stats?.todayCount ?? 0}</Text>
               <Text style={styles.kpiLbl} numberOfLines={1}>Today</Text>
             </View>
+            {!layout.isCompact && <View style={styles.kpiDiv} />}
             <View style={[styles.kpiCell, layout.isCompact && styles.kpiCellCompact]}>
               <Text style={styles.kpiVal} numberOfLines={1}>{stats?.newRequests ?? 0}</Text>
               <Text style={styles.kpiLbl} numberOfLines={1}>{t('New requests')}</Text>
             </View>
+            {!layout.isCompact && <View style={styles.kpiDiv} />}
             <View style={[styles.kpiCell, layout.isCompact && styles.kpiCellCompact]}>
               <Text style={styles.kpiVal} numberOfLines={1}>{stats?.queueWaiting ?? 0}</Text>
               <Text style={styles.kpiLbl} numberOfLines={1}>{t('In queue')}</Text>
             </View>
+            {!layout.isCompact && <View style={styles.kpiDiv} />}
             <View style={[styles.kpiCell, layout.isCompact && styles.kpiCellCompact]}>
               <Text style={styles.kpiVal} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
                 {money(stats?.monthRevenue ?? 0)}
@@ -131,33 +137,61 @@ export function DashboardScreen() {
           </View>
         </GradCard>
 
-      <View style={styles.quickGrid}>
-        <Chip label="Walk-In / Manual" icon="Plus" active onPress={() => stackNav.navigate('ManualBooking')} />
-        <Chip label="Queue" icon="Ticket" onPress={() => tabNav.navigate('QueueTab')} />
-        <Chip label="Services" icon="Scissors" onPress={() => stackNav.navigate('ServicesManager')} />
-        <Chip label="Earnings" icon="Wallet" onPress={() => stackNav.navigate('Earnings')} />
+      <View style={styles.quickDock}>
+        {[
+          { label: 'Walk-In', icon: Plus, bg: tokens.tintA, color: tokens.primary, onPress: () => stackNav.navigate('ManualBooking') },
+          { label: 'Queue', icon: Ticket, bg: tokens.tintB, color: tokens.accent, onPress: () => tabNav.navigate('QueueTab') },
+          { label: 'Services', icon: Scissors, bg: tokens.tintC, color: tokens.goldInk, onPress: () => stackNav.navigate('ServicesManager') },
+          { label: 'Earnings', icon: Wallet, bg: tokens.muted, color: tokens.fg, onPress: () => stackNav.navigate('Earnings') },
+        ].map((item) => {
+          const IconComp = item.icon;
+          return (
+            <PressableScale
+              key={item.label}
+              onPress={item.onPress}
+              scaleTo={0.96}
+              style={[
+                styles.dockTile,
+                layout.isCompact && styles.dockTileCompact,
+                { backgroundColor: tokens.card, borderColor: tokens.border },
+              ]}
+            >
+              <View style={[styles.dockIconWell, { backgroundColor: item.bg }]}>
+                <IconComp size={17} color={item.color} />
+              </View>
+              <Text style={[styles.dockLabel, { color: tokens.fg }]} numberOfLines={1}>
+                {item.label}
+              </Text>
+            </PressableScale>
+          );
+        })}
       </View>
 
       {(dashboard?.requests?.length ?? 0) > 0 && (
-        <View style={{ marginTop: 18 }}>
+        <View style={{ marginTop: 22 }}>
           <View style={styles.rowBetween}>
-            <Text style={[styles.secTitle, { color: tokens.fg }]}>Pending Requests ({dashboard!.requests.length})</Text>
+            <Text style={[styles.secTitle, { color: tokens.fg }]}>Priority Requests ({dashboard!.requests.length})</Text>
             <Pressable onPress={() => tabNav.navigate('BookingsTab', { tab: 'NEW_REQUESTS' })}>
               <Text style={{ color: tokens.primary, fontWeight: '700', fontSize: 12 }}>See all</Text>
             </Pressable>
           </View>
           {dashboard!.requests.slice(0, 4).map((b) => (
-            <Card key={b.id} onPress={() => stackNav.navigate('BookingDetail', { id: b.id })} style={{ marginBottom: 10 }}>
-              <View style={styles.rowBetween}>
-                <Text style={{ fontWeight: '800', fontSize: 15, color: tokens.fg, flex: 1, minWidth: 0 }} numberOfLines={1}>
-                  {b.customerName}
-                </Text>
-                <Money amount={b.quotedTotal ?? b.subtotal} />
+            <Card key={b.id} tone="elevated" onPress={() => stackNav.navigate('BookingDetail', { id: b.id })} style={{ marginBottom: 10, borderRadius: 20 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 11 }}>
+                <Avatar name={b.customerName} size={42} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <View style={styles.rowBetween}>
+                    <Text style={{ fontWeight: '800', fontSize: 15, color: tokens.fg, flex: 1, minWidth: 0 }} numberOfLines={1}>
+                      {b.customerName}
+                    </Text>
+                    <Money amount={b.quotedTotal ?? b.subtotal} style={{ fontSize: 15 }} />
+                  </View>
+                  <Text style={{ fontSize: 12, color: tokens.mutedFg, marginTop: 2 }} numberOfLines={1}>
+                    {fmtDate(b.date)} · {fmtTime(b.time)} · {b.services.map((s) => s.name).join(', ')}
+                  </Text>
+                </View>
               </View>
-              <Text style={{ fontSize: 12, color: tokens.mutedFg, marginTop: 2 }}>
-                {fmtDate(b.date)} · {fmtTime(b.time)} · {b.services.map((s) => s.name).join(', ')}
-              </Text>
-              <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+              <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
                 <PrimaryButton title="Approve" onPress={() => void bookingAction(b.id, 'approve')} style={{ flex: 1 }} />
                 <OutlineButton title="Decline" tone="danger" onPress={() => void bookingAction(b.id, 'reject')} style={{ flex: 1 }} />
               </View>
@@ -166,23 +200,40 @@ export function DashboardScreen() {
         </View>
       )}
 
-      <View style={{ marginTop: 18 }}>
-        <Text style={[styles.secTitle, { color: tokens.fg }]}>Today's Schedule ({dashboard?.today.length ?? 0})</Text>
+      <View style={{ marginTop: 22 }}>
+        <Text style={[styles.secTitle, { color: tokens.fg }]}>Today's Agenda ({dashboard?.today.length ?? 0})</Text>
         {(dashboard?.today.length ?? 0) === 0 ? (
           <EmptyState icon="Calendar" title="Clear schedule today" body="Create a walk-in booking or open your queue console." />
         ) : (
-          dashboard!.today.map((b) => (
-            <Card key={b.id} onPress={() => stackNav.navigate('BookingDetail', { id: b.id })} style={{ marginBottom: 10 }}>
-              <View style={styles.rowBetween}>
-                <Text style={{ fontWeight: '800', color: tokens.primary, flex: 1, minWidth: 0 }} numberOfLines={1}>
-                  {fmtTime(b.time)}
-                </Text>
-                <StatusPill status={b.status} />
+          <View style={styles.timelineWrap}>
+            {dashboard!.today.map((b, idx, arr) => (
+              <View key={b.id} style={styles.timelineRow}>
+                <View style={styles.timelineRail}>
+                  <View style={[styles.timelineDot, { backgroundColor: b.status === 'IN_PROGRESS' ? tokens.accent : tokens.primary }]} />
+                  {idx < arr.length - 1 && <View style={[styles.timelineLine, { backgroundColor: tokens.border }]} />}
+                </View>
+                <Card
+                  tone="elevated"
+                  onPress={() => stackNav.navigate('BookingDetail', { id: b.id })}
+                  style={{ flex: 1, marginBottom: 10, borderRadius: 18 }}
+                >
+                  <View style={styles.rowBetween}>
+                    <View style={[styles.timePill, { backgroundColor: tokens.tintA }]}>
+                      <Clock size={11} color={tokens.primary} />
+                      <Text style={{ fontWeight: '800', fontSize: 11, color: tokens.primary, fontVariant: ['tabular-nums'] }}>
+                        {fmtTime(b.time)}
+                      </Text>
+                    </View>
+                    <StatusPill status={b.status} />
+                  </View>
+                  <Text style={{ fontSize: 15, fontWeight: '800', color: tokens.fg, marginTop: 8 }}>{b.customerName}</Text>
+                  <Text style={{ fontSize: 12, color: tokens.mutedFg, marginTop: 2 }} numberOfLines={1}>
+                    {b.services.map((s) => s.name).join(' · ')}
+                  </Text>
+                </Card>
               </View>
-              <Text style={{ fontWeight: '700', fontSize: 15, color: tokens.fg, marginTop: 4 }}>{b.customerName}</Text>
-              <Text style={{ fontSize: 12, color: tokens.mutedFg }}>{b.services.map((s) => s.name).join(', ')}</Text>
-            </Card>
-          ))
+            ))}
+          </View>
         )}
       </View>
       </ResponsiveContainer>
@@ -276,36 +327,48 @@ export function ArtistBookingsScreen() {
             <EmptyState icon="Calendar" title="No bookings in this tab" body="Switch status tabs or add a manual booking." />
           ) : (
             filtered.map((b) => (
-              <Card key={b.id} onPress={() => navigation.navigate('BookingDetail', { id: b.id })} style={{ marginBottom: 10 }}>
-                <View style={styles.rowBetween}>
-                  <Text style={{ fontSize: 11, fontWeight: '700', color: tokens.mutedFg, flex: 1, minWidth: 0 }} numberOfLines={1}>
-                    {b.ref}
-                  </Text>
-                  <StatusPill status={b.status} />
+              <Card key={b.id} tone="elevated" onPress={() => navigation.navigate('BookingDetail', { id: b.id })} style={{ marginBottom: 12, borderRadius: 20 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 11 }}>
+                  <Avatar name={b.customerName} size={44} />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <View style={styles.rowBetween}>
+                      <Text style={{ fontSize: 10, fontWeight: '800', letterSpacing: 0.7, color: tokens.mutedFg, flex: 1, minWidth: 0 }} numberOfLines={1}>
+                        {b.ref}
+                      </Text>
+                      <StatusPill status={b.status} />
+                    </View>
+                    <Text style={{ fontSize: 16, fontWeight: '800', color: tokens.fg, marginTop: 2 }}>{b.customerName}</Text>
+                    <Text style={{ fontSize: 12, color: tokens.mutedFg, marginTop: 2 }}>
+                      {fmtDate(b.date)} · {fmtTime(b.time)} · {b.mode === 'HOME' ? 'Home visit' : 'At salon'}
+                    </Text>
+                  </View>
                 </View>
-              <Text style={{ fontSize: 16, fontWeight: '800', color: tokens.fg, marginTop: 4 }}>{b.customerName}</Text>
-              <Text style={{ fontSize: 12, color: tokens.mutedFg, marginTop: 2 }}>
-                {fmtDate(b.date)} · {fmtTime(b.time)} · {b.mode}
-              </Text>
-              <Text style={{ fontSize: 13, color: tokens.fg, marginTop: 4 }}>{b.services.map((s) => s.name).join(', ')}</Text>
 
-              <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
-                {b.status === 'PENDING_APPROVAL' && (
-                  <>
-                    <PrimaryButton title="Approve" onPress={() => void bookingAction(b.id, 'approve')} style={{ flex: 1 }} />
-                    <OutlineButton title="Reject" tone="danger" onPress={() => void bookingAction(b.id, 'reject')} style={{ flex: 1 }} />
-                  </>
+                <View style={[styles.svcBanner, { backgroundColor: tokens.muted }]}>
+                  <Text style={{ fontSize: 13, fontWeight: '600', color: tokens.fg }} numberOfLines={2}>
+                    {b.services.map((s) => s.name).join(' · ')}
+                  </Text>
+                </View>
+
+                {(b.status === 'PENDING_APPROVAL' || b.status === 'CONFIRMED' || b.status === 'IN_PROGRESS') && (
+                  <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+                    {b.status === 'PENDING_APPROVAL' && (
+                      <>
+                        <PrimaryButton title="Approve" onPress={() => void bookingAction(b.id, 'approve')} style={{ flex: 1 }} />
+                        <OutlineButton title="Reject" tone="danger" onPress={() => void bookingAction(b.id, 'reject')} style={{ flex: 1 }} />
+                      </>
+                    )}
+                    {b.status === 'CONFIRMED' && (
+                      <PrimaryButton title="Start Service" onPress={() => void bookingAction(b.id, 'start')} style={{ flex: 1 }} />
+                    )}
+                    {b.status === 'IN_PROGRESS' && (
+                      <PrimaryButton title="Mark Completed" onPress={() => void bookingAction(b.id, 'complete')} style={{ flex: 1 }} />
+                    )}
+                  </View>
                 )}
-                {b.status === 'CONFIRMED' && (
-                  <PrimaryButton title="Start Service" onPress={() => void bookingAction(b.id, 'start')} style={{ flex: 1 }} />
-                )}
-                {b.status === 'IN_PROGRESS' && (
-                  <PrimaryButton title="Mark Completed" onPress={() => void bookingAction(b.id, 'complete')} style={{ flex: 1 }} />
-                )}
-              </View>
-            </Card>
-          ))
-        )}
+              </Card>
+            ))
+          )}
         </ResponsiveContainer>
       </ScrollView>
     </View>
@@ -638,31 +701,60 @@ export function QueueConsoleScreen() {
         showsVerticalScrollIndicator={false}
       >
         <ResponsiveContainer>
-          <GradCard style={{ marginBottom: 14 }}>
+          <GradCard style={{ marginBottom: 18, borderRadius: 24, padding: 20 }}>
             <View style={styles.rowBetween}>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={{ color: '#F2E2B8', fontSize: 11, fontWeight: '800' }}>COUNTER STATUS: {status}</Text>
-                <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '800', marginTop: 4 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                  {queue?.waitingCount ?? 0} Waiting · {queue?.servedCount ?? 0} Served
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <View style={[styles.liveStatusDot, { backgroundColor: status === 'OPEN' ? '#4ADE80' : '#FBBF24' }]} />
+                <Text style={{ color: '#F2E2B8', fontSize: 10, fontWeight: '800', letterSpacing: 1.1 }}>
+                  COUNTER · {status}
                 </Text>
               </View>
               <PrimaryButton title="Call Next" onPress={() => void queueAction('call-next')} />
             </View>
+            <View style={styles.queueScoreboard}>
+              <View style={styles.scoreCell}>
+                <Text style={styles.scoreNum}>{queue?.waitingCount ?? 0}</Text>
+                <Text style={styles.scoreLbl}>Waiting</Text>
+              </View>
+              <View style={styles.kpiDiv} />
+              <View style={styles.scoreCell}>
+                <Text style={styles.scoreNum}>{queue?.servedCount ?? 0}</Text>
+                <Text style={styles.scoreLbl}>Served</Text>
+              </View>
+              <View style={styles.kpiDiv} />
+              <View style={styles.scoreCell}>
+                <Text style={styles.scoreNum}>{queue?.nowServing?.length ?? 0}</Text>
+                <Text style={styles.scoreLbl}>In Chair</Text>
+              </View>
+            </View>
           </GradCard>
 
           {(queue?.nowServing?.length ?? 0) > 0 && (
-            <View style={{ marginBottom: 16 }}>
-              <Text style={[styles.secTitle, { color: tokens.fg }]}>In Chair / Called</Text>
+            <View style={{ marginBottom: 20 }}>
+              <Text style={[styles.secTitle, { color: tokens.fg }]}>Now Serving Spotlight</Text>
               {queue!.nowServing.map((e) => (
-                <Card key={e.id} style={{ marginBottom: 8 }}>
+                <Card
+                  key={e.id}
+                  tone="elevated"
+                  style={{ marginBottom: 10, borderRadius: 20, borderLeftWidth: 4, borderLeftColor: tokens.primary }}
+                >
                   <View style={styles.rowBetween}>
-                    <Text style={{ fontSize: 18, fontWeight: '800', color: tokens.primary, flex: 1, minWidth: 0 }} numberOfLines={1}>
-                      #{e.tokenNumber} · {e.customerName}
-                    </Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
+                      <View style={[styles.tokenBadgeBox, { backgroundColor: tokens.tintA }]}>
+                        <Text style={{ fontSize: 14, fontWeight: '800', color: tokens.primary }}>#{e.tokenNumber}</Text>
+                      </View>
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text style={{ fontSize: 16, fontWeight: '800', color: tokens.fg }} numberOfLines={1}>
+                          {e.customerName}
+                        </Text>
+                        <Text style={{ fontSize: 12, color: tokens.mutedFg }} numberOfLines={1}>
+                          {e.serviceName}
+                        </Text>
+                      </View>
+                    </View>
                     <StatusPill status={e.status} tone={QUEUE_STATUS_HEX[e.status]} />
                   </View>
-                  <Text style={{ fontSize: 12, color: tokens.mutedFg, marginTop: 2 }}>{e.serviceName}</Text>
-                  <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+                  <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
                     {e.status === 'CALLED' && (
                       <PrimaryButton title="Start" onPress={() => void queueAction('start', { entryId: e.id })} style={{ flex: 1 }} />
                     )}
@@ -679,15 +771,26 @@ export function QueueConsoleScreen() {
             <EmptyState icon="Ticket" title="No guests waiting" body="Tap + Token to issue a walk-in token from the counter." />
           ) : (
             queue!.waiting.map((e) => (
-              <Card key={e.id} style={{ marginBottom: 8 }}>
+              <Card key={e.id} tone="elevated" style={{ marginBottom: 10, borderRadius: 18 }}>
                 <View style={styles.rowBetween}>
-                  <Text style={{ fontWeight: '800', fontSize: 15, color: tokens.fg, flex: 1, minWidth: 0 }} numberOfLines={1}>
-                    #{e.tokenNumber} · {e.customerName}
-                  </Text>
-                  <Text style={{ fontSize: 12, color: tokens.mutedFg }}>~{e.etaMin ?? 10}m</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
+                    <View style={[styles.tokenBadgeBox, { backgroundColor: tokens.muted }]}>
+                      <Text style={{ fontSize: 13, fontWeight: '800', color: tokens.fg }}>#{e.tokenNumber}</Text>
+                    </View>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={{ fontWeight: '800', fontSize: 15, color: tokens.fg }} numberOfLines={1}>
+                        {e.customerName}
+                      </Text>
+                      <Text style={{ fontSize: 12, color: tokens.mutedFg }} numberOfLines={1}>
+                        {e.serviceName}
+                      </Text>
+                    </View>
+                  </View>
+                  <View style={[styles.etaTag, { backgroundColor: tokens.tintA }]}>
+                    <Text style={{ fontSize: 11, fontWeight: '800', color: tokens.primary }}>~{e.etaMin ?? 10}m</Text>
+                  </View>
                 </View>
-                <Text style={{ fontSize: 12, color: tokens.mutedFg }}>{e.serviceName}</Text>
-                <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+                <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
                   <PrimaryButton title="Call" onPress={() => void queueAction('call', { entryId: e.id })} style={{ flex: 1 }} />
                   <OutlineButton title="Cancel" tone="danger" onPress={() => void queueAction('cancel', { entryId: e.id })} />
                 </View>
@@ -763,16 +866,19 @@ export function CalendarScreen() {
             <Text style={[styles.pageTitle, { color: tokens.fg, flex: 1, minWidth: 0 }]} numberOfLines={1}>
               Calendar
             </Text>
-            <OutlineButton title="Block Time" onPress={() => setBlockOpen(true)} style={{ paddingVertical: 6, paddingHorizontal: 10 }} />
+            <OutlineButton title="Block Time" onPress={() => setBlockOpen(true)} style={{ paddingVertical: 6, paddingHorizontal: 12 }} />
           </View>
-          <View style={[styles.rowBetween, { marginTop: 10 }]}>
-            <Pressable onPress={() => shiftMonth(-1)} style={{ padding: 4 }}>
-              <ChevronLeft size={20} color={tokens.fg} />
-            </Pressable>
-            <Text style={{ fontWeight: '800', fontSize: 15, color: tokens.fg }}>{month}</Text>
-            <Pressable onPress={() => shiftMonth(1)} style={{ padding: 4 }}>
-              <ChevronRight size={20} color={tokens.fg} />
-            </Pressable>
+          <View style={[styles.monthBar, { backgroundColor: tokens.card, borderColor: tokens.border }]}>
+            <PressableScale onPress={() => shiftMonth(-1)} style={[styles.monthBtn, { backgroundColor: tokens.muted }]}>
+              <ChevronLeft size={18} color={tokens.fg} />
+            </PressableScale>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Calendar size={14} color={tokens.primary} />
+              <Text style={{ fontWeight: '800', fontSize: 15, color: tokens.fg }}>{month}</Text>
+            </View>
+            <PressableScale onPress={() => shiftMonth(1)} style={[styles.monthBtn, { backgroundColor: tokens.muted }]}>
+              <ChevronRight size={18} color={tokens.fg} />
+            </PressableScale>
           </View>
         </ResponsiveContainer>
       </View>
@@ -793,18 +899,37 @@ export function CalendarScreen() {
             calendar
               .filter((d) => d.bookings.length > 0 || d.blocks.length > 0)
               .map((day) => (
-                <Card key={day.date} style={{ marginBottom: 10 }}>
-                  <Text style={{ fontWeight: '800', color: tokens.primary, marginBottom: 6 }}>{fmtDate(day.date, { long: true })}</Text>
-                  {day.bookings.map((bk) => (
-                    <Pressable key={bk.id} onPress={() => navigation.navigate('BookingDetail', { id: bk.id })} style={{ paddingVertical: 5 }}>
-                      <Text style={{ fontWeight: '700', color: tokens.fg }}>
-                        {fmtTime(bk.time)} · {bk.customerName} ({bk.status})
-                      </Text>
-                      <Text style={{ fontSize: 12, color: tokens.mutedFg }}>{bk.services}</Text>
-                    </Pressable>
+                <Card key={day.date} tone="elevated" style={{ marginBottom: 12, borderRadius: 20 }}>
+                  <Text style={{ fontWeight: '800', fontSize: 14, color: tokens.primary, marginBottom: 10 }}>
+                    {fmtDate(day.date, { long: true })}
+                  </Text>
+                  {day.bookings.map((bk, idx) => (
+                    <PressableScale
+                      key={bk.id}
+                      onPress={() => navigation.navigate('BookingDetail', { id: bk.id })}
+                      style={[
+                        styles.calBkRow,
+                        idx > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: tokens.border },
+                      ]}
+                    >
+                      <View style={[styles.timePill, { backgroundColor: tokens.tintA }]}>
+                        <Text style={{ fontWeight: '800', fontSize: 11, color: tokens.primary, fontVariant: ['tabular-nums'] }}>
+                          {fmtTime(bk.time)}
+                        </Text>
+                      </View>
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text style={{ fontWeight: '800', fontSize: 14, color: tokens.fg }} numberOfLines={1}>
+                          {bk.customerName}
+                        </Text>
+                        <Text style={{ fontSize: 12, color: tokens.mutedFg, marginTop: 2 }} numberOfLines={1}>
+                          {bk.services}
+                        </Text>
+                      </View>
+                      <StatusPill status={bk.status} />
+                    </PressableScale>
                   ))}
                   {day.blocks.map((bl) => (
-                    <View key={bl.id} style={[styles.rowBetween, { marginTop: 6, paddingTop: 6, borderTopWidth: 1, borderTopColor: tokens.border }]}>
+                    <View key={bl.id} style={[styles.blockStrip, { backgroundColor: 'rgba(220,38,38,0.08)', borderColor: 'rgba(220,38,38,0.2)' }]}>
                       <Text style={{ fontSize: 12, color: '#DC2626', fontWeight: '700', flex: 1, minWidth: 0 }} numberOfLines={1}>
                         Blocked: {bl.reason}
                       </Text>
@@ -834,20 +959,52 @@ export function CalendarScreen() {
 
 const styles = StyleSheet.create({
   dashHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14, gap: 10 },
-  dashBrand: { fontSize: 11, fontWeight: '800', letterSpacing: 1.2 },
-  dashTitle: { fontSize: 22, fontWeight: '800' },
-  bellBtn: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  badge: { position: 'absolute', top: -2, right: -2, minWidth: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  dashBrand: { fontSize: 10, fontWeight: '800', letterSpacing: 1.5 },
+  dashTitle: { fontSize: 24, fontWeight: '800', letterSpacing: -0.4 },
+  bellBtn: { width: 42, height: 42, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
+  badge: { position: 'absolute', top: -3, right: -3, minWidth: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   badgeTxt: { color: '#FFFFFF', fontSize: 10, fontWeight: '800' },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  kpiRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.18)' },
-  kpiRowCompact: { flexWrap: 'wrap' },
+  kpiRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 18, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.16)' },
+  kpiRowCompact: { flexWrap: 'wrap', gap: 8 },
   kpiCell: { flex: 1, minWidth: 0, alignItems: 'center' },
   kpiCellCompact: { flex: 0, flexBasis: '46%', flexGrow: 1, paddingVertical: 4 },
-  kpiVal: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
-  kpiLbl: { color: 'rgba(255,255,255,0.75)', fontSize: 11, marginTop: 2 },
-  quickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  secTitle: { fontSize: 16, fontWeight: '800', marginBottom: 8 },
-  tabHeader: { paddingBottom: 12, borderBottomWidth: 1 },
-  pageTitle: { fontSize: 22, fontWeight: '800' },
+  kpiDiv: { width: StyleSheet.hairlineWidth, height: 26, backgroundColor: 'rgba(255,255,255,0.16)' },
+  kpiVal: { color: '#FFFFFF', fontSize: 16, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  kpiLbl: { color: 'rgba(255,255,255,0.72)', fontSize: 11, marginTop: 2 },
+  quickDock: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  dockTile: {
+    flex: 1,
+    minWidth: 0,
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingVertical: 11,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+    gap: 6,
+  },
+  dockTileCompact: { flex: 0, flexBasis: '47%', flexGrow: 1 },
+  dockIconWell: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  dockLabel: { fontSize: 11, fontWeight: '700' },
+  timelineWrap: { paddingLeft: 4 },
+  timelineRow: { flexDirection: 'row', alignItems: 'stretch', gap: 12 },
+  timelineRail: { width: 16, alignItems: 'center' },
+  timelineDot: { width: 10, height: 10, borderRadius: 5, marginTop: 18 },
+  timelineLine: { width: 1.5, flex: 1, marginTop: 4 },
+  timePill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 10 },
+  svcBanner: { marginTop: 10, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 11 },
+  liveStatusDot: { width: 7, height: 7, borderRadius: 4 },
+  queueScoreboard: { flexDirection: 'row', alignItems: 'center', marginTop: 18, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.16)' },
+  scoreCell: { flex: 1, alignItems: 'center' },
+  scoreNum: { color: '#FFFFFF', fontSize: 24, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  scoreLbl: { color: 'rgba(255,255,255,0.72)', fontSize: 11, fontWeight: '600', marginTop: 2 },
+  tokenBadgeBox: { paddingHorizontal: 10, paddingVertical: 8, borderRadius: 12 },
+  etaTag: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999 },
+  monthBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12, padding: 6, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth },
+  monthBtn: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  calBkRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9 },
+  blockStrip: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 10, padding: 10, borderRadius: 12, borderWidth: 1 },
+  secTitle: { fontSize: 16, fontWeight: '800', marginBottom: 10, letterSpacing: -0.2 },
+  tabHeader: { paddingBottom: 12, borderBottomWidth: StyleSheet.hairlineWidth },
+  pageTitle: { fontSize: 24, fontWeight: '800', letterSpacing: -0.4 },
 });

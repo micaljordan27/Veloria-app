@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useNavigation, useRoute, useScrollToTop, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
@@ -27,6 +27,7 @@ import {
   BottomSheet,
   Card,
   Chip,
+  ConfirmDialog,
   EmptyState,
   FocusStatusBar,
   GradCard,
@@ -865,6 +866,7 @@ export function MoreScreen() {
   const session = useAuthStore((s) => s.artistSession);
   const logoutAll = useAuthStore((s) => s.logoutAll);
   const [themeOpen, setThemeOpen] = React.useState(false);
+  const [logoutConfirm, setLogoutConfirm] = React.useState(false);
 
   const iconBadge = (IconComp: React.ComponentType<{ size?: number; color?: string }>) => (
     <View style={[styles.menuBadge, { backgroundColor: tokens.tintA }]}>
@@ -930,19 +932,42 @@ export function MoreScreen() {
     >
       <FocusStatusBar style="auto" />
       <ResponsiveContainer>
-        <GradCard style={{ marginBottom: 16 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Avatar uri={session?.avatarUrl} name={session?.businessName ?? 'Studio'} size={56} />
+        <Card tone="elevated" style={{ marginBottom: 16, borderRadius: 22, padding: 18 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+            <Avatar uri={session?.avatarUrl} name={session?.businessName ?? 'Studio'} size={62} />
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '800' }} numberOfLines={1}>
+              <Text style={{ fontSize: 10, fontWeight: '800', letterSpacing: 1.2, color: tokens.primary }}>VELORIA PRO STUDIO</Text>
+              <Text style={{ color: tokens.fg, fontSize: 19, fontWeight: '800', marginTop: 2 }} numberOfLines={1}>
                 {session?.businessName ?? 'Studio Workspace'}
               </Text>
-              <Text style={{ color: '#F2E2B8', fontSize: 12, marginTop: 2 }} numberOfLines={1}>
-                {session?.status ?? 'ACTIVE'} · VELORIA Pro
+              <Text style={{ color: tokens.mutedFg, fontSize: 12, marginTop: 2 }} numberOfLines={1}>
+                {session?.status ?? 'ACTIVE'} · Verified Workspace
               </Text>
             </View>
+            <OutlineButton
+              title="Edit"
+              onPress={() => navigation.navigate('BusinessProfile')}
+              style={{ paddingVertical: 7, paddingHorizontal: 12, borderRadius: 12 }}
+            />
           </View>
-        </GradCard>
+
+          <View style={{ flexDirection: 'row', alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: tokens.border, marginTop: 16, paddingTop: 14 }}>
+            <Pressable onPress={() => navigation.navigate('Earnings')} style={{ flex: 1, alignItems: 'center', gap: 2 }}>
+              <Text style={{ fontSize: 11, fontWeight: '600', color: tokens.mutedFg }}>Finance</Text>
+              <Text style={{ fontSize: 14, fontWeight: '800', color: tokens.primary }}>Earnings</Text>
+            </Pressable>
+            <View style={{ width: StyleSheet.hairlineWidth, height: 26, backgroundColor: tokens.border }} />
+            <Pressable onPress={() => navigation.navigate('ServicesManager')} style={{ flex: 1, alignItems: 'center', gap: 2 }}>
+              <Text style={{ fontSize: 11, fontWeight: '600', color: tokens.mutedFg }}>Catalog</Text>
+              <Text style={{ fontSize: 14, fontWeight: '800', color: tokens.fg }}>Services</Text>
+            </Pressable>
+            <View style={{ width: StyleSheet.hairlineWidth, height: 26, backgroundColor: tokens.border }} />
+            <Pressable onPress={() => navigation.navigate('WorkingHours')} style={{ flex: 1, alignItems: 'center', gap: 2 }}>
+              <Text style={{ fontSize: 11, fontWeight: '600', color: tokens.mutedFg }}>Schedule</Text>
+              <Text style={{ fontSize: 14, fontWeight: '800', color: tokens.fg }}>Hours</Text>
+            </Pressable>
+          </View>
+        </Card>
 
         <Card tone="subtle" style={{ marginBottom: 16 }}>
           <Text style={[styles.secTitle, { color: tokens.fg }]}>{t('Language')}</Text>
@@ -969,7 +994,20 @@ export function MoreScreen() {
           </GroupedList>
         ))}
 
-        <OutlineButton title={t('Log out')} tone="danger" icon="LogOut" onPress={() => void logoutAll()} />
+        <OutlineButton title={t('Log out')} tone="danger" icon="LogOut" onPress={() => setLogoutConfirm(true)} />
+
+        <ConfirmDialog
+          visible={logoutConfirm}
+          title="Sign out of VELORIA Pro?"
+          message="Your studio settings and live queues stay active while signed out."
+          confirmLabel={t('Log out')}
+          destructive
+          onCancel={() => setLogoutConfirm(false)}
+          onConfirm={() => {
+            setLogoutConfirm(false);
+            void logoutAll();
+          }}
+        />
 
         <BottomSheet visible={themeOpen} onClose={() => setThemeOpen(false)} title={t('Appearance')}>
           <AppearanceSection />

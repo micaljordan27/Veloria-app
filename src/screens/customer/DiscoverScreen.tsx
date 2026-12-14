@@ -1,13 +1,15 @@
 import * as React from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useNavigation, useScrollToTop } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { MapPin, Search, X } from 'lucide-react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { ChevronDown, MapPin, Search, Star, X } from 'lucide-react-native';
 import { useTheme } from '../../components/theme/ThemeProvider';
-import { Avatar, Card, Chip, EmptyState, FocusStatusBar, Money, OutlineButton, ResponsiveContainer, SkeletonList, StarRow } from '../../components/ui';
+import { Avatar, Card, Chip, EmptyState, FocusStatusBar, Money, OutlineButton, PressableScale, ResponsiveContainer, SkeletonList } from '../../components/ui';
 import { CATEGORY_GROUPS } from '../../config/constants';
 import { useCustomerStore, useUiStore } from '../../store';
 import { useResponsiveLayout } from '../../hooks';
+import { resolveMediaUrl } from '../../services/apiClient';
 import type { CustomerStackParamList } from '../../types/navigation';
 import type { DiscoverArtist } from '../../types/veloria';
 
@@ -47,37 +49,84 @@ export function DiscoverScreen() {
     setFilters({ ...filters, search: query.trim() || undefined });
   };
 
-  const renderItem = ({ item }: { item: DiscoverArtist }) => (
-    <Card onPress={() => navigation.navigate('ArtistDetail', { id: item.id })} style={{ marginBottom: 12 }}>
-      <View style={styles.cardRow}>
-        <Avatar uri={item.avatarUrl} name={item.businessName} size={56} />
-        <View style={{ flex: 1 }}>
-          <View style={styles.rowBetween}>
-            <Text style={[styles.name, { color: tokens.fg }]} numberOfLines={1}>
-              {item.businessName}
-            </Text>
-            <StarRow rating={item.rating} count={item.reviewCount} />
+  const renderItem = ({ item }: { item: DiscoverArtist }) => {
+    const cover = resolveMediaUrl(item.coverUrl);
+    return (
+      <Card
+        tone="elevated"
+        onPress={() => navigation.navigate('ArtistDetail', { id: item.id })}
+        style={{ marginBottom: 14, padding: 0, overflow: 'hidden', borderRadius: 22 }}
+      >
+        <View style={styles.coverBox}>
+          {cover ? (
+            <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+          ) : (
+            <LinearGradient colors={[tokens.deep2, tokens.plum]} style={StyleSheet.absoluteFill} />
+          )}
+          <LinearGradient
+            colors={['rgba(16,11,17,0.12)', 'rgba(16,11,17,0.55)']}
+            style={StyleSheet.absoluteFill}
+          />
+          <View style={styles.coverOverlayTop}>
+            <View style={styles.distancePill}>
+              <MapPin size={11} color="#F2E2B8" />
+              <Text style={styles.distancePillTxt}>{item.distanceLabel}</Text>
+            </View>
+            <View style={styles.starOverlayPill}>
+              <Star size={11} color="#F2E2B8" fill="#F2E2B8" />
+              <Text style={styles.starOverlayTxt}>
+                {item.rating.toFixed(1)} ({item.reviewCount})
+              </Text>
+            </View>
           </View>
-          <Text style={[styles.meta, { color: tokens.mutedFg }]} numberOfLines={1}>
-            {item.area} · {item.distanceLabel}
+        </View>
+
+        <View style={styles.cardBody}>
+          <View style={styles.avatarOverlapRow}>
+            <View style={[styles.avatarRing, { borderColor: tokens.card, backgroundColor: tokens.card }]}>
+              <Avatar uri={item.avatarUrl} name={item.businessName} size={52} />
+            </View>
+            <View style={styles.badges}>
+              {item.studioEligible && (
+                <View style={[styles.modeBadge, { backgroundColor: tokens.muted, borderColor: tokens.border }]}>
+                  <Text style={[styles.modeBadgeTxt, { color: tokens.fg }]}>Salon</Text>
+                </View>
+              )}
+              {item.homeEligible && (
+                <View style={[styles.modeBadge, { backgroundColor: tokens.tintA, borderColor: tokens.border }]}>
+                  <Text style={[styles.modeBadgeTxt, { color: tokens.primary }]}>
+                    {item.travelFee != null ? `Home +${item.travelFee}` : 'Home Visit'}
+                  </Text>
+                </View>
+              )}
+              {item.queueLive && (
+                <View style={[styles.modeBadge, { backgroundColor: tokens.tintB, borderColor: tokens.border }]}>
+                  <Text style={[styles.modeBadgeTxt, { color: tokens.accent }]}>Queue: {item.queueLive.waiting}</Text>
+                </View>
+              )}
+            </View>
+          </View>
+
+          <Text style={[styles.name, { color: tokens.fg }]} numberOfLines={1}>
+            {item.businessName}
           </Text>
-          <View style={styles.badges}>
-            {item.studioEligible && <Chip label="Salon" />}
-            {item.homeEligible && (
-              <Chip label={item.travelFee != null ? `Home (+${item.travelFee})` : 'Home Visit'} />
-            )}
-            {item.queueLive && <Chip label={`Queue: ${item.queueLive.waiting}`} active />}
-          </View>
-          <View style={[styles.rowBetween, { marginTop: 8 }]}>
+          <Text style={[styles.meta, { color: tokens.mutedFg }]} numberOfLines={1}>
+            {item.area}
+          </Text>
+
+          <View style={[styles.cardFooter, { borderTopColor: tokens.border }]}>
             <Text style={{ fontSize: 12, color: tokens.primary, fontWeight: '700', flex: 1, minWidth: 0 }} numberOfLines={1}>
               {item.popularService}
             </Text>
-            <Money amount={item.startingPrice} style={{ fontSize: 14 }} />
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
+              <Text style={{ fontSize: 11, color: tokens.mutedFg }}>From</Text>
+              <Money amount={item.startingPrice} style={{ fontSize: 15 }} />
+            </View>
           </View>
         </View>
-      </View>
-    </Card>
-  );
+      </Card>
+    );
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
@@ -93,15 +142,21 @@ export function DiscoverScreen() {
         ]}
       >
         <ResponsiveContainer>
-          <Pressable onPress={openLocSheet} style={styles.locPill}>
-            <MapPin size={15} color={tokens.primary} />
-            <Text style={[styles.locTxt, { color: tokens.fg }]} numberOfLines={1}>
-              {discoverLoc?.label ?? 'Select search area'}
-            </Text>
-          </Pressable>
+          <View style={styles.topRow}>
+            <PressableScale onPress={openLocSheet} scaleTo={0.98} style={[styles.locPill, { backgroundColor: tokens.card, borderColor: tokens.border }]}>
+              <MapPin size={14} color={tokens.primary} />
+              <Text style={[styles.locTxt, { color: tokens.fg }]} numberOfLines={1}>
+                {discoverLoc?.label ?? 'Select search area'}
+              </Text>
+              <ChevronDown size={14} color={tokens.mutedFg} />
+            </PressableScale>
+            <View style={[styles.countPill, { backgroundColor: tokens.tintA }]}>
+              <Text style={[styles.countPillTxt, { color: tokens.primary }]}>{discover.total}</Text>
+            </View>
+          </View>
 
           <View style={[styles.searchBox, { backgroundColor: tokens.card, borderColor: tokens.border }]}>
-            <Search size={16} color={tokens.mutedFg} />
+            <Search size={16} color={tokens.primary} />
             <TextInput
               value={query}
               onChangeText={setQuery}
@@ -196,7 +251,7 @@ export function DiscoverScreen() {
         ]}
         ListHeaderComponent={
           <Text style={[styles.countTxt, { color: tokens.mutedFg }]}>
-            {discover.total} studio{discover.total === 1 ? '' : 's'} found
+            {discover.total} curated studio{discover.total === 1 ? '' : 's'} within {discover.radiusKm ?? discover.defaultRadiusKm} km
           </Text>
         }
         ListEmptyComponent={
@@ -230,16 +285,29 @@ export function DiscoverScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { paddingBottom: 12, borderBottomWidth: 1 },
-  locPill: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 },
-  locTxt: { fontSize: 14, fontWeight: '800', flex: 1 },
-  searchBox: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, height: 42 },
+  header: { paddingBottom: 12, borderBottomWidth: StyleSheet.hairlineWidth },
+  topRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 },
+  locPill: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth },
+  locTxt: { fontSize: 13, fontWeight: '800', flex: 1 },
+  countPill: { paddingHorizontal: 10, paddingVertical: 8, borderRadius: 999 },
+  countPillTxt: { fontSize: 12, fontWeight: '800' },
+  searchBox: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: StyleSheet.hairlineWidth, borderRadius: 999, paddingHorizontal: 14, height: 44 },
   searchInput: { flex: 1, fontSize: 13 },
   list: { paddingVertical: 16 },
-  countTxt: { fontSize: 12, fontWeight: '600', marginBottom: 10 },
-  cardRow: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
-  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 6 },
-  name: { fontSize: 15, fontWeight: '800', flex: 1 },
+  countTxt: { fontSize: 11, fontWeight: '700', letterSpacing: 0.3, marginBottom: 12 },
+  coverBox: { height: 138, position: 'relative', justifyContent: 'flex-start', padding: 12 },
+  coverOverlayTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  distancePill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, backgroundColor: 'rgba(16,11,17,0.68)' },
+  distancePillTxt: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
+  starOverlayPill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, backgroundColor: 'rgba(16,11,17,0.68)' },
+  starOverlayTxt: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
+  cardBody: { paddingHorizontal: 14, paddingBottom: 14 },
+  avatarOverlapRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: -26, marginBottom: 8, gap: 10 },
+  avatarRing: { borderRadius: 30, borderWidth: 3, padding: 1 },
+  badges: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 5 },
+  modeBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth },
+  modeBadgeTxt: { fontSize: 10, fontWeight: '700' },
+  name: { fontSize: 17, fontWeight: '800', letterSpacing: -0.2 },
   meta: { fontSize: 12, marginTop: 2 },
-  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
+  cardFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, borderTopWidth: StyleSheet.hairlineWidth, marginTop: 12, paddingTop: 10 },
 });

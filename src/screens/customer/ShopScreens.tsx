@@ -13,17 +13,20 @@ import {
 } from 'react-native';
 import { useNavigation, useRoute, useScrollToTop, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Heart, MapPin, Minus, Plus, Search, ShoppingBag, Trash2 } from 'lucide-react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { ArrowLeft, ArrowRight, Heart, MapPin, Minus, Package, Plus, Search, ShoppingBag, Sparkles, Star, Trash2 } from 'lucide-react-native';
 import { useTheme } from '../../components/theme/ThemeProvider';
 import {
   BottomSheet,
   Card,
   Chip,
   EmptyState,
+  FadeInView,
   FocusStatusBar,
   GradCard,
   Money,
   OutlineButton,
+  PressableScale,
   PrimaryButton,
   ResponsiveContainer,
   ScreenHeader,
@@ -50,7 +53,7 @@ type Nav = NativeStackNavigationProp<CustomerStackParamList>;
 
 function ProductCardTile({
   item,
-  width = 162,
+  width = 166,
 }: {
   item: ShopProductCard;
   width?: number | '48%';
@@ -65,14 +68,15 @@ function ProductCardTile({
 
   return (
     <Card
+      tone="elevated"
       onPress={() => navigation.navigate('ShopProduct', { id: item.id })}
-      style={{ width, padding: 0, overflow: 'hidden' }}
+      style={{ width, padding: 0, overflow: 'hidden', borderRadius: 20 }}
     >
-      <View style={{ position: 'relative' }}>
+      <View style={{ position: 'relative', backgroundColor: tokens.muted }}>
         {uri ? (
-          <Image source={{ uri }} style={{ width: '100%', height: 132 }} />
+          <Image source={{ uri }} style={{ width: '100%', height: 154 }} resizeMode="cover" />
         ) : (
-          <View style={{ width: '100%', height: 132, backgroundColor: tokens.tintA, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: '100%', height: 154, backgroundColor: tokens.tintA, alignItems: 'center', justifyContent: 'center' }}>
             <ShoppingBag size={28} color={tokens.primary} />
           </View>
         )}
@@ -81,22 +85,22 @@ function ProductCardTile({
             <Text style={styles.discBadgeTxt}>{discountPct}% OFF</Text>
           </View>
         )}
-        <Pressable
+        <PressableScale
           onPress={() => void toggleWishlist(item.id)}
-          style={[styles.wishFloat, { backgroundColor: tokens.card }]}
+          style={[styles.wishFloat, { backgroundColor: 'rgba(255,255,255,0.92)' }]}
         >
-          <Heart size={14} color={wished ? tokens.accent : tokens.mutedFg} fill={wished ? tokens.accent : 'none'} />
-        </Pressable>
+          <Heart size={14} color={wished ? tokens.accent : '#6B5A68'} fill={wished ? tokens.accent : 'none'} />
+        </PressableScale>
       </View>
-      <View style={{ padding: 10 }}>
-        <Text style={{ fontSize: 10, color: tokens.mutedFg, fontWeight: '700' }} numberOfLines={1}>
+      <View style={{ padding: 12 }}>
+        <Text style={{ fontSize: 10, color: tokens.primary, fontWeight: '800', letterSpacing: 0.4, textTransform: 'uppercase' }} numberOfLines={1}>
           {item.sellerName}
         </Text>
-        <Text style={{ fontSize: 13, fontWeight: '700', color: tokens.fg, marginTop: 2 }} numberOfLines={2}>
+        <Text style={{ fontSize: 13.5, fontWeight: '800', color: tokens.fg, marginTop: 3, lineHeight: 18 }} numberOfLines={2}>
           {item.name}
         </Text>
         <View style={styles.priceRow}>
-          <Money amount={item.price} style={{ fontSize: 14 }} />
+          <Money amount={item.price} style={{ fontSize: 15 }} />
           {item.mrp && item.mrp > item.price ? (
             <Text style={{ fontSize: 11, color: tokens.mutedFg, textDecorationLine: 'line-through' }}>
               {money(item.mrp)}
@@ -147,38 +151,44 @@ export function ShopHomeScreen() {
       >
         <ResponsiveContainer>
           <View style={styles.rowBetween}>
-            <Text style={[styles.shopTitle, { color: tokens.fg, flex: 1, minWidth: 0 }]} numberOfLines={1}>
-              VELORIA Shop
-            </Text>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={{ fontSize: 10, fontWeight: '800', letterSpacing: 1.4, color: tokens.primary }}>VELORIA APOTHECARY</Text>
+              <Text style={[styles.shopTitle, { color: tokens.fg }]} numberOfLines={1}>
+                Atelier Shop
+              </Text>
+            </View>
             <View style={styles.headerActions}>
-              <OutlineButton
-                title="Orders"
+              <PressableScale
                 onPress={() => navigation.navigate('ShopOrders')}
-                style={{ paddingVertical: 6, paddingHorizontal: 12 }}
-              />
-              <Pressable
-                onPress={() => navigation.navigate('ShopCart')}
-                style={[styles.cartBtn, { backgroundColor: tokens.tintA, borderColor: tokens.border }]}
+                style={[styles.ordersPill, { backgroundColor: tokens.card, borderColor: tokens.border }]}
               >
-                <ShoppingBag size={18} color={tokens.primary} />
+                <Package size={14} color={tokens.fg} />
+                <Text style={{ fontSize: 12, fontWeight: '700', color: tokens.fg }}>Orders</Text>
+              </PressableScale>
+              <PressableScale
+                onPress={() => navigation.navigate('ShopCart')}
+                style={[styles.cartBtn, { backgroundColor: tokens.primary, borderColor: tokens.primary }]}
+              >
+                <ShoppingBag size={17} color={tokens.primaryFg} />
                 {cartCount > 0 && (
                   <View style={[styles.cartBadge, { backgroundColor: tokens.accent }]}>
                     <Text style={styles.cartBadgeTxt}>{cartCount}</Text>
                   </View>
                 )}
-              </Pressable>
+              </PressableScale>
             </View>
           </View>
 
-          <Pressable
+          <PressableScale
             onPress={() => navigation.navigate('ShopSearch')}
+            scaleTo={0.985}
             style={[styles.searchBox, { backgroundColor: tokens.card, borderColor: tokens.border }]}
           >
-            <Search size={16} color={tokens.mutedFg} />
+            <Search size={16} color={tokens.primary} />
             <Text style={{ fontSize: 13, color: tokens.mutedFg, flex: 1 }} numberOfLines={1}>
-              Search serums, nail kits, shampoos…
+              Search salon serums, nail kits, hair rituals…
             </Text>
-          </Pressable>
+          </PressableScale>
         </ResponsiveContainer>
       </View>
 
@@ -186,17 +196,17 @@ export function ShopHomeScreen() {
         ref={scrollRef}
         contentContainerStyle={[
           styles.scroll,
-          { paddingHorizontal: layout.horizontalPadding, paddingBottom: layout.bottomSafePadding + 20 },
+          { paddingHorizontal: layout.horizontalPadding, paddingBottom: layout.bottomSafePadding + 24 },
         ]}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={loadAll} tintColor={tokens.primary} />}
       >
         <ResponsiveContainer>
           {(boot?.categories?.length ?? 0) > 0 && (
-            <View style={{ marginBottom: 18 }}>
+            <View style={{ marginBottom: 20 }}>
               <SectionHeader
-                title="Shop Categories"
-                actionLabel="Browse"
+                title="Curated Aisles"
+                actionLabel="Browse all"
                 onAction={() => navigation.navigate('ShopCategory', { title: 'All Products' })}
               />
               <ScrollView
@@ -219,20 +229,26 @@ export function ShopHomeScreen() {
           {(boot?.banners?.length ?? 0) > 0 && (
             <GradCard
               onPress={() => navigation.navigate('ShopCategory', { title: 'Featured Drops' })}
-              style={{ marginBottom: 18 }}
+              style={{ marginBottom: 22, borderRadius: 24, padding: 20 }}
             >
-              <Text style={{ color: '#F2E2B8', fontSize: 11, fontWeight: '800' }}>CURATED BEAUTY STORE</Text>
-              <Text style={{ color: '#FFFFFF', fontSize: 19, fontWeight: '800', marginTop: 4 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+                <View style={styles.dropTag}>
+                  <Sparkles size={11} color="#F2E2B8" />
+                  <Text style={{ color: '#F2E2B8', fontSize: 10, fontWeight: '800', letterSpacing: 1 }}>ATELIER DROP</Text>
+                </View>
+                <ArrowRight size={16} color="#F2E2B8" />
+              </View>
+              <Text style={{ color: '#FFFFFF', fontSize: 21, fontWeight: '800', letterSpacing: -0.3 }}>
                 {boot!.banners[0].title}
               </Text>
-              <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12, marginTop: 4 }}>
+              <Text style={{ color: 'rgba(255,255,255,0.82)', fontSize: 13, marginTop: 6, lineHeight: 19 }}>
                 {boot!.banners[0].subtitle}
               </Text>
             </GradCard>
           )}
 
           {(boot?.featured?.length ?? 0) > 0 && (
-            <View style={{ marginBottom: 20 }}>
+            <View style={{ marginBottom: 24 }}>
               <SectionHeader
                 title="Featured Bestsellers"
                 actionLabel="See all"
@@ -252,7 +268,7 @@ export function ShopHomeScreen() {
           )}
 
           {(boot?.trending?.length ?? 0) > 0 && (
-            <View style={{ marginBottom: 20 }}>
+            <View style={{ marginBottom: 24 }}>
               <SectionHeader title="Trending Now" />
               <ScrollView
                 horizontal
@@ -453,6 +469,7 @@ export function ShopProductScreen() {
   const [variantId, setVariantId] = React.useState<string>('');
   const [qty, setQty] = React.useState(1);
   const [adding, setAdding] = React.useState(false);
+  const [detailTab, setDetailTab] = React.useState<'overview' | 'use' | 'reviews'>('overview');
 
   React.useEffect(() => {
     void loadDetail(params.id).then((d) => {
@@ -477,6 +494,9 @@ export function ShopProductScreen() {
   const activeVar = detail.variants.find((v) => v.id === variantId) ?? detail.variants[0];
   const heroUri = resolveMediaUrl(activeVar?.imageUrl ?? detail.product.images[0]);
   const wished = wishlistIds.includes(detail.product.id);
+  const unitPrice = activeVar?.price ?? detail.product.price;
+  const unitMrp = activeVar?.mrp ?? null;
+  const discPct = unitMrp && unitMrp > unitPrice ? Math.round((1 - unitPrice / unitMrp) * 100) : 0;
 
   const handleAdd = async (goCart: boolean) => {
     if (!activeVar) return;
@@ -491,101 +511,191 @@ export function ShopProductScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
-      <ScreenHeader
-        title={detail.product.name}
-        subtitle={detail.seller.name}
-        onBack={() => navigation.goBack()}
-        right={
-          <Pressable onPress={() => void toggleWishlist(detail.product.id)} style={{ padding: 6 }}>
-            <Heart size={20} color={wished ? tokens.accent : tokens.fg} fill={wished ? tokens.accent : 'none'} />
-          </Pressable>
-        }
-      />
-
+      <FocusStatusBar style="light" />
       <ScrollView
-        contentContainerStyle={{ paddingBottom: layout.stickySpacerHeight }}
+        contentContainerStyle={{ paddingBottom: layout.stickySpacerHeight + 16 }}
         showsVerticalScrollIndicator={false}
       >
-        {heroUri ? <Image source={{ uri: heroUri }} style={{ width: '100%', height: layout.isTablet ? 360 : 280 }} /> : null}
-        <ResponsiveContainer style={{ paddingHorizontal: layout.horizontalPadding, paddingVertical: 16 }}>
-          <Text style={{ fontSize: 12, color: tokens.primary, fontWeight: '700' }}>
-            {detail.seller.name} · {detail.product.categoryName}
-          </Text>
-          <Text style={{ fontSize: 20, fontWeight: '800', color: tokens.fg, marginTop: 4 }}>
-            {detail.product.name}
-          </Text>
-          <View style={[styles.rowBetween, { marginTop: 8 }]}>
-            <View style={styles.priceRow}>
-              <Money amount={activeVar?.price ?? detail.product.price} style={{ fontSize: 22 }} />
-              {activeVar?.mrp && activeVar.mrp > activeVar.price ? (
-                <Text style={{ fontSize: 14, color: tokens.mutedFg, textDecorationLine: 'line-through' }}>
-                  {money(activeVar.mrp)}
+        <View style={[styles.productHeroBox, { height: layout.isTablet ? 390 : 320, backgroundColor: tokens.muted }]}>
+          {heroUri ? (
+            <Image source={{ uri: heroUri }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+          ) : (
+            <LinearGradient colors={[tokens.deep2, tokens.plum]} style={StyleSheet.absoluteFill} />
+          )}
+          <LinearGradient
+            colors={['rgba(16,11,17,0.48)', 'rgba(16,11,17,0.06)', 'rgba(16,11,17,0.45)']}
+            locations={[0, 0.45, 1]}
+            style={StyleSheet.absoluteFill}
+          />
+
+          <View
+            style={[
+              styles.floatingHeroBar,
+              {
+                paddingTop: Math.max(layout.insets.top + 8, 22),
+                paddingHorizontal: layout.horizontalPadding,
+              },
+            ]}
+          >
+            <PressableScale onPress={() => navigation.goBack()} style={styles.glassBtn}>
+              <ArrowLeft size={19} color="#FFFFFF" />
+            </PressableScale>
+            <PressableScale onPress={() => void toggleWishlist(detail.product.id)} style={styles.glassBtn}>
+              <Heart size={19} color={wished ? '#F06A9E' : '#FFFFFF'} fill={wished ? '#F06A9E' : 'none'} />
+            </PressableScale>
+          </View>
+
+          <View style={[styles.heroBottomPills, { paddingHorizontal: layout.horizontalPadding }]}>
+            {discPct > 0 ? (
+              <View style={[styles.heroDiscPill, { backgroundColor: tokens.accent }]}>
+                <Text style={styles.heroDiscTxt}>{discPct}% OFF</Text>
+              </View>
+            ) : <View />}
+            <View style={styles.heroStarPill}>
+              <Star size={12} color="#F2E2B8" fill="#F2E2B8" />
+              <Text style={styles.heroStarTxt}>
+                {detail.product.rating.toFixed(1)} ({detail.product.reviewCount})
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={[styles.productSheet, { backgroundColor: tokens.bg }]}>
+          <ResponsiveContainer style={{ paddingHorizontal: layout.horizontalPadding }}>
+            <View style={[styles.sellerChip, { backgroundColor: tokens.tintA, borderColor: tokens.border }]}>
+              <Sparkles size={11} color={tokens.primary} />
+              <Text style={{ fontSize: 11, color: tokens.primary, fontWeight: '800', letterSpacing: 0.4 }}>
+                {detail.seller.name} · {detail.product.categoryName}
+              </Text>
+            </View>
+
+            <Text style={[styles.productTitle, { color: tokens.fg }]}>
+              {detail.product.name}
+            </Text>
+
+            <View style={styles.priceBlock}>
+              <Money amount={unitPrice} style={{ fontSize: 25 }} />
+              {unitMrp && unitMrp > unitPrice ? (
+                <Text style={{ fontSize: 15, color: tokens.mutedFg, textDecorationLine: 'line-through' }}>
+                  {money(unitMrp)}
                 </Text>
               ) : null}
+              {unitMrp && unitMrp > unitPrice ? (
+                <View style={[styles.saveTag, { backgroundColor: '#DCFCE7' }]}>
+                  <Text style={{ fontSize: 11, color: '#166534', fontWeight: '800' }}>
+                    Save {money(unitMrp - unitPrice)}
+                  </Text>
+                </View>
+              ) : null}
             </View>
-            <StarRow rating={detail.product.rating} count={detail.product.reviewCount} />
-          </View>
 
-          {detail.variants.length > 0 && (
-            <View style={{ marginTop: 16 }}>
-              <Text style={{ fontSize: 13, fontWeight: '700', color: tokens.mutedFg, marginBottom: 8 }}>Select Option</Text>
-              <View style={styles.chipsRow}>
-                {detail.variants.map((v) => (
-                  <Chip
-                    key={v.id}
-                    label={`${v.name} · ${money(v.price)}`}
-                    active={v.id === activeVar?.id}
-                    onPress={() => setVariantId(v.id)}
-                  />
-                ))}
+            {detail.variants.length > 0 && (
+              <View style={{ marginTop: 18 }}>
+                <Text style={[styles.subLabel, { color: tokens.mutedFg }]}>SELECT EDITION / SIZE</Text>
+                <View style={styles.chipsRow}>
+                  {detail.variants.map((v) => {
+                    const active = v.id === activeVar?.id;
+                    return (
+                      <PressableScale
+                        key={v.id}
+                        onPress={() => setVariantId(v.id)}
+                        style={[
+                          styles.varCard,
+                          {
+                            backgroundColor: active ? tokens.tintA : tokens.card,
+                            borderColor: active ? tokens.primary : tokens.border,
+                          },
+                        ]}
+                      >
+                        <Text style={{ fontSize: 12, fontWeight: '800', color: active ? tokens.primary : tokens.fg }}>
+                          {v.name}
+                        </Text>
+                        <Text style={{ fontSize: 11, color: tokens.mutedFg, marginTop: 2 }}>{money(v.price)}</Text>
+                      </PressableScale>
+                    );
+                  })}
+                </View>
+              </View>
+            )}
+
+            <View style={[styles.qtyBar, { backgroundColor: tokens.card, borderColor: tokens.border }]}>
+              <View>
+                <Text style={{ fontSize: 14, fontWeight: '800', color: tokens.fg }}>Quantity</Text>
+                <Text style={{ fontSize: 11, color: tokens.mutedFg, marginTop: 1 }}>
+                  {activeVar?.stock ? `${activeVar.stock} in studio stock` : 'Ready to ship'}
+                </Text>
+              </View>
+              <View style={[styles.stepperPill, { backgroundColor: tokens.muted, borderColor: tokens.border }]}>
+                <Pressable onPress={() => setQty((n) => Math.max(1, n - 1))} style={styles.stepTouch}>
+                  <Minus size={14} color={tokens.fg} />
+                </Pressable>
+                <Text style={{ fontSize: 15, fontWeight: '800', color: tokens.fg, minWidth: 26, textAlign: 'center' }}>{qty}</Text>
+                <Pressable onPress={() => setQty((n) => Math.min(activeVar?.stock ?? 10, n + 1))} style={styles.stepTouch}>
+                  <Plus size={14} color={tokens.fg} />
+                </Pressable>
               </View>
             </View>
-          )}
 
-          <View style={[styles.qtyRow, { marginTop: 16 }]}>
-            <Text style={{ fontSize: 14, fontWeight: '700', color: tokens.fg }}>Quantity</Text>
-            <View style={styles.stepper}>
-              <Pressable onPress={() => setQty((n) => Math.max(1, n - 1))} style={[styles.stepBtn, { borderColor: tokens.border }]}>
-                <Minus size={14} color={tokens.fg} />
-              </Pressable>
-              <Text style={{ fontSize: 15, fontWeight: '800', color: tokens.fg, minWidth: 26, textAlign: 'center' }}>{qty}</Text>
-              <Pressable onPress={() => setQty((n) => Math.min(activeVar?.stock ?? 10, n + 1))} style={[styles.stepBtn, { borderColor: tokens.border }]}>
-                <Plus size={14} color={tokens.fg} />
-              </Pressable>
-            </View>
-          </View>
+            <SegmentedControl
+              options={[
+                { key: 'overview', label: 'Overview' },
+                { key: 'use', label: 'Ritual' },
+                { key: 'reviews', label: `Reviews (${detail.reviews.length})` },
+              ]}
+              value={detailTab}
+              onChange={setDetailTab}
+              style={{ marginTop: 18, marginBottom: 14 }}
+            />
 
-          <Card style={{ marginTop: 16 }}>
-            <Text style={{ fontSize: 15, fontWeight: '800', color: tokens.fg, marginBottom: 6 }}>Description</Text>
-            <Text style={{ fontSize: 13, color: tokens.mutedFg, lineHeight: 20 }}>{detail.product.description}</Text>
-            {detail.product.howToUse ? (
-              <Text style={{ fontSize: 12, color: tokens.fg, marginTop: 10 }}>How to use: {detail.product.howToUse}</Text>
-            ) : null}
-          </Card>
-
-          {detail.reviews.length > 0 && (
-            <View style={{ marginTop: 16 }}>
-              <SectionHeader title={`Customer Reviews (${detail.reviews.length})`} />
-              {detail.reviews.slice(0, 4).map((r) => (
-                <Card key={r.id} style={{ marginBottom: 8 }}>
-                  <View style={styles.rowBetween}>
-                    <Text style={{ fontSize: 13, fontWeight: '700', color: tokens.fg, flex: 1, minWidth: 0 }} numberOfLines={1}>
-                      {r.customerName}
-                    </Text>
-                    <StarRow rating={r.rating} />
-                  </View>
-                  <Text style={{ fontSize: 13, color: tokens.mutedFg, marginTop: 4 }}>{r.comment}</Text>
+            {detailTab === 'overview' && (
+              <FadeInView key="prod-overview">
+                <Card tone="elevated">
+                  <Text style={{ fontSize: 14, fontWeight: '800', color: tokens.fg, marginBottom: 6 }}>Formulation & Story</Text>
+                  <Text style={{ fontSize: 13.5, color: tokens.mutedFg, lineHeight: 21 }}>{detail.product.description}</Text>
                 </Card>
-              ))}
-            </View>
-          )}
-        </ResponsiveContainer>
+              </FadeInView>
+            )}
+
+            {detailTab === 'use' && (
+              <FadeInView key="prod-use">
+                <Card tone="elevated">
+                  <Text style={{ fontSize: 14, fontWeight: '800', color: tokens.fg, marginBottom: 6 }}>How to Use</Text>
+                  <Text style={{ fontSize: 13.5, color: tokens.mutedFg, lineHeight: 21 }}>
+                    {detail.product.howToUse || 'Apply cleanly as directed by your VELORIA specialist for optimal studio-grade care.'}
+                  </Text>
+                </Card>
+              </FadeInView>
+            )}
+
+            {detailTab === 'reviews' && (
+              <FadeInView key="prod-reviews">
+                {detail.reviews.length === 0 ? (
+                  <Card tone="subtle">
+                    <Text style={{ color: tokens.mutedFg, fontSize: 13 }}>No verified customer reviews yet.</Text>
+                  </Card>
+                ) : (
+                  detail.reviews.slice(0, 6).map((r) => (
+                    <Card key={r.id} tone="subtle" style={{ marginBottom: 8 }}>
+                      <View style={styles.rowBetween}>
+                        <Text style={{ fontSize: 13, fontWeight: '700', color: tokens.fg, flex: 1, minWidth: 0 }} numberOfLines={1}>
+                          {r.customerName}
+                        </Text>
+                        <StarRow rating={r.rating} />
+                      </View>
+                      <Text style={{ fontSize: 13, color: tokens.mutedFg, marginTop: 5, lineHeight: 18 }}>{r.comment}</Text>
+                    </Card>
+                  ))
+                )}
+              </FadeInView>
+            )}
+          </ResponsiveContainer>
+        </View>
       </ScrollView>
 
       <StickyFooter>
         <View style={styles.footerInnerRow}>
           <OutlineButton title="Add to Bag" onPress={() => void handleAdd(false)} style={{ flex: 1 }} disabled={adding} />
-          <PrimaryButton title="Buy Now" onPress={() => void handleAdd(true)} loading={adding} style={{ flex: 1 }} />
+          <PrimaryButton title={`Buy · ${money(unitPrice * qty)}`} onPress={() => void handleAdd(true)} loading={adding} style={{ flex: 1.25 }} />
         </View>
       </StickyFooter>
     </View>
@@ -661,7 +771,8 @@ export function ShopCartScreen() {
                 );
               })}
 
-              <Card style={{ marginTop: 8 }}>
+              <Card tone="elevated" style={{ marginTop: 10, borderRadius: 20 }}>
+                <Text style={{ fontSize: 12, fontWeight: '800', color: tokens.mutedFg, letterSpacing: 0.7, marginBottom: 8 }}>ORDER RECEIPT</Text>
                 <View style={styles.sumRow}>
                   <Text style={{ color: tokens.mutedFg }}>Items Total</Text>
                   <Money amount={cart.itemsTotal} />
@@ -674,9 +785,10 @@ export function ShopCartScreen() {
                   <Text style={{ color: tokens.mutedFg }}>Shipping</Text>
                   <Money amount={cart.shippingTotal} />
                 </View>
-                <View style={[styles.sumTotal, { borderTopColor: tokens.border }]}>
+                <View style={[styles.perforatedDivider, { borderBottomColor: tokens.border }]} />
+                <View style={styles.sumRow}>
                   <Text style={{ fontSize: 16, fontWeight: '800', color: tokens.fg }}>Grand Total</Text>
-                  <Money amount={cart.grandTotal} style={{ fontSize: 18 }} />
+                  <Money amount={cart.grandTotal} style={{ fontSize: 20 }} />
                 </View>
               </Card>
             </View>
@@ -1033,27 +1145,56 @@ export function ShopOrderDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  shopHeader: { paddingBottom: 12, borderBottomWidth: 1 },
-  shopTitle: { fontSize: 22, fontWeight: '800' },
-  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  cartBtn: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  cartBadge: { position: 'absolute', top: -3, right: -3, minWidth: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  shopHeader: { paddingBottom: 12, borderBottomWidth: StyleSheet.hairlineWidth },
+  shopTitle: { fontSize: 24, fontWeight: '800', letterSpacing: -0.4 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  ordersPill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 8, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth },
+  cartBtn: { width: 40, height: 40, borderRadius: 13, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
+  cartBadge: { position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   cartBadgeTxt: { color: '#FFFFFF', fontSize: 10, fontWeight: '800' },
-  searchBox: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, height: 42, marginTop: 10 },
+  searchBox: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: StyleSheet.hairlineWidth, borderRadius: 999, paddingHorizontal: 14, height: 44, marginTop: 12 },
+  dropTag: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.12)' },
   scroll: { paddingVertical: 16 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  wishFloat: { position: 'absolute', top: 8, right: 8, width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  discBadge: { position: 'absolute', top: 8, left: 8, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
-  discBadgeTxt: { color: '#FFFFFF', fontSize: 9.5, fontWeight: '800', letterSpacing: 0.3 },
-  priceRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginVertical: 4 },
+  wishFloat: { position: 'absolute', top: 10, right: 10, width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  discBadge: { position: 'absolute', top: 10, left: 10, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
+  discBadgeTxt: { color: '#FFFFFF', fontSize: 9.5, fontWeight: '800', letterSpacing: 0.4 },
+  priceRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginVertical: 5 },
   gridWrap: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-start', gap: 10 },
   chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  qtyRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  productHeroBox: { width: '100%', position: 'relative', justifyContent: 'space-between' },
+  floatingHeroBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  glassBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 13,
+    backgroundColor: 'rgba(16,11,17,0.52)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.22)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroBottomPills: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 38 },
+  heroDiscPill: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
+  heroDiscTxt: { color: '#FFFFFF', fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
+  heroStarPill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: 'rgba(16,11,17,0.68)' },
+  heroStarTxt: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
+  productSheet: { marginTop: -24, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 20, paddingBottom: 20 },
+  sellerChip: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth },
+  productTitle: { fontSize: 23, fontWeight: '800', marginTop: 10, letterSpacing: -0.4, lineHeight: 29 },
+  priceBlock: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10 },
+  saveTag: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
+  subLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 1, marginBottom: 8 },
+  varCard: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14, borderWidth: 1.5, minWidth: 96 },
+  qtyBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 14, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, marginTop: 16 },
+  stepperPill: { flexDirection: 'row', alignItems: 'center', borderRadius: 999, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 4, paddingVertical: 3 },
+  stepTouch: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  stepBtn: { width: 28, height: 28, borderRadius: 8, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  stepBtn: { width: 28, height: 28, borderRadius: 9, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   footerInnerRow: { flexDirection: 'row', gap: 10 },
   cartLine: { flexDirection: 'row', gap: 12 },
-  cartThumb: { width: 64, height: 64, borderRadius: 10 },
+  cartThumb: { width: 68, height: 68, borderRadius: 14 },
   sumRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 5 },
   sumTotal: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, marginTop: 6, paddingTop: 8 },
+  perforatedDivider: { borderBottomWidth: 1, borderStyle: 'dashed', marginVertical: 10 },
 });

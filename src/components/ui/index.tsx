@@ -84,9 +84,9 @@ export function GradCard({
   onPress?: () => void;
 }) {
   const { tokens } = useTheme();
-  const gradColors = colors ?? [tokens.deep, tokens.plum, tokens.accent];
+  const gradColors = colors ?? [tokens.deep2, tokens.deep, tokens.plum];
   const inner = (
-    <LinearGradient colors={gradColors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.gradCard, style]}>
+    <LinearGradient colors={gradColors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.gradCard, { borderColor: 'rgba(255,255,255,0.10)', borderWidth: StyleSheet.hairlineWidth }, style]}>
       {children}
     </LinearGradient>
   );
@@ -199,23 +199,24 @@ export function Chip({
 }) {
   const { tokens } = useTheme();
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
       disabled={!onPress}
+      scaleTo={0.965}
       style={[
         styles.chip,
         {
-          backgroundColor: active ? tokens.primary : tokens.muted,
+          backgroundColor: active ? tokens.primary : tokens.card,
           borderColor: active ? tokens.primary : tokens.border,
         },
         style,
       ]}
     >
-      {icon && <LucideIcon name={icon} size={13} color={active ? tokens.primaryFg : tokens.fg} />}
+      {icon && <LucideIcon name={icon} size={13} color={active ? tokens.primaryFg : tokens.mutedFg} />}
       <Text style={[styles.chipTxt, { color: active ? tokens.primaryFg : tokens.fg }]} numberOfLines={1}>
         {label}
       </Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -473,9 +474,13 @@ export function ScreenHeader({
     >
       <FocusStatusBar style="auto" />
       {onBack ? (
-        <Pressable onPress={onBack} style={[styles.backBtn, { backgroundColor: tokens.muted }]}>
-          <Icons.ArrowLeft size={18} color={tokens.fg} />
-        </Pressable>
+        <PressableScale
+          onPress={onBack}
+          scaleTo={0.94}
+          style={[styles.backBtn, { backgroundColor: tokens.card, borderColor: tokens.border }]}
+        >
+          <Icons.ArrowLeft size={17} color={tokens.fg} />
+        </PressableScale>
       ) : null}
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={[styles.screenTitle, { color: tokens.fg }]} numberOfLines={1}>
@@ -499,6 +504,7 @@ export function ToastOverlay() {
   if (toasts.length === 0) return null;
   const latest = toasts[toasts.length - 1];
   const bg = latest.type === 'error' ? '#B91C1C' : latest.type === 'info' ? '#390B38' : '#166534';
+  const IconComp = latest.type === 'error' ? Icons.AlertCircle : latest.type === 'info' ? Icons.Info : Icons.CheckCircle2;
   return (
     <View
       pointerEvents="box-none"
@@ -512,7 +518,10 @@ export function ToastOverlay() {
       ]}
     >
       <Pressable onPress={() => dismiss(latest.id)} style={[styles.toastWrap, { backgroundColor: bg }]}>
-        <Text style={styles.toastTxt}>{latest.msg}</Text>
+        <View style={styles.toastInner}>
+          <IconComp size={16} color="#FFFFFF" />
+          <Text style={styles.toastTxt}>{latest.msg}</Text>
+        </View>
       </Pressable>
     </View>
   );
@@ -520,16 +529,17 @@ export function ToastOverlay() {
 
 export * from './layout';
 export * from './motion';
+export * from './states';
 
 const styles = StyleSheet.create({
-  gradCard: { borderRadius: 20, padding: 16 },
-  primaryBtnWrap: { borderRadius: 14, overflow: 'hidden' },
-  primaryBtn: { minHeight: 46, paddingVertical: 12, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
+  gradCard: { borderRadius: 22, padding: 18 },
+  primaryBtnWrap: { borderRadius: 15, overflow: 'hidden' },
+  primaryBtn: { minHeight: 48, paddingVertical: 13, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' },
   primaryBtnTxt: { color: '#FFFFFF', fontSize: 14, fontWeight: '700', letterSpacing: -0.1, flexShrink: 1 },
-  outlineBtn: { borderRadius: 14, borderWidth: 1, minHeight: 40, paddingVertical: 10, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
+  outlineBtn: { borderRadius: 15, borderWidth: StyleSheet.hairlineWidth, minHeight: 42, paddingVertical: 10, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
   outlineBtnTxt: { fontSize: 13, fontWeight: '700', letterSpacing: -0.1, flexShrink: 1 },
   btnRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minWidth: 0 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 13, paddingVertical: 8, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth },
   chipTxt: { fontSize: 12, fontWeight: '600', flexShrink: 1 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, alignSelf: 'flex-start' },
   pillDot: { width: 6, height: 6, borderRadius: 3 },
@@ -555,10 +565,11 @@ const styles = StyleSheet.create({
   sheetTitle: { fontSize: 17, fontWeight: '800', letterSpacing: -0.25 },
   closeBtn: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   screenHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth },
-  backBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  backBtn: { width: 38, height: 38, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
   screenTitle: { fontSize: 18, fontWeight: '800', letterSpacing: -0.3 },
   screenSub: { fontSize: 12, marginTop: 1 },
   toastAnchor: { position: 'absolute', alignItems: 'center', zIndex: 999 },
-  toastWrap: { width: '100%', maxWidth: 520, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 16, alignItems: 'center' },
-  toastTxt: { color: '#FFFFFF', fontSize: 13, fontWeight: '700', textAlign: 'center' },
+  toastWrap: { width: '100%', maxWidth: 520, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 16 },
+  toastInner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  toastTxt: { color: '#FFFFFF', fontSize: 13, fontWeight: '700', flexShrink: 1 },
 });

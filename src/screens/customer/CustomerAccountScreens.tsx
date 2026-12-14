@@ -26,6 +26,7 @@ import {
   BottomSheet,
   Card,
   Chip,
+  ConfirmDialog,
   EmptyState,
   FocusStatusBar,
   GradCard,
@@ -75,6 +76,7 @@ export function ProfileScreen() {
   const [name, setName] = React.useState(user?.name ?? '');
   const [email, setEmail] = React.useState(user?.email ?? '');
   const [themeOpen, setThemeOpen] = React.useState(false);
+  const [logoutConfirm, setLogoutConfirm] = React.useState(false);
 
   React.useEffect(() => {
     void loadWallet({ silent: true });
@@ -143,35 +145,47 @@ export function ProfileScreen() {
     >
       <FocusStatusBar style="auto" />
       <ResponsiveContainer maxWidth={layout.contentMaxWidth}>
-        <GradCard style={{ marginBottom: 16 }}>
+        <Card tone="elevated" style={{ marginBottom: 14, borderRadius: 22, padding: 18 }}>
           <View style={styles.heroRow}>
             <Pressable onPress={handleAvatar} style={{ position: 'relative' }}>
-              <Avatar uri={user?.avatarUrl} name={user?.name ?? 'V'} size={64} />
-              <View style={[styles.camBadge, { backgroundColor: tokens.card }]}>
-                <Camera size={12} color={tokens.primary} />
+              <Avatar uri={user?.avatarUrl} name={user?.name ?? 'V'} size={66} />
+              <View style={[styles.camBadge, { backgroundColor: tokens.primary }]}>
+                <Camera size={11} color={tokens.primaryFg} />
               </View>
             </Pressable>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={styles.heroName} numberOfLines={1}>
+              <Text style={{ fontSize: 10, fontWeight: '800', letterSpacing: 1.2, color: tokens.primary }}>VELORIA MEMBER</Text>
+              <Text style={[styles.heroName, { color: tokens.fg }]} numberOfLines={1}>
                 {user?.name ?? 'Guest'}
               </Text>
-              <Text style={styles.heroSub} numberOfLines={1}>
+              <Text style={[styles.heroSub, { color: tokens.mutedFg }]} numberOfLines={1}>
                 {user?.phone || user?.email}
               </Text>
-              <Pressable onPress={() => setEditOpen(true)} style={{ marginTop: 6 }}>
-                <Text style={{ color: '#F2E2B8', fontSize: 12, fontWeight: '700' }}>
-                  {uploading ? 'Uploading photo…' : 'Edit Profile →'}
-                </Text>
-              </Pressable>
             </View>
-            {wallet && (
-              <Pressable onPress={() => navigation.navigate('Wallet')} style={styles.walletPill}>
-                <Text style={{ color: '#F2E2B8', fontSize: 10, fontWeight: '700' }}>WALLET</Text>
-                <Money amount={wallet.balance} style={{ color: '#FFFFFF', fontSize: 15 }} />
-              </Pressable>
-            )}
+            <OutlineButton
+              title={uploading ? '…' : 'Edit'}
+              onPress={() => setEditOpen(true)}
+              style={{ paddingVertical: 7, paddingHorizontal: 13, borderRadius: 12 }}
+            />
           </View>
-        </GradCard>
+
+          <View style={[styles.bentoStats, { borderTopColor: tokens.border }]}>
+            <Pressable onPress={() => navigation.navigate('Wallet')} style={styles.bentoItem}>
+              <Text style={[styles.bentoLbl, { color: tokens.mutedFg }]}>Wallet</Text>
+              <Money amount={wallet?.balance ?? 0} style={{ fontSize: 15, color: tokens.fg }} />
+            </Pressable>
+            <View style={[styles.bentoDiv, { backgroundColor: tokens.border }]} />
+            <Pressable onPress={() => navigation.navigate('LoyaltyWallet')} style={styles.bentoItem}>
+              <Text style={[styles.bentoLbl, { color: tokens.mutedFg }]}>Rewards</Text>
+              <Text style={[styles.bentoVal, { color: tokens.primary }]}>Tiers</Text>
+            </Pressable>
+            <View style={[styles.bentoDiv, { backgroundColor: tokens.border }]} />
+            <Pressable onPress={() => navigation.navigate('Memberships')} style={styles.bentoItem}>
+              <Text style={[styles.bentoLbl, { color: tokens.mutedFg }]}>VIP Club</Text>
+              <Text style={[styles.bentoVal, { color: tokens.fg }]}>Perks</Text>
+            </Pressable>
+          </View>
+        </Card>
 
       <Card tone="subtle" style={{ marginBottom: 16 }}>
         <Text style={[styles.secLbl, { color: tokens.mutedFg }]}>{t('Language')}</Text>
@@ -199,7 +213,20 @@ export function ProfileScreen() {
         </GroupedList>
       ))}
 
-      <OutlineButton title={t('Log out')} icon="LogOut" tone="danger" onPress={() => void logoutAll()} />
+      <OutlineButton title={t('Log out')} icon="LogOut" tone="danger" onPress={() => setLogoutConfirm(true)} />
+
+      <ConfirmDialog
+        visible={logoutConfirm}
+        title="Sign out of VELORIA?"
+        message="You can sign back in anytime using your mobile number or email."
+        confirmLabel={t('Log out')}
+        destructive
+        onCancel={() => setLogoutConfirm(false)}
+        onConfirm={() => {
+          setLogoutConfirm(false);
+          void logoutAll();
+        }}
+      />
 
       <BottomSheet visible={editOpen} onClose={() => setEditOpen(false)} title="Edit Profile">
         <TextField label="Name" value={name} onChangeText={setName} />
@@ -453,6 +480,7 @@ export function AddressesScreen() {
   const setDefaultAddress = useCustomerStore((s) => s.setDefaultAddress);
   const deleteAddress = useCustomerStore((s) => s.deleteAddress);
   const [sheetOpen, setSheetOpen] = React.useState(false);
+  const [deleteTargetId, setDeleteTargetId] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     void loadAddresses();
@@ -495,7 +523,7 @@ export function AddressesScreen() {
                   {!a.isDefault && (
                     <OutlineButton title="Set Default" onPress={() => void setDefaultAddress(a.id)} style={{ flex: 1 }} />
                   )}
-                  <OutlineButton title="Delete" tone="danger" onPress={() => void deleteAddress(a.id)} style={{ flex: 1 }} />
+                  <OutlineButton title="Delete" tone="danger" onPress={() => setDeleteTargetId(a.id)} style={{ flex: 1 }} />
                 </View>
               </Card>
             ))
@@ -503,6 +531,18 @@ export function AddressesScreen() {
         </ResponsiveContainer>
       </ScrollView>
       <AddressSheet visible={sheetOpen} onClose={() => setSheetOpen(false)} />
+      <ConfirmDialog
+        visible={!!deleteTargetId}
+        title="Delete saved address?"
+        message="This address will be removed from your doorstep & delivery options."
+        confirmLabel="Delete"
+        destructive
+        onCancel={() => setDeleteTargetId(null)}
+        onConfirm={() => {
+          if (deleteTargetId) void deleteAddress(deleteTargetId);
+          setDeleteTargetId(null);
+        }}
+      />
     </View>
   );
 }
@@ -547,9 +587,19 @@ const styles = StyleSheet.create({
   scroll: { padding: 16, paddingBottom: 40 },
   heroRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   camBadge: { position: 'absolute', bottom: 0, right: 0, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  heroName: { color: '#FFFFFF', fontSize: 19, fontWeight: '800' },
-  heroSub: { color: 'rgba(255,255,255,0.8)', fontSize: 12, marginTop: 2 },
-  walletPill: { backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8, alignItems: 'flex-end' },
+  heroName: { fontSize: 20, fontWeight: '800', letterSpacing: -0.3, marginTop: 2 },
+  heroSub: { fontSize: 12, marginTop: 2 },
+  bentoStats: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    marginTop: 16,
+    paddingTop: 14,
+  },
+  bentoItem: { flex: 1, alignItems: 'center', gap: 3 },
+  bentoDiv: { width: StyleSheet.hairlineWidth, height: 28 },
+  bentoLbl: { fontSize: 11, fontWeight: '600' },
+  bentoVal: { fontSize: 14, fontWeight: '800' },
   secLbl: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 8 },
   langRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   menuRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },

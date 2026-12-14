@@ -51,7 +51,6 @@ function ArtistTabs() {
   const { tokens } = useTheme();
   const layout = useResponsiveLayout();
   const iconSize = layout.isCompact ? 18 : 20;
-  const pillPad = layout.isCompact ? 6 : 10;
   return (
     <Tab.Navigator
       screenOptions={{
@@ -76,8 +75,9 @@ function ArtistTabs() {
         options={{
           title: layout.isCompact ? 'Home' : 'Dashboard',
           tabBarIcon: ({ color, focused }) => (
-            <View style={{ backgroundColor: focused ? tokens.tintA : 'transparent', borderRadius: 11, paddingHorizontal: pillPad, paddingVertical: 3 }}>
-              <LayoutDashboard size={iconSize} color={color} />
+            <View style={{ alignItems: 'center' }}>
+              {focused && <View style={{ width: 18, height: 2.5, borderRadius: 2, backgroundColor: tokens.primary, marginBottom: 3 }} />}
+              <LayoutDashboard size={iconSize} color={color} strokeWidth={focused ? 2.3 : 1.9} />
             </View>
           ),
         }}
@@ -88,8 +88,9 @@ function ArtistTabs() {
         options={{
           title: 'Bookings',
           tabBarIcon: ({ color, focused }) => (
-            <View style={{ backgroundColor: focused ? tokens.tintA : 'transparent', borderRadius: 11, paddingHorizontal: pillPad, paddingVertical: 3 }}>
-              <ClipboardList size={iconSize} color={color} />
+            <View style={{ alignItems: 'center' }}>
+              {focused && <View style={{ width: 18, height: 2.5, borderRadius: 2, backgroundColor: tokens.primary, marginBottom: 3 }} />}
+              <ClipboardList size={iconSize} color={color} strokeWidth={focused ? 2.3 : 1.9} />
             </View>
           ),
         }}
@@ -100,8 +101,9 @@ function ArtistTabs() {
         options={{
           title: 'Queue',
           tabBarIcon: ({ color, focused }) => (
-            <View style={{ backgroundColor: focused ? tokens.tintA : 'transparent', borderRadius: 11, paddingHorizontal: pillPad, paddingVertical: 3 }}>
-              <Ticket size={iconSize} color={color} />
+            <View style={{ alignItems: 'center' }}>
+              {focused && <View style={{ width: 18, height: 2.5, borderRadius: 2, backgroundColor: tokens.primary, marginBottom: 3 }} />}
+              <Ticket size={iconSize} color={color} strokeWidth={focused ? 2.3 : 1.9} />
             </View>
           ),
         }}
@@ -112,8 +114,9 @@ function ArtistTabs() {
         options={{
           title: 'Calendar',
           tabBarIcon: ({ color, focused }) => (
-            <View style={{ backgroundColor: focused ? tokens.tintA : 'transparent', borderRadius: 11, paddingHorizontal: pillPad, paddingVertical: 3 }}>
-              <Calendar size={iconSize} color={color} />
+            <View style={{ alignItems: 'center' }}>
+              {focused && <View style={{ width: 18, height: 2.5, borderRadius: 2, backgroundColor: tokens.primary, marginBottom: 3 }} />}
+              <Calendar size={iconSize} color={color} strokeWidth={focused ? 2.3 : 1.9} />
             </View>
           ),
         }}
@@ -124,8 +127,9 @@ function ArtistTabs() {
         options={{
           title: 'Inbox',
           tabBarIcon: ({ color, focused }) => (
-            <View style={{ backgroundColor: focused ? tokens.tintA : 'transparent', borderRadius: 11, paddingHorizontal: pillPad, paddingVertical: 3 }}>
-              <MessageCircle size={iconSize} color={color} />
+            <View style={{ alignItems: 'center' }}>
+              {focused && <View style={{ width: 18, height: 2.5, borderRadius: 2, backgroundColor: tokens.primary, marginBottom: 3 }} />}
+              <MessageCircle size={iconSize} color={color} strokeWidth={focused ? 2.3 : 1.9} />
             </View>
           ),
         }}
@@ -136,8 +140,9 @@ function ArtistTabs() {
         options={{
           title: 'More',
           tabBarIcon: ({ color, focused }) => (
-            <View style={{ backgroundColor: focused ? tokens.tintA : 'transparent', borderRadius: 11, paddingHorizontal: pillPad, paddingVertical: 3 }}>
-              <Menu size={iconSize} color={color} />
+            <View style={{ alignItems: 'center' }}>
+              {focused && <View style={{ width: 18, height: 2.5, borderRadius: 2, backgroundColor: tokens.primary, marginBottom: 3 }} />}
+              <Menu size={iconSize} color={color} strokeWidth={focused ? 2.3 : 1.9} />
             </View>
           ),
         }}
