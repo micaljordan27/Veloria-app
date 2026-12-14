@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { ActivityIndicator, Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Award, Crown, MessageSquare, Package, Sparkles, Ticket, Users, Wallet } from 'lucide-react-native';
@@ -11,11 +11,15 @@ import {
   Chip,
   EmptyState,
   GradCard,
+  GroupedList,
+  ListRow,
   Money,
   OutlineButton,
   PrimaryButton,
   ResponsiveContainer,
   ScreenHeader,
+  SkeletonCard,
+  SkeletonList,
   StatusPill,
   TextField,
 } from '../../components/ui';
@@ -123,7 +127,12 @@ export function PackageDetailScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: tokens.bg }}>
         <ScreenHeader title="Package" onBack={() => navigation.goBack()} />
-        <ActivityIndicator size="large" color={tokens.primary} style={{ marginTop: 60 }} />
+        <View style={{ paddingHorizontal: layout.horizontalPadding, paddingTop: 16 }}>
+          <ResponsiveContainer>
+            <SkeletonCard />
+            <SkeletonList count={2} />
+          </ResponsiveContainer>
+        </View>
       </View>
     );
   }
@@ -367,7 +376,12 @@ export function GroupDetailScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: tokens.bg }}>
         <ScreenHeader title="Group Visit" onBack={() => navigation.goBack()} />
-        <ActivityIndicator size="large" color={tokens.primary} style={{ marginTop: 60 }} />
+        <View style={{ paddingHorizontal: layout.horizontalPadding, paddingTop: 16 }}>
+          <ResponsiveContainer>
+            <SkeletonCard />
+            <SkeletonList count={2} />
+          </ResponsiveContainer>
+        </View>
       </View>
     );
   }
@@ -704,7 +718,7 @@ export function ConsultationDetailScreen() {
   const { tokens } = useTheme();
   const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
-  const scrollRef = React.useRef<ScrollView>(null);
+  const scrollRef = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
   const { params } = useRoute<RouteProp<CustomerStackParamList, 'ConsultationDetail'>>();
   const c = useCustomerStore((s) => s.consultation);
   const loadConsultation = useCustomerStore((s) => s.loadConsultation);
@@ -722,7 +736,12 @@ export function ConsultationDetailScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: tokens.bg }}>
         <ScreenHeader title="Consultation" onBack={() => navigation.goBack()} />
-        <ActivityIndicator size="large" color={tokens.primary} style={{ marginTop: 60 }} />
+        <View style={{ paddingHorizontal: layout.horizontalPadding, paddingTop: 16 }}>
+          <ResponsiveContainer maxWidth={layout.formMaxWidth}>
+            <SkeletonCard />
+            <SkeletonList count={2} />
+          </ResponsiveContainer>
+        </View>
       </View>
     );
   }
@@ -1067,28 +1086,29 @@ export function WalletScreen() {
           />
         </Card>
 
-        <Text style={[styles.secTitle, { color: tokens.fg }]}>Transactions</Text>
-        {(feed?.transactions ?? []).map((tx) => {
-          const meta = WALLET_TX_META[tx.type] ?? { label: tx.type, sign: tx.direction === 'CREDIT' ? '+' : '−', bg: '#F3F4F6', text: tokens.fg };
-          return (
-            <Card key={tx.id} style={{ marginBottom: 8 }}>
-              <View style={styles.rowBetween}>
-                <View style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
-                  <Text style={{ fontWeight: '700', color: tokens.fg }} numberOfLines={1}>
-                    {meta.label}
-                  </Text>
-                  <Text style={{ fontSize: 11, color: tokens.mutedFg }} numberOfLines={1}>
-                    {tx.description ?? timeAgo(tx.createdAt)}
-                  </Text>
-                </View>
-                <Text style={{ fontWeight: '800', color: tx.direction === 'CREDIT' ? '#16A34A' : tokens.fg }}>
-                  {meta.sign}
-                  {money(tx.amount)}
-                </Text>
-              </View>
-            </Card>
-          );
-        })}
+        <GroupedList title="Transactions">
+          {(feed?.transactions ?? []).length === 0 ? (
+            <ListRow title="No transactions yet" subtitle="Wallet top-ups and settled bookings appear here." divider={false} />
+          ) : (
+            (feed?.transactions ?? []).map((tx, idx) => {
+              const meta = WALLET_TX_META[tx.type] ?? { label: tx.type, sign: tx.direction === 'CREDIT' ? '+' : '−', bg: '#F3F4F6', text: tokens.fg };
+              return (
+                <ListRow
+                  key={tx.id}
+                  title={meta.label}
+                  subtitle={tx.description ?? timeAgo(tx.createdAt)}
+                  divider={idx > 0}
+                  right={
+                    <Text style={{ fontWeight: '800', fontVariant: ['tabular-nums'], color: tx.direction === 'CREDIT' ? '#16A34A' : tokens.fg }}>
+                      {meta.sign}
+                      {money(tx.amount)}
+                    </Text>
+                  }
+                />
+              );
+            })
+          )}
+        </GroupedList>
           </ResponsiveContainer>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -1108,7 +1128,7 @@ export function ConciergeScreen() {
   const { tokens } = useTheme();
   const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
-  const scrollRef = React.useRef<ScrollView>(null);
+  const scrollRef = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [convId, setConvId] = React.useState<string | null>(null);
   const [messages, setMessages] = React.useState<{ role: 'user' | 'assistant'; text: string }[]>([
     { role: 'assistant', text: 'Hi! Ask me to find nearby nail artists, hair stylists, available slots today, or explain studio policies.' },
@@ -1170,6 +1190,16 @@ export function ConciergeScreen() {
                   <Text style={{ color: m.role === 'user' ? tokens.primaryFg : tokens.fg, fontSize: 13, lineHeight: 19 }}>{m.text}</Text>
                 </View>
               ))}
+              {sending && (
+                <View
+                  style={[
+                    styles.msgBubble,
+                    { alignSelf: 'flex-start', backgroundColor: tokens.card, borderColor: tokens.border },
+                  ]}
+                >
+                  <Text style={{ color: tokens.mutedFg, fontSize: 12, fontWeight: '600' }}>Concierge is thinking…</Text>
+                </View>
+              )}
             </View>
           </ResponsiveContainer>
         </ScrollView>

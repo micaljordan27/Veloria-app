@@ -19,8 +19,10 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Icons from 'lucide-react-native';
 import { useTheme } from '../theme/ThemeProvider';
+import { TYPE } from '../../config/theme';
 import { KEYBOARD_BEHAVIOR, useResponsiveLayout } from '../../hooks/responsive';
 import { FocusStatusBar } from './layout';
+import { FadeInView, PressableScale } from './motion';
 import { BOOKING_STATUS_HEX, statusLabel } from '../../config/constants';
 import { initials, money } from '../../services/format';
 import { resolveMediaUrl } from '../../services/apiClient';
@@ -34,25 +36,37 @@ export function LucideIcon({ name, size = 18, color }: { name: string; size?: nu
   return <IconComp size={size} color={color ?? tokens.fg} />;
 }
 
-export function Card({ children, style, onPress }: { children: React.ReactNode; style?: ViewStyle; onPress?: () => void }) {
+export function Card({
+  children,
+  style,
+  onPress,
+  tone = 'elevated',
+}: {
+  children: React.ReactNode;
+  style?: ViewStyle;
+  onPress?: () => void;
+  tone?: 'elevated' | 'subtle';
+}) {
   const { tokens } = useTheme();
   const cardStyle: ViewStyle = {
-    backgroundColor: tokens.card,
+    backgroundColor: tone === 'subtle' ? tokens.bg2 : tokens.card,
     borderColor: tokens.border,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderRadius: 18,
-    padding: 14,
-    ...Platform.select({
-      ios: { shadowColor: '#1E1122', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
-      android: { elevation: 2 },
-    }),
+    padding: 15,
+    ...(tone === 'elevated'
+      ? Platform.select({
+          ios: { shadowColor: '#1E1122', shadowOpacity: 0.05, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } },
+          android: { elevation: 1.5 },
+        })
+      : {}),
     ...style,
   };
   if (onPress) {
     return (
-      <Pressable onPress={onPress} style={({ pressed }) => [cardStyle, pressed && { opacity: 0.92 }]}>
+      <PressableScale onPress={onPress} scaleTo={0.985} style={cardStyle}>
         {children}
-      </Pressable>
+      </PressableScale>
     );
   }
   return <View style={cardStyle}>{children}</View>;
@@ -104,15 +118,11 @@ export function PrimaryButton({
   const { tokens } = useTheme();
   const isDisabled = disabled || loading;
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
       disabled={isDisabled}
-      style={({ pressed }) => [
-        styles.primaryBtnWrap,
-        isDisabled && { opacity: 0.55 },
-        pressed && !isDisabled && { transform: [{ scale: 0.985 }] },
-        style,
-      ]}
+      scaleTo={0.975}
+      style={[styles.primaryBtnWrap, isDisabled && { opacity: 0.55 }, style]}
     >
       <LinearGradient
         colors={[tokens.cta1, tokens.cta2, tokens.cta3]}
@@ -131,7 +141,7 @@ export function PrimaryButton({
           </View>
         )}
       </LinearGradient>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -154,12 +164,13 @@ export function OutlineButton({
   const borderColor = tone === 'danger' ? '#DC2626' : tone === 'primary' ? tokens.primary : tokens.border;
   const textColor = tone === 'danger' ? '#DC2626' : tone === 'primary' ? tokens.primary : tokens.fg;
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
       disabled={disabled}
-      style={({ pressed }) => [
+      scaleTo={0.978}
+      style={[
         styles.outlineBtn,
-        { borderColor, backgroundColor: tokens.card, opacity: disabled ? 0.5 : pressed ? 0.85 : 1 },
+        { borderColor, backgroundColor: tokens.card, opacity: disabled ? 0.5 : 1 },
         style,
       ]}
     >
@@ -169,7 +180,7 @@ export function OutlineButton({
           {title}
         </Text>
       </View>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -288,7 +299,7 @@ export function SectionHeader({
 
 export function Money({ amount, style }: { amount: number; style?: TextStyle }) {
   const { tokens } = useTheme();
-  return <Text style={[{ color: tokens.fg, fontWeight: '700' }, style]}>{money(amount)}</Text>;
+  return <Text style={[{ color: tokens.fg, fontWeight: '700' }, TYPE.tabular, style]}>{money(amount)}</Text>;
 }
 
 export function StarRow({ rating, count }: { rating: number; count?: number }) {
@@ -317,16 +328,16 @@ export function EmptyState({
 }) {
   const { tokens } = useTheme();
   return (
-    <View style={[styles.emptyBox, { backgroundColor: tokens.card, borderColor: tokens.border }]}>
+    <FadeInView style={[styles.emptyBox, { backgroundColor: tokens.card, borderColor: tokens.border }]}>
       <View style={[styles.emptyIcon, { backgroundColor: tokens.tintA }]}>
         <LucideIcon name={icon} size={24} color={tokens.primary} />
       </View>
       <Text style={[styles.emptyTitle, { color: tokens.fg }]}>{title}</Text>
       <Text style={[styles.emptyBody, { color: tokens.mutedFg }]}>{body}</Text>
       {actionLabel && onAction ? (
-        <PrimaryButton title={actionLabel} onPress={onAction} style={{ marginTop: 14, alignSelf: 'stretch' }} />
+        <PrimaryButton title={actionLabel} onPress={onAction} style={{ marginTop: 16, alignSelf: 'stretch' }} />
       ) : null}
-    </View>
+    </FadeInView>
   );
 }
 
@@ -334,21 +345,33 @@ export function TextField({
   label,
   error,
   containerStyle,
+  onFocus,
+  onBlur,
   ...props
 }: TextInputProps & { label?: string; error?: string; containerStyle?: ViewStyle }) {
   const { tokens } = useTheme();
+  const [focused, setFocused] = React.useState(false);
   return (
     <View style={[{ marginBottom: 12 }, containerStyle]}>
-      {label ? <Text style={[styles.fieldLabel, { color: tokens.mutedFg }]}>{label}</Text> : null}
+      {label ? <Text style={[styles.fieldLabel, { color: focused ? tokens.primary : tokens.mutedFg }]}>{label}</Text> : null}
       <TextInput
         placeholderTextColor={tokens.mutedFg}
         {...props}
+        onFocus={(e) => {
+          setFocused(true);
+          onFocus?.(e);
+        }}
+        onBlur={(e) => {
+          setFocused(false);
+          onBlur?.(e);
+        }}
         style={[
           styles.input,
           {
             backgroundColor: tokens.card,
             color: tokens.fg,
-            borderColor: error ? '#DC2626' : tokens.border,
+            borderColor: error ? '#DC2626' : focused ? tokens.primary : tokens.border,
+            borderWidth: focused || error ? 1.5 : 1,
           },
           props.multiline && { minHeight: 84, textAlignVertical: 'top', paddingTop: 10 },
           props.style,
@@ -399,6 +422,7 @@ export function BottomSheet({
             ]}
             onPress={() => {}}
           >
+            <View style={[styles.sheetHandle, { backgroundColor: tokens.border }]} />
             <View style={styles.sheetHeader}>
               <Text style={[styles.sheetTitle, { color: tokens.fg, flex: 1, paddingRight: 8 }]} numberOfLines={1}>
                 {title}
@@ -495,42 +519,44 @@ export function ToastOverlay() {
 }
 
 export * from './layout';
+export * from './motion';
 
 const styles = StyleSheet.create({
   gradCard: { borderRadius: 20, padding: 16 },
   primaryBtnWrap: { borderRadius: 14, overflow: 'hidden' },
-  primaryBtn: { paddingVertical: 13, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
-  primaryBtnTxt: { color: '#FFFFFF', fontSize: 14, fontWeight: '700', flexShrink: 1 },
-  outlineBtn: { borderRadius: 14, borderWidth: 1, paddingVertical: 11, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
-  outlineBtnTxt: { fontSize: 13, fontWeight: '700', flexShrink: 1 },
+  primaryBtn: { minHeight: 46, paddingVertical: 12, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
+  primaryBtnTxt: { color: '#FFFFFF', fontSize: 14, fontWeight: '700', letterSpacing: -0.1, flexShrink: 1 },
+  outlineBtn: { borderRadius: 14, borderWidth: 1, minHeight: 40, paddingVertical: 10, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
+  outlineBtnTxt: { fontSize: 13, fontWeight: '700', letterSpacing: -0.1, flexShrink: 1 },
   btnRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minWidth: 0 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, borderWidth: 1 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth },
   chipTxt: { fontSize: 12, fontWeight: '600', flexShrink: 1 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, alignSelf: 'flex-start' },
   pillDot: { width: 6, height: 6, borderRadius: 3 },
   pillTxt: { fontSize: 11, fontWeight: '700' },
   sectionRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 10 },
-  sectionTitle: { fontSize: 17, fontWeight: '800' },
+  sectionTitle: { fontSize: 17, fontWeight: '800', letterSpacing: -0.25 },
   sectionSub: { fontSize: 12, marginTop: 2 },
   sectionAction: { fontSize: 13, fontWeight: '700' },
   starRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  starTxt: { fontSize: 12, fontWeight: '700' },
-  starCount: { fontSize: 12 },
-  emptyBox: { borderRadius: 18, borderWidth: 1, padding: 24, alignItems: 'center' },
-  emptyIcon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
-  emptyTitle: { fontSize: 16, fontWeight: '700', textAlign: 'center' },
-  emptyBody: { fontSize: 13, textAlign: 'center', marginTop: 4, lineHeight: 19 },
+  starTxt: { fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  starCount: { fontSize: 12, fontVariant: ['tabular-nums'] },
+  emptyBox: { borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, padding: 26, alignItems: 'center' },
+  emptyIcon: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
+  emptyTitle: { fontSize: 16, fontWeight: '700', textAlign: 'center', letterSpacing: -0.2 },
+  emptyBody: { fontSize: 13, textAlign: 'center', marginTop: 5, lineHeight: 19 },
   fieldLabel: { fontSize: 12, fontWeight: '600', marginBottom: 5 },
-  input: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 13, paddingVertical: 10, fontSize: 14 },
+  input: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 13, paddingVertical: 11, fontSize: 14, minHeight: 44 },
   fieldErr: { color: '#DC2626', fontSize: 11, marginTop: 4 },
   sheetBackdrop: { flex: 1, backgroundColor: 'rgba(14,7,14,0.55)', justifyContent: 'flex-end' },
-  sheetBox: { borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 18, maxHeight: '86%', borderTopWidth: 1 },
+  sheetBox: { borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 10, paddingHorizontal: 18, maxHeight: '86%', borderTopWidth: StyleSheet.hairlineWidth },
+  sheetHandle: { width: 38, height: 4, borderRadius: 2, alignSelf: 'center', marginBottom: 10 },
   sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
-  sheetTitle: { fontSize: 17, fontWeight: '800' },
+  sheetTitle: { fontSize: 17, fontWeight: '800', letterSpacing: -0.25 },
   closeBtn: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  screenHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1 },
+  screenHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth },
   backBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  screenTitle: { fontSize: 18, fontWeight: '800' },
+  screenTitle: { fontSize: 18, fontWeight: '800', letterSpacing: -0.3 },
   screenSub: { fontSize: 12, marginTop: 1 },
   toastAnchor: { position: 'absolute', alignItems: 'center', zIndex: 999 },
   toastWrap: { width: '100%', maxWidth: 520, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 16, alignItems: 'center' },

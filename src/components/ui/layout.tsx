@@ -17,7 +17,7 @@ import { KEYBOARD_BEHAVIOR, useResponsiveLayout } from '../../hooks/responsive';
 function NavFocusedStatusBar({ style }: { style: 'light' | 'dark' | 'auto' | 'inverted' }) {
   const isFocused = useIsFocused();
   if (!isFocused) return null;
-  return <StatusBar style={style} translucent />;
+  return <StatusBar style={style} />;
 }
 
 /** Sets StatusBar contrast safely inside both Navigator screens (only when focused) and standalone Auth/Splash screens. */
@@ -29,7 +29,7 @@ export function FocusStatusBar({ style = 'auto' }: { style?: 'light' | 'dark' | 
   if (navCtx) {
     return <NavFocusedStatusBar style={resolved} />;
   }
-  return <StatusBar style={resolved} translucent />;
+  return <StatusBar style={resolved} />;
 }
 
 export function ResponsiveContainer({
@@ -105,7 +105,7 @@ export function SafeScreen({
   maxWidth?: number;
   contentContainerStyle?: StyleProp<ViewStyle>;
   refreshControl?: React.ReactElement<RefreshControlProps>;
-  scrollRef?: React.RefObject<ScrollView | null>;
+  scrollRef?: React.RefObject<React.ComponentRef<typeof ScrollView> | null>;
   footer?: React.ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {

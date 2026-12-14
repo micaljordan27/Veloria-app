@@ -1,10 +1,10 @@
 import * as React from 'react';
-import { ActivityIndicator, Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Camera, Check, Home, Store } from 'lucide-react-native';
 import { useTheme } from '../../components/theme/ThemeProvider';
-import { Card, Chip, Money, OutlineButton, PrimaryButton, ResponsiveContainer, ScreenHeader, StickyFooter, TextField } from '../../components/ui';
+import { Card, Chip, FadeInView, Money, OutlineButton, PrimaryButton, ResponsiveContainer, ScreenHeader, SkeletonCard, SkeletonList, StepProgressBar, StickyFooter, TextField } from '../../components/ui';
 import { AddressSheet } from '../../components/shared/AddressSheet';
 import { PaymentModal } from '../../components/shared/PaymentModal';
 import { useCustomerStore, useUiStore } from '../../store';
@@ -141,7 +141,12 @@ export function BookingWizardScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: tokens.bg }}>
         <ScreenHeader title="Book Appointment" onBack={() => navigation.goBack()} />
-        <ActivityIndicator size="large" color={tokens.primary} style={{ marginTop: 60 }} />
+        <View style={{ paddingHorizontal: layout.horizontalPadding, paddingTop: 16 }}>
+          <ResponsiveContainer maxWidth={layout.formMaxWidth}>
+            <SkeletonCard />
+            <SkeletonList count={3} />
+          </ResponsiveContainer>
+        </View>
       </View>
     );
   }
@@ -165,8 +170,14 @@ export function BookingWizardScreen() {
           showsVerticalScrollIndicator={false}
         >
           <ResponsiveContainer maxWidth={layout.formMaxWidth}>
+            <StepProgressBar
+              total={3}
+              current={step}
+              labels={['Select Services', 'Date & Time Slot', 'Review & Confirm']}
+              style={{ marginBottom: 16 }}
+            />
             {step === 0 && (
-              <View>
+              <FadeInView key="wiz-0">
                 <Text style={[styles.secTitle, { color: tokens.fg }]}>Select Services</Text>
                 {detail.services.map((sv) => {
                   const active = draft.serviceIds.includes(sv.id);
@@ -262,11 +273,11 @@ export function BookingWizardScreen() {
                 </ScrollView>
               </View>
             )}
-          </View>
+          </FadeInView>
         )}
 
         {step === 1 && (
-          <View>
+          <FadeInView key="wiz-1">
             <Text style={[styles.secTitle, { color: tokens.fg }]}>Pick a Date</Text>
             <ScrollView
               horizontal
@@ -330,11 +341,11 @@ export function BookingWizardScreen() {
                 </ScrollView>
               )}
             </View>
-          </View>
+          </FadeInView>
         )}
 
         {step === 2 && (
-          <View>
+          <FadeInView key="wiz-2">
             <Card>
               <Text style={[styles.secTitle, { color: tokens.fg }]}>Booking Summary</Text>
               <Text style={{ fontSize: 13, color: tokens.mutedFg, marginBottom: 10 }}>
@@ -396,7 +407,7 @@ export function BookingWizardScreen() {
                 )}
               </View>
             </Card>
-          </View>
+          </FadeInView>
         )}
           </ResponsiveContainer>
         </ScrollView>

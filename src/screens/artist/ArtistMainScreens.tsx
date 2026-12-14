@@ -36,7 +36,7 @@ export function DashboardScreen() {
   const layout = useResponsiveLayout();
   const stackNav = useNavigation<StackNav>();
   const tabNav = useNavigation<TabNav>();
-  const scrollRef = React.useRef<ScrollView>(null);
+  const scrollRef = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
   useScrollToTop(scrollRef);
   const t = useT();
 
@@ -194,7 +194,7 @@ export function ArtistBookingsScreen() {
   const { tokens } = useTheme();
   const layout = useResponsiveLayout();
   const navigation = useNavigation<StackNav>();
-  const scrollRef = React.useRef<ScrollView>(null);
+  const scrollRef = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
   useScrollToTop(scrollRef);
   const bookings = useArtistStore((s) => s.bookings);
   const tab = useArtistStore((s) => s.bookingsTab);
@@ -578,7 +578,7 @@ export function ManualBookingScreen() {
 export function QueueConsoleScreen() {
   const { tokens } = useTheme();
   const layout = useResponsiveLayout();
-  const scrollRef = React.useRef<ScrollView>(null);
+  const scrollRef = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
   useScrollToTop(scrollRef);
   const queue = useArtistStore((s) => s.queue);
   const loadQueue = useArtistStore((s) => s.loadQueue);
@@ -723,7 +723,7 @@ export function CalendarScreen() {
   const { tokens } = useTheme();
   const layout = useResponsiveLayout();
   const navigation = useNavigation<StackNav>();
-  const scrollRef = React.useRef<ScrollView>(null);
+  const scrollRef = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
   useScrollToTop(scrollRef);
   const calendar = useArtistStore((s) => s.calendar);
   const loadCalendar = useArtistStore((s) => s.loadCalendar);

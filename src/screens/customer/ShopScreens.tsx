@@ -1,6 +1,5 @@
 import * as React from 'react';
 import {
-  ActivityIndicator,
   FlatList,
   Image,
   KeyboardAvoidingView,
@@ -29,6 +28,9 @@ import {
   ResponsiveContainer,
   ScreenHeader,
   SectionHeader,
+  SegmentedControl,
+  SkeletonCard,
+  SkeletonList,
   StarRow,
   StatusPill,
   StickyFooter,
@@ -59,6 +61,7 @@ function ProductCardTile({
   const toggleWishlist = useShopStore((s) => s.toggleWishlist);
   const wished = wishlistIds.includes(item.id);
   const uri = resolveMediaUrl(item.imageUrl);
+  const discountPct = item.mrp && item.mrp > item.price ? Math.round((1 - item.price / item.mrp) * 100) : 0;
 
   return (
     <Card
@@ -71,6 +74,11 @@ function ProductCardTile({
         ) : (
           <View style={{ width: '100%', height: 132, backgroundColor: tokens.tintA, alignItems: 'center', justifyContent: 'center' }}>
             <ShoppingBag size={28} color={tokens.primary} />
+          </View>
+        )}
+        {discountPct > 0 && (
+          <View style={[styles.discBadge, { backgroundColor: tokens.accent }]}>
+            <Text style={styles.discBadgeTxt}>{discountPct}% OFF</Text>
           </View>
         )}
         <Pressable
@@ -105,7 +113,7 @@ export function ShopHomeScreen() {
   const { tokens } = useTheme();
   const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
-  const scrollRef = React.useRef<ScrollView>(null);
+  const scrollRef = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
   useScrollToTop(scrollRef);
   const boot = useShopStore((s) => s.boot);
   const loading = useShopStore((s) => s.bootLoading);
@@ -328,7 +336,7 @@ export function ShopCategoryScreen() {
         }}
         renderItem={({ item }) => <ProductCardTile item={item} width={tileWidth} />}
         ListEmptyComponent={
-          loading ? <ActivityIndicator size="large" color={tokens.primary} style={{ marginTop: 40 }} /> : <EmptyState title="No products found" body="Try another category or filter." />
+          loading ? <SkeletonList count={3} /> : <EmptyState title="No products found" body="Try another category or filter." />
         }
         ListFooterComponent={
           listing?.hasMore ? (
@@ -414,7 +422,7 @@ export function ShopSearchScreen() {
             )}
 
             {loading ? (
-              <ActivityIndicator size="large" color={tokens.primary} style={{ marginTop: 24 }} />
+              <SkeletonList count={3} />
             ) : result ? (
               <View style={styles.gridWrap}>
                 {result.items.map((item) => (
@@ -456,7 +464,12 @@ export function ShopProductScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: tokens.bg }}>
         <ScreenHeader title="Product" onBack={() => navigation.goBack()} />
-        <ActivityIndicator size="large" color={tokens.primary} style={{ marginTop: 60 }} />
+        <View style={{ paddingHorizontal: layout.horizontalPadding, paddingTop: 16 }}>
+          <ResponsiveContainer>
+            <SkeletonCard style={{ marginBottom: 12 }} />
+            <SkeletonList count={2} />
+          </ResponsiveContainer>
+        </View>
       </View>
     );
   }
@@ -768,10 +781,14 @@ export function ShopCheckoutScreen() {
 
             <Card style={{ marginBottom: 12 }}>
               <Text style={{ fontSize: 15, fontWeight: '800', color: tokens.fg, marginBottom: 10 }}>Payment Method</Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-                <Chip label="Online / Wallet" active={payMode === 'GATEWAY'} onPress={() => setPayMode('GATEWAY')} />
-                <Chip label="Cash on Delivery" active={payMode === 'COD'} onPress={() => setPayMode('COD')} />
-              </View>
+              <SegmentedControl
+                options={[
+                  { key: 'GATEWAY', label: 'Online / Wallet' },
+                  { key: 'COD', label: 'Cash on Delivery' },
+                ]}
+                value={payMode}
+                onChange={setPayMode}
+              />
             </Card>
 
             <Card style={{ marginBottom: 12 }}>
@@ -864,7 +881,7 @@ export function ShopOrdersScreen() {
       >
         <ResponsiveContainer>
           {loading ? (
-            <ActivityIndicator size="large" color={tokens.primary} style={{ marginTop: 40 }} />
+            <SkeletonList count={3} />
           ) : orders.length === 0 ? (
             <EmptyState icon="Package" title="No orders yet" body="Your beauty marketplace orders will appear here." />
           ) : (
@@ -920,7 +937,12 @@ export function ShopOrderDetailScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: tokens.bg }}>
         <ScreenHeader title="Order Detail" onBack={() => navigation.goBack()} />
-        <ActivityIndicator size="large" color={tokens.primary} style={{ marginTop: 60 }} />
+        <View style={{ paddingHorizontal: layout.horizontalPadding, paddingTop: 16 }}>
+          <ResponsiveContainer>
+            <SkeletonCard />
+            <SkeletonList count={2} />
+          </ResponsiveContainer>
+        </View>
       </View>
     );
   }
@@ -1021,6 +1043,8 @@ const styles = StyleSheet.create({
   scroll: { paddingVertical: 16 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   wishFloat: { position: 'absolute', top: 8, right: 8, width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  discBadge: { position: 'absolute', top: 8, left: 8, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
+  discBadgeTxt: { color: '#FFFFFF', fontSize: 9.5, fontWeight: '800', letterSpacing: 0.3 },
   priceRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginVertical: 4 },
   gridWrap: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-start', gap: 10 },
   chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

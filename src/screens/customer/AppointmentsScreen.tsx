@@ -20,7 +20,7 @@ export function AppointmentsScreen() {
   const { tokens } = useTheme();
   const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
-  const scrollRef = React.useRef<ScrollView>(null);
+  const scrollRef = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
   useScrollToTop(scrollRef);
 
   const bookings = useCustomerStore((s) => s.bookings);

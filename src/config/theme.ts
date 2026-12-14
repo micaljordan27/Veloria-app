@@ -254,3 +254,30 @@ export const DEFAULT_PALETTE: PaletteId = 'veloria';
 export function getPalette(id: string | null | undefined): PaletteMeta {
   return PALETTES.find((p) => p.id === id) ?? PALETTES[0];
 }
+
+export const SPACING = {
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 20,
+  xxl: 24,
+} as const;
+
+export const RADIUS = {
+  sm: 10,
+  md: 14,
+  lg: 18,
+  xl: 24,
+  pill: 999,
+} as const;
+
+export const TYPE = {
+  eyebrow: { fontSize: 10.5, fontWeight: '700' as const, letterSpacing: 1.0, textTransform: 'uppercase' as const },
+  h1: { fontSize: 24, fontWeight: '800' as const, letterSpacing: -0.4, lineHeight: 30 },
+  h2: { fontSize: 18, fontWeight: '800' as const, letterSpacing: -0.3, lineHeight: 24 },
+  h3: { fontSize: 15, fontWeight: '700' as const, letterSpacing: -0.15, lineHeight: 20 },
+  body: { fontSize: 13.5, lineHeight: 20 },
+  caption: { fontSize: 12, lineHeight: 16 },
+  tabular: { fontVariant: ['tabular-nums'] as ('tabular-nums')[] },
+};

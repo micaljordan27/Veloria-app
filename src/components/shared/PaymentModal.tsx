@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CheckCircle2, ShieldCheck, Wallet } from 'lucide-react-native';
-import { BottomSheet, PrimaryButton } from '../ui';
+import { BottomSheet, FadeInView, PrimaryButton } from '../ui';
 import { useTheme } from '../theme/ThemeProvider';
 import { useAuthStore, useCustomerStore, useUiStore } from '../../store';
 import { getCountry } from '../../config/countries';
@@ -63,12 +63,12 @@ export function PaymentModal({
   return (
     <BottomSheet visible={visible} onClose={onClose} title={receiptNo ? 'Payment Confirmed' : title}>
       {receiptNo ? (
-        <View style={styles.successBox}>
+        <FadeInView style={styles.successBox}>
           <CheckCircle2 size={54} color="#16A34A" />
           <Text style={[styles.successTitle, { color: tokens.fg }]}>{money(amountDue)} Settled</Text>
           <Text style={[styles.successSub, { color: tokens.mutedFg }]}>Receipt #{receiptNo}</Text>
           <PrimaryButton title="Done" onPress={onClose} style={{ marginTop: 18, alignSelf: 'stretch' }} />
-        </View>
+        </FadeInView>
       ) : (
         <View>
           {subtitle ? <Text style={[styles.subTxt, { color: tokens.mutedFg }]}>{subtitle}</Text> : null}

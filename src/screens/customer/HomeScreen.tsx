@@ -25,7 +25,7 @@ export function HomeScreen() {
   const t = useT();
   const stackNav = useNavigation<StackNav>();
   const tabNav = useNavigation<TabNav>();
-  const scrollRef = React.useRef<ScrollView>(null);
+  const scrollRef = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
   useScrollToTop(scrollRef);
 
   const countryCode = useAuthStore((s) => s.countryCode);

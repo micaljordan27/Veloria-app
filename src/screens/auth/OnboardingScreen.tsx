@@ -4,7 +4,7 @@ import { CheckCircle2, Sparkles } from 'lucide-react-native';
 import { CATEGORY_GROUPS } from '../../config/constants';
 import { useAuthStore, useCustomerStore, useUiStore } from '../../store';
 import { useTheme } from '../../components/theme/ThemeProvider';
-import { Card, Chip, FocusStatusBar, GradCard, OutlineButton, PrimaryButton, ResponsiveContainer, TextField } from '../../components/ui';
+import { Card, Chip, FadeInView, FocusStatusBar, GradCard, OutlineButton, PrimaryButton, ResponsiveContainer, StepProgressBar, TextField } from '../../components/ui';
 import { KEYBOARD_BEHAVIOR, useHardwareBack, useResponsiveLayout } from '../../hooks/responsive';
 
 export function OnboardingScreen() {
@@ -95,8 +95,14 @@ export function OnboardingScreen() {
       </GradCard>
 
       <Card style={{ marginTop: 18 }}>
+        <StepProgressBar
+          total={3}
+          current={step}
+          labels={['Display Name', mode === 'artist' ? 'Service Categories' : 'Preferences', 'Ready']}
+          style={{ marginBottom: 16 }}
+        />
         {step === 0 && (
-          <View>
+          <FadeInView key="onb-0">
             <TextField
               label="Display Name"
               value={displayName}
@@ -104,11 +110,11 @@ export function OnboardingScreen() {
               placeholder="Your full name"
             />
             <PrimaryButton title="Next Step" onPress={() => setStep(1)} />
-          </View>
+          </FadeInView>
         )}
 
         {step === 1 && (
-          <View>
+          <FadeInView key="onb-1">
             <View style={styles.chips}>
               {CATEGORY_GROUPS.filter((g) => g.key !== 'all').map((g) => (
                 <Chip
@@ -123,11 +129,11 @@ export function OnboardingScreen() {
               <OutlineButton title="Back" onPress={() => setStep(0)} style={{ flex: 1 }} />
               <PrimaryButton title="Next Step" onPress={() => setStep(2)} style={{ flex: 1 }} />
             </View>
-          </View>
+          </FadeInView>
         )}
 
         {step === 2 && (
-          <View style={{ alignItems: 'center', paddingVertical: 12 }}>
+          <FadeInView key="onb-2" style={{ alignItems: 'center', paddingVertical: 12 }}>
             <CheckCircle2 size={48} color={tokens.primary} />
             <Text style={[styles.readyTitle, { color: tokens.fg }]}>Welcome, {displayName || user?.name || 'Guest'}</Text>
             <Text style={[styles.readySub, { color: tokens.mutedFg }]}>
@@ -137,7 +143,7 @@ export function OnboardingScreen() {
               <OutlineButton title="Back" onPress={() => setStep(1)} style={{ flex: 1 }} />
               <PrimaryButton title="Enter VELORIA" onPress={handleFinish} loading={saving} style={{ flex: 1 }} />
             </View>
-          </View>
+          </FadeInView>
         )}
           </Card>
         </ResponsiveContainer>

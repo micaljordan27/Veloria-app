@@ -8,8 +8,13 @@ mock.module('react-native', () => ({
     OS: 'ios',
     select: (obj: Record<string, unknown>) => obj.ios ?? obj.default,
   },
+  BackHandler: {
+    addEventListener: () => ({ remove: () => undefined }),
+  },
+  useWindowDimensions: () => ({ width: 390, height: 844, scale: 3, fontScale: 1 }),
   StyleSheet: {
     create: <T extends Record<string, unknown>>(s: T) => s,
+    hairlineWidth: 0.5,
   },
   Linking: {
     openURL: async () => true,
@@ -17,6 +22,11 @@ mock.module('react-native', () => ({
   Share: {
     share: async () => ({ action: 'sharedAction' }),
   },
+}));
+
+mock.module('react-native-safe-area-context', () => ({
+  SafeAreaProvider: ({ children }: { children: unknown }) => children,
+  useSafeAreaInsets: () => ({ top: 44, right: 0, bottom: 34, left: 0 }),
 }));
 
 mock.module('expo-secure-store', () => ({

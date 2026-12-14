@@ -6,11 +6,9 @@ import {
   Award,
   Bell,
   Camera,
-  ChevronRight,
   Crown,
   Gift,
   Heart,
-  LogOut,
   MapPin,
   MessageSquare,
   Package,
@@ -31,12 +29,15 @@ import {
   EmptyState,
   FocusStatusBar,
   GradCard,
+  GroupedList,
+  ListRow,
   Money,
   OutlineButton,
   PrimaryButton,
   ResponsiveContainer,
   ScreenHeader,
   SectionHeader,
+  SegmentedControl,
   StarRow,
   TextField,
 } from '../../components/ui';
@@ -56,7 +57,7 @@ export function ProfileScreen() {
   const { tokens } = useTheme();
   const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
-  const scrollRef = React.useRef<ScrollView>(null);
+  const scrollRef = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
   useScrollToTop(scrollRef);
   const t = useT();
   const lang = useLang((s) => s.lang);
@@ -87,22 +88,46 @@ export function ProfileScreen() {
     }
   };
 
-  const rows: { label: string; sub?: string; Icon: React.ComponentType<{ size?: number; color?: string }>; onPress: () => void }[] = [
-    { label: 'VELORIA Wallet', sub: wallet ? `Balance available` : 'Top-ups & transactions', Icon: Wallet, onPress: () => navigation.navigate('Wallet') },
-    { label: 'Loyalty & Rewards', sub: 'Points balance, tiers & vouchers', Icon: Award, onPress: () => navigation.navigate('LoyaltyWallet') },
-    { label: 'VIP Memberships', sub: 'Studio subscriptions & perks', Icon: Crown, onPress: () => navigation.navigate('Memberships') },
-    { label: 'Saved Addresses', sub: 'Home, Work & doorstep pins', Icon: MapPin, onPress: () => navigation.navigate('Addresses') },
-    { label: 'Beauty Concierge AI', sub: 'Smart stylist & slot finder', Icon: Sparkles, onPress: () => navigation.navigate('Concierge') },
-    { label: 'Packages & Bundles', sub: 'Bridal, party & seasonal sets', Icon: Package, onPress: () => navigation.navigate('PackagesList') },
-    { label: 'Group Visits', sub: 'Friends, wedding party & corporate', Icon: Users, onPress: () => navigation.navigate('GroupsList') },
-    { label: 'Consultations', sub: 'Pre-booking advisory sessions', Icon: MessageSquare, onPress: () => navigation.navigate('ConsultationsList') },
-    { label: 'Custom Look Requests', sub: 'Share inspiration photos', Icon: Wand2, onPress: () => navigation.navigate('CustomDesign') },
-    { label: 'Favorites', sub: 'Saved salons & pros', Icon: Heart, onPress: () => navigation.navigate('Favorites') },
-    { label: 'Notifications & Reminders', sub: 'Alerts & appointment nudges', Icon: Bell, onPress: () => navigation.navigate('Notifications') },
-    { label: 'Reminder Settings', sub: 'Configure push & lead time', Icon: Bell, onPress: () => navigation.navigate('ReminderSettings') },
-    { label: 'Invite & Earn', sub: 'Share referral rewards', Icon: Gift, onPress: () => navigation.navigate('Invite') },
-    { label: t('Appearance'), sub: 'Light / Dark / System · 8 Palettes', Icon: Palette, onPress: () => setThemeOpen(true) },
-    { label: t('Delete account'), sub: 'Request account erasure', Icon: Trash2, onPress: () => navigation.navigate('DeleteAccount') },
+  const iconBadge = (IconComp: React.ComponentType<{ size?: number; color?: string }>) => (
+    <View style={[styles.menuIcon, { backgroundColor: tokens.tintA }]}>
+      <IconComp size={15} color={tokens.primary} />
+    </View>
+  );
+
+  const rowGroups: {
+    heading: string;
+    rows: { label: string; sub?: string; Icon: React.ComponentType<{ size?: number; color?: string }>; onPress: () => void; danger?: boolean }[];
+  }[] = [
+    {
+      heading: 'Wallet & Loyalty',
+      rows: [
+        { label: 'VELORIA Wallet', sub: wallet ? `Balance available` : 'Top-ups & transactions', Icon: Wallet, onPress: () => navigation.navigate('Wallet') },
+        { label: 'Loyalty & Rewards', sub: 'Points balance, tiers & vouchers', Icon: Award, onPress: () => navigation.navigate('LoyaltyWallet') },
+        { label: 'VIP Memberships', sub: 'Studio subscriptions & perks', Icon: Crown, onPress: () => navigation.navigate('Memberships') },
+      ],
+    },
+    {
+      heading: 'Bookings & Concierge',
+      rows: [
+        { label: 'Beauty Concierge AI', sub: 'Smart stylist & slot finder', Icon: Sparkles, onPress: () => navigation.navigate('Concierge') },
+        { label: 'Packages & Bundles', sub: 'Bridal, party & seasonal sets', Icon: Package, onPress: () => navigation.navigate('PackagesList') },
+        { label: 'Group Visits', sub: 'Friends, wedding party & corporate', Icon: Users, onPress: () => navigation.navigate('GroupsList') },
+        { label: 'Consultations', sub: 'Pre-booking advisory sessions', Icon: MessageSquare, onPress: () => navigation.navigate('ConsultationsList') },
+        { label: 'Custom Look Requests', sub: 'Share inspiration photos', Icon: Wand2, onPress: () => navigation.navigate('CustomDesign') },
+        { label: 'Favorites', sub: 'Saved salons & pros', Icon: Heart, onPress: () => navigation.navigate('Favorites') },
+      ],
+    },
+    {
+      heading: 'Preferences & Account',
+      rows: [
+        { label: 'Saved Addresses', sub: 'Home, Work & doorstep pins', Icon: MapPin, onPress: () => navigation.navigate('Addresses') },
+        { label: 'Notifications & Reminders', sub: 'Alerts & appointment nudges', Icon: Bell, onPress: () => navigation.navigate('Notifications') },
+        { label: 'Reminder Settings', sub: 'Configure push & lead time', Icon: Bell, onPress: () => navigation.navigate('ReminderSettings') },
+        { label: 'Invite & Earn', sub: 'Share referral rewards', Icon: Gift, onPress: () => navigation.navigate('Invite') },
+        { label: t('Appearance'), sub: 'Light / Dark / System · 8 Palettes', Icon: Palette, onPress: () => setThemeOpen(true) },
+        { label: t('Delete account'), sub: 'Request account erasure', Icon: Trash2, onPress: () => navigation.navigate('DeleteAccount'), danger: true },
+      ],
+    },
   ];
 
   return (
@@ -148,39 +173,31 @@ export function ProfileScreen() {
           </View>
         </GradCard>
 
-      <Card style={{ marginBottom: 14 }}>
+      <Card tone="subtle" style={{ marginBottom: 16 }}>
         <Text style={[styles.secLbl, { color: tokens.mutedFg }]}>{t('Language')}</Text>
-        <View style={styles.langRow}>
-          {LANGUAGES.map((l) => (
-            <Chip key={l.code} label={l.native} active={lang === l.code} onPress={() => setLang(l.code)} />
-          ))}
-        </View>
+        <SegmentedControl
+          options={LANGUAGES.map((l) => ({ key: l.code, label: l.native }))}
+          value={lang}
+          onChange={(next) => setLang(next)}
+        />
       </Card>
 
-      <Card style={{ padding: 0, overflow: 'hidden', marginBottom: 16 }}>
-        {rows.map(({ label, sub, Icon, onPress }, idx) => (
-          <Pressable
-            key={label}
-            onPress={onPress}
-            style={[styles.menuRow, idx > 0 && { borderTopWidth: 1, borderTopColor: tokens.border }]}
-          >
-            <View style={[styles.menuIcon, { backgroundColor: tokens.tintA }]}>
-              <Icon size={16} color={tokens.primary} />
-            </View>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={[styles.menuTitle, { color: tokens.fg }]} numberOfLines={1}>
-                {label}
-              </Text>
-              {sub ? (
-                <Text style={[styles.menuSub, { color: tokens.mutedFg }]} numberOfLines={1}>
-                  {sub}
-                </Text>
-              ) : null}
-            </View>
-            <ChevronRight size={16} color={tokens.mutedFg} />
-          </Pressable>
-        ))}
-      </Card>
+      {rowGroups.map((grp) => (
+        <GroupedList key={grp.heading} title={grp.heading} style={{ marginBottom: 16 }}>
+          {grp.rows.map(({ label, sub, Icon, onPress, danger }, idx) => (
+            <ListRow
+              key={label}
+              leading={iconBadge(Icon)}
+              title={label}
+              subtitle={sub}
+              danger={danger}
+              divider={idx > 0}
+              showChevron
+              onPress={onPress}
+            />
+          ))}
+        </GroupedList>
+      ))}
 
       <OutlineButton title={t('Log out')} icon="LogOut" tone="danger" onPress={() => void logoutAll()} />
 
@@ -291,8 +308,15 @@ export function NotificationsScreen() {
         }
       />
       <ResponsiveContainer style={[styles.tabRow, { paddingHorizontal: layout.horizontalPadding }]}>
-        <Chip label={`Alerts (${notifications.length})`} active={tab === 'alerts'} onPress={() => setTab('alerts')} />
-        <Chip label={`Reminders (${reminders.length})`} active={tab === 'reminders'} onPress={() => setTab('reminders')} />
+        <SegmentedControl
+          options={[
+            { key: 'alerts', label: 'Alerts', badge: notifications.length },
+            { key: 'reminders', label: 'Reminders', badge: reminders.length },
+          ]}
+          value={tab}
+          onChange={setTab}
+          style={{ flex: 1 }}
+        />
       </ResponsiveContainer>
 
       <ScrollView
@@ -397,21 +421,23 @@ export function ReminderSettingsScreen() {
             </View>
           </Card>
 
-          <Card>
+          <GroupedList title="Alert Categories">
             {CUSTOMER_FLAGS.map((f, idx) => (
-              <View key={f.key} style={[styles.switchRow, idx > 0 && { borderTopWidth: 1, borderTopColor: tokens.border }]}>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={{ fontWeight: '700', fontSize: 14, color: tokens.fg }}>{f.label}</Text>
-                  <Text style={{ fontSize: 12, color: tokens.mutedFg }}>{f.sub}</Text>
-                </View>
-                <Switch
-                  value={flags[f.key] !== false}
-                  onValueChange={(v) => setFlag(f.key, v)}
-                  trackColor={{ true: tokens.primary }}
-                />
-              </View>
+              <ListRow
+                key={f.key}
+                title={f.label}
+                subtitle={f.sub}
+                divider={idx > 0}
+                right={
+                  <Switch
+                    value={flags[f.key] !== false}
+                    onValueChange={(v) => setFlag(f.key, v)}
+                    trackColor={{ true: tokens.primary }}
+                  />
+                }
+              />
             ))}
-          </Card>
+          </GroupedList>
         </ResponsiveContainer>
       </ScrollView>
     </View>

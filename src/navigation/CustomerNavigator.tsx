@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { StyleSheet, View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Calendar, Compass, Home, ShoppingBag, User } from 'lucide-react-native';
@@ -65,23 +66,38 @@ function CustomerTabs() {
         tabBarStyle: {
           backgroundColor: tokens.card,
           borderTopColor: tokens.border,
-          height: layout.tabBarHeight,
+          borderTopWidth: StyleSheet.hairlineWidth,
+          height: layout.tabBarHeight + 4,
           paddingBottom: layout.tabBarBottomPadding,
           paddingTop: 6,
         },
         tabBarItemStyle: { minWidth: 0, paddingHorizontal: 2 },
-        tabBarLabelStyle: { fontSize: layout.isCompact ? 10 : 11, fontWeight: '700' },
+        tabBarLabelStyle: { fontSize: layout.isCompact ? 10 : 11, fontWeight: '700', marginTop: 2 },
       }}
     >
       <Tab.Screen
         name="HomeTab"
         component={HomeScreen}
-        options={{ title: 'Home', tabBarIcon: ({ color, size }) => <Home size={size} color={color} /> }}
+        options={{
+          title: 'Home',
+          tabBarIcon: ({ color, size, focused }) => (
+            <View style={{ backgroundColor: focused ? tokens.tintA : 'transparent', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 3 }}>
+              <Home size={Math.min(size, 20)} color={color} />
+            </View>
+          ),
+        }}
       />
       <Tab.Screen
         name="DiscoverTab"
         component={DiscoverScreen}
-        options={{ title: 'Discover', tabBarIcon: ({ color, size }) => <Compass size={size} color={color} /> }}
+        options={{
+          title: 'Discover',
+          tabBarIcon: ({ color, size, focused }) => (
+            <View style={{ backgroundColor: focused ? tokens.tintA : 'transparent', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 3 }}>
+              <Compass size={Math.min(size, 20)} color={color} />
+            </View>
+          ),
+        }}
       />
       <Tab.Screen
         name="ShopTab"
@@ -89,18 +105,37 @@ function CustomerTabs() {
         options={{
           title: 'Shop',
           tabBarBadge: cartCount > 0 ? cartCount : undefined,
-          tabBarIcon: ({ color, size }) => <ShoppingBag size={size} color={color} />,
+          tabBarBadgeStyle: { backgroundColor: tokens.accent, color: '#FFFFFF', fontSize: 10, fontWeight: '800' },
+          tabBarIcon: ({ color, size, focused }) => (
+            <View style={{ backgroundColor: focused ? tokens.tintA : 'transparent', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 3 }}>
+              <ShoppingBag size={Math.min(size, 20)} color={color} />
+            </View>
+          ),
         }}
       />
       <Tab.Screen
         name="AppointmentsTab"
         component={AppointmentsScreen}
-        options={{ title: 'Bookings', tabBarIcon: ({ color, size }) => <Calendar size={size} color={color} /> }}
+        options={{
+          title: 'Bookings',
+          tabBarIcon: ({ color, size, focused }) => (
+            <View style={{ backgroundColor: focused ? tokens.tintA : 'transparent', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 3 }}>
+              <Calendar size={Math.min(size, 20)} color={color} />
+            </View>
+          ),
+        }}
       />
       <Tab.Screen
         name="ProfileTab"
         component={ProfileScreen}
-        options={{ title: 'Profile', tabBarIcon: ({ color, size }) => <User size={size} color={color} /> }}
+        options={{
+          title: 'Profile',
+          tabBarIcon: ({ color, size, focused }) => (
+            <View style={{ backgroundColor: focused ? tokens.tintA : 'transparent', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 3 }}>
+              <User size={Math.min(size, 20)} color={color} />
+            </View>
+          ),
+        }}
       />
     </Tab.Navigator>
   );

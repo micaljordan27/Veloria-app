@@ -1,10 +1,10 @@
 import * as React from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Award, Heart, MapPin, MessageSquare, Package, Ticket, Users } from 'lucide-react-native';
 import { useTheme } from '../../components/theme/ThemeProvider';
-import { Avatar, Card, Chip, GradCard, Money, OutlineButton, PrimaryButton, ResponsiveContainer, ScreenHeader, StarRow, StickyFooter } from '../../components/ui';
+import { Avatar, Card, Chip, GradCard, Money, OutlineButton, PrimaryButton, ResponsiveContainer, ScreenHeader, SkeletonCard, SkeletonList, StarRow, StickyFooter } from '../../components/ui';
 import { BUSINESS_TYPE_META, queueEnabled } from '../../config/constants';
 import { useCustomerStore, useUiStore } from '../../store';
 import { useResponsiveLayout } from '../../hooks';
@@ -46,7 +46,12 @@ export function ArtistDetailScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: tokens.bg }}>
         <ScreenHeader title="Studio Details" onBack={() => navigation.goBack()} />
-        <ActivityIndicator size="large" color={tokens.primary} style={{ marginTop: 60 }} />
+        <View style={{ paddingHorizontal: layout.horizontalPadding, paddingTop: 16 }}>
+          <ResponsiveContainer>
+            <SkeletonCard style={{ marginBottom: 12 }} />
+            <SkeletonList count={3} />
+          </ResponsiveContainer>
+        </View>
       </View>
     );
   }

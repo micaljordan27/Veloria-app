@@ -1,12 +1,12 @@
 import * as React from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Mail, Phone, Sparkles, Store, User } from 'lucide-react-native';
+import { Sparkles } from 'lucide-react-native';
 import { BRAND } from '../../config/brand';
 import { getCountry, isValidNationalPhone, listActiveCountries } from '../../config/countries';
 import { useAuthStore, useUiStore } from '../../store';
 import { useTheme } from '../../components/theme/ThemeProvider';
-import { Card, Chip, FocusStatusBar, OutlineButton, PrimaryButton, ResponsiveContainer, TextField } from '../../components/ui';
+import { Card, Chip, FadeInView, FocusStatusBar, OutlineButton, PrimaryButton, ResponsiveContainer, SegmentedControl, TextField } from '../../components/ui';
 import { KEYBOARD_BEHAVIOR, useHardwareBack, useResponsiveLayout } from '../../hooks/responsive';
 
 const SLIDES = [
@@ -182,42 +182,31 @@ export function AuthScreen() {
           </ScrollView>
 
           <Card>
-            <View style={styles.roleRow}>
-              <Pressable
-                onPress={() => setRole('CUSTOMER')}
-                style={[
-                  styles.roleTab,
-                  { backgroundColor: role === 'CUSTOMER' ? tokens.tintA : tokens.muted, borderColor: role === 'CUSTOMER' ? tokens.primary : tokens.border },
-                ]}
-              >
-                <User size={15} color={role === 'CUSTOMER' ? tokens.primary : tokens.mutedFg} />
-                <Text style={[styles.roleTxt, { color: role === 'CUSTOMER' ? tokens.primary : tokens.mutedFg }]}>Customer</Text>
-              </Pressable>
-              <Pressable
-                onPress={() => setRole('ARTIST')}
-                style={[
-                  styles.roleTab,
-                  { backgroundColor: role === 'ARTIST' ? tokens.tintA : tokens.muted, borderColor: role === 'ARTIST' ? tokens.primary : tokens.border },
-                ]}
-              >
-                <Store size={15} color={role === 'ARTIST' ? tokens.primary : tokens.mutedFg} />
-                <Text style={[styles.roleTxt, { color: role === 'ARTIST' ? tokens.primary : tokens.mutedFg }]}>Artist / Studio</Text>
-              </Pressable>
-            </View>
+            <SegmentedControl
+              options={[
+                { key: 'CUSTOMER', label: 'Customer' },
+                { key: 'ARTIST', label: 'Artist / Studio' },
+              ]}
+              value={role}
+              onChange={(v) => setRole(v)}
+              style={{ marginBottom: 12 }}
+            />
 
-            <View style={styles.channelRow}>
-              <Pressable onPress={() => { setChannel('sms'); setStep('input'); }} style={styles.channelBtn}>
-                <Phone size={14} color={channel === 'sms' ? tokens.primary : tokens.mutedFg} />
-                <Text style={[styles.channelTxt, { color: channel === 'sms' ? tokens.primary : tokens.mutedFg }]}>Mobile OTP</Text>
-              </Pressable>
-              <Pressable onPress={() => { setChannel('email'); setStep('input'); }} style={styles.channelBtn}>
-                <Mail size={14} color={channel === 'email' ? tokens.primary : tokens.mutedFg} />
-                <Text style={[styles.channelTxt, { color: channel === 'email' ? tokens.primary : tokens.mutedFg }]}>Email OTP</Text>
-              </Pressable>
-            </View>
+            <SegmentedControl
+              options={[
+                { key: 'sms', label: 'Mobile OTP' },
+                { key: 'email', label: 'Email OTP' },
+              ]}
+              value={channel}
+              onChange={(v) => {
+                setChannel(v);
+                setStep('input');
+              }}
+              style={{ marginBottom: 14 }}
+            />
 
             {step === 'input' ? (
-              <View>
+              <FadeInView key="auth-input">
                 {channel === 'sms' ? (
                   <TextField
                     label={`Phone Number (${cfg.phone.dialCode})`}
@@ -247,9 +236,9 @@ export function AuthScreen() {
                   />
                 )}
                 <PrimaryButton title="Continue with OTP" icon="ArrowRight" onPress={handleSendOtp} loading={busy} />
-              </View>
+              </FadeInView>
             ) : (
-              <View>
+              <FadeInView key="auth-otp">
                 {debugCode ? (
                   <View style={[styles.debugBanner, { backgroundColor: tokens.tintA }]}>
                     <Sparkles size={14} color={tokens.primary} />
@@ -268,7 +257,7 @@ export function AuthScreen() {
                 />
                 <PrimaryButton title="Verify & Sign In" onPress={handleVerify} loading={busy} />
                 <OutlineButton title="Change Number / Email" onPress={() => setStep('input')} style={{ marginTop: 10 }} />
-              </View>
+              </FadeInView>
             )}
           </Card>
 

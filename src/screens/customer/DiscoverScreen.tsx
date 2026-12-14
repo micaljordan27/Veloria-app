@@ -1,10 +1,10 @@
 import * as React from 'react';
-import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useNavigation, useScrollToTop } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { MapPin, Search, X } from 'lucide-react-native';
 import { useTheme } from '../../components/theme/ThemeProvider';
-import { Avatar, Card, Chip, EmptyState, FocusStatusBar, Money, OutlineButton, ResponsiveContainer, StarRow } from '../../components/ui';
+import { Avatar, Card, Chip, EmptyState, FocusStatusBar, Money, OutlineButton, ResponsiveContainer, SkeletonList, StarRow } from '../../components/ui';
 import { CATEGORY_GROUPS } from '../../config/constants';
 import { useCustomerStore, useUiStore } from '../../store';
 import { useResponsiveLayout } from '../../hooks';
@@ -201,7 +201,7 @@ export function DiscoverScreen() {
         }
         ListEmptyComponent={
           discover.loading ? (
-            <ActivityIndicator size="large" color={tokens.primary} style={{ marginTop: 40 }} />
+            <SkeletonList count={3} />
           ) : (
             <EmptyState
               icon="MapPin"

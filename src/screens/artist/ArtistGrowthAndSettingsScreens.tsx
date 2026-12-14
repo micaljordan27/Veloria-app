@@ -1,11 +1,10 @@
 import * as React from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
-import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { useNavigation, useRoute, useScrollToTop, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
   Award,
   Bell,
-  ChevronRight,
   Clock,
   Crown,
   Gift,
@@ -29,11 +28,17 @@ import {
   Card,
   Chip,
   EmptyState,
+  FocusStatusBar,
   GradCard,
+  GroupedList,
+  ListRow,
   Money,
   OutlineButton,
   PrimaryButton,
+  ResponsiveContainer,
   ScreenHeader,
+  SegmentedControl,
+  SkeletonCard,
   StatusPill,
   TextField,
 } from '../../components/ui';
@@ -44,13 +49,14 @@ import { ARTIST_FLAGS, LEAD_OPTIONS } from '../../services/reminders';
 import { DAY_NAMES, fmtDate, fmtTime, money, timeAgo } from '../../services/format';
 import { LANGUAGES, useLang, useT } from '../../services/i18n';
 import { useArtistStore, useAuthStore, useUiStore } from '../../store';
-import { useImageUpload, useReminders } from '../../hooks';
+import { KEYBOARD_BEHAVIOR, useImageUpload, useReminders, useResponsiveLayout } from '../../hooks';
 import type { ArtistStackParamList } from '../../types/navigation';
 
 type Nav = NativeStackNavigationProp<ArtistStackParamList>;
 
 export function PackagesManagerScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
   const myPackages = useArtistStore((s) => s.myPackages);
   const loadMyPackages = useArtistStore((s) => s.loadMyPackages);
@@ -77,19 +83,39 @@ export function PackagesManagerScreen() {
         onBack={() => navigation.goBack()}
         right={<OutlineButton title="New" onPress={() => setOpen(true)} style={{ paddingVertical: 5, paddingHorizontal: 10 }} />}
       />
-      <ScrollView contentContainerStyle={styles.scroll}>
-        {myPackages.map((pkg) => (
-          <Card key={pkg.id} style={{ marginBottom: 10 }}>
-            <View style={styles.rowBetween}>
-              <Text style={{ fontWeight: '800', fontSize: 15, color: tokens.fg }}>{pkg.name}</Text>
-              <Money amount={pkg.price} />
-            </View>
-            <Text style={{ fontSize: 12, color: tokens.mutedFg, marginTop: 2 }}>
-              {pkg.category} · {pkg.services.length} services · {pkg.durationMin}m
-            </Text>
-            <OutlineButton title="Delete" tone="danger" onPress={() => void deletePackage(pkg.id)} style={{ marginTop: 8, paddingVertical: 6 }} />
-          </Card>
-        ))}
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingHorizontal: layout.horizontalPadding, paddingBottom: layout.bottomSafePadding + 20 },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        <ResponsiveContainer>
+          {myPackages.length === 0 ? (
+            <EmptyState
+              icon="Package"
+              title="No packages yet"
+              body="Bundle signature treatments to raise average ticket size and repeat visits."
+              actionLabel="Create Package"
+              onAction={() => setOpen(true)}
+            />
+          ) : (
+            myPackages.map((pkg) => (
+              <Card key={pkg.id} style={{ marginBottom: 10 }}>
+                <View style={styles.rowBetween}>
+                  <Text style={{ fontWeight: '800', fontSize: 15, color: tokens.fg, flex: 1, minWidth: 0 }} numberOfLines={1}>
+                    {pkg.name}
+                  </Text>
+                  <Money amount={pkg.price} />
+                </View>
+                <Text style={{ fontSize: 12, color: tokens.mutedFg, marginTop: 2 }}>
+                  {pkg.category} · {pkg.services.length} services · {pkg.durationMin}m
+                </Text>
+                <OutlineButton title="Delete" tone="danger" onPress={() => void deletePackage(pkg.id)} style={{ marginTop: 8, paddingVertical: 6 }} />
+              </Card>
+            ))
+          )}
+        </ResponsiveContainer>
       </ScrollView>
 
       <BottomSheet visible={open} onClose={() => setOpen(false)} title="Publish Package">
@@ -133,6 +159,7 @@ export function PackagesManagerScreen() {
 
 export function ArtistGroupsListScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
   const myGroups = useArtistStore((s) => s.myGroups);
   const loadMyGroups = useArtistStore((s) => s.loadMyGroups);
@@ -144,22 +171,32 @@ export function ArtistGroupsListScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
       <ScreenHeader title="Group Visits" onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={styles.scroll}>
-        {myGroups.length === 0 ? (
-          <EmptyState icon="Users" title="No group bookings" body="Wedding & group bookings from customers appear here." />
-        ) : (
-          myGroups.map((g) => (
-            <Card key={g.id} onPress={() => navigation.navigate('GroupDetail', { id: g.id })} style={{ marginBottom: 10 }}>
-              <View style={styles.rowBetween}>
-                <Text style={{ fontWeight: '800', color: tokens.fg }}>{g.ref} · {g.customer?.name}</Text>
-                <StatusPill status={g.status} />
-              </View>
-              <Text style={{ fontSize: 12, color: tokens.mutedFg, marginTop: 4 }}>
-                {fmtDate(g.date)} at {fmtTime(g.time)} · {g.participants} participants
-              </Text>
-            </Card>
-          ))
-        )}
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingHorizontal: layout.horizontalPadding, paddingBottom: layout.bottomSafePadding + 20 },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        <ResponsiveContainer>
+          {myGroups.length === 0 ? (
+            <EmptyState icon="Users" title="No group bookings" body="Wedding & group bookings from customers appear here." />
+          ) : (
+            myGroups.map((g) => (
+              <Card key={g.id} onPress={() => navigation.navigate('GroupDetail', { id: g.id })} style={{ marginBottom: 10 }}>
+                <View style={styles.rowBetween}>
+                  <Text style={{ fontWeight: '800', color: tokens.fg, flex: 1, minWidth: 0 }} numberOfLines={1}>
+                    {g.ref} · {g.customer?.name}
+                  </Text>
+                  <StatusPill status={g.status} />
+                </View>
+                <Text style={{ fontSize: 12, color: tokens.mutedFg, marginTop: 4 }}>
+                  {fmtDate(g.date)} at {fmtTime(g.time)} · {g.participants} participants
+                </Text>
+              </Card>
+            ))
+          )}
+        </ResponsiveContainer>
       </ScrollView>
     </View>
   );
@@ -167,31 +204,54 @@ export function ArtistGroupsListScreen() {
 
 export function ArtistGroupDetailScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
   const { params } = useRoute<RouteProp<ArtistStackParamList, 'GroupDetail'>>();
   const myGroups = useArtistStore((s) => s.myGroups);
   const groupAction = useArtistStore((s) => s.groupAction);
   const group = myGroups.find((g) => g.id === params.id);
 
-  if (!group) return null;
+  if (!group) {
+    return (
+      <View style={{ flex: 1, backgroundColor: tokens.bg }}>
+        <ScreenHeader title="Group Visit" onBack={() => navigation.goBack()} />
+        <View style={{ paddingHorizontal: layout.horizontalPadding, paddingTop: 16 }}>
+          <ResponsiveContainer>
+            <SkeletonCard />
+            <SkeletonCard style={{ marginTop: 10 }} />
+          </ResponsiveContainer>
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
       <ScreenHeader title={group.ref} subtitle={group.customer?.name} onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={styles.scroll}>
-        {group.children.map((c) => (
-          <Card key={c.id} style={{ marginBottom: 8 }}>
-            <View style={styles.rowBetween}>
-              <Text style={{ fontWeight: '700', color: tokens.fg }}>{c.participantLabel ?? c.ref}</Text>
-              <StatusPill status={c.status} />
-            </View>
-            <Text style={{ fontSize: 12, color: tokens.mutedFg }}>{c.services.map((s) => s.name).join(', ')}</Text>
-          </Card>
-        ))}
-        <View style={{ gap: 8, marginTop: 12 }}>
-          <PrimaryButton title="Approve All Children" onPress={() => void groupAction(group.id, 'approve')} />
-          <OutlineButton title="Complete Group" onPress={() => void groupAction(group.id, 'complete')} />
-        </View>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingHorizontal: layout.horizontalPadding, paddingBottom: layout.bottomSafePadding + 20 },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        <ResponsiveContainer>
+          {group.children.map((c) => (
+            <Card key={c.id} style={{ marginBottom: 8 }}>
+              <View style={styles.rowBetween}>
+                <Text style={{ fontWeight: '700', color: tokens.fg, flex: 1, minWidth: 0 }} numberOfLines={1}>
+                  {c.participantLabel ?? c.ref}
+                </Text>
+                <StatusPill status={c.status} />
+              </View>
+              <Text style={{ fontSize: 12, color: tokens.mutedFg }}>{c.services.map((s) => s.name).join(', ')}</Text>
+            </Card>
+          ))}
+          <View style={{ gap: 8, marginTop: 12 }}>
+            <PrimaryButton title="Approve All Children" onPress={() => void groupAction(group.id, 'approve')} />
+            <OutlineButton title="Complete Group" onPress={() => void groupAction(group.id, 'complete')} />
+          </View>
+        </ResponsiveContainer>
       </ScrollView>
     </View>
   );
@@ -199,6 +259,7 @@ export function ArtistGroupDetailScreen() {
 
 export function LoyaltyManagerScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
   const program = useArtistStore((s) => s.loyaltyProgram);
   const stats = useArtistStore((s) => s.loyaltyStats);
@@ -226,41 +287,61 @@ export function LoyaltyManagerScreen() {
         onBack={() => navigation.goBack()}
         right={<OutlineButton title="+ Reward" onPress={() => setRewOpen(true)} style={{ paddingVertical: 5, paddingHorizontal: 10 }} />}
       />
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <GradCard style={{ marginBottom: 14 }}>
-          <View style={styles.rowBetween}>
-            <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '800' }}>{program?.name ?? 'Studio Rewards'}</Text>
-            <Switch
-              value={program?.active ?? false}
-              onValueChange={(active) => void saveProgram({ active })}
-            />
-          </View>
-          <Text style={{ color: '#F2E2B8', fontSize: 13, marginTop: 6 }}>
-            {stats?.members ?? 0} Members · {stats?.pointsOutstanding ?? 0} Outstanding Pts
-          </Text>
-        </GradCard>
-
-        <Text style={[styles.secTitle, { color: tokens.fg }]}>Rewards ({rewards.length})</Text>
-        {rewards.map((r) => (
-          <Card key={r.id} style={{ marginBottom: 8 }}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingHorizontal: layout.horizontalPadding, paddingBottom: layout.bottomSafePadding + 20 },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        <ResponsiveContainer>
+          <GradCard style={{ marginBottom: 14 }}>
             <View style={styles.rowBetween}>
-              <Text style={{ fontWeight: '700', color: tokens.fg }}>{r.name}</Text>
-              <Chip label={`${r.cost} pts`} active />
+              <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '800', flex: 1, minWidth: 0 }} numberOfLines={1}>
+                {program?.name ?? 'Studio Rewards'}
+              </Text>
+              <Switch
+                value={program?.active ?? false}
+                onValueChange={(active) => void saveProgram({ active })}
+              />
             </View>
-            <Text style={{ fontSize: 12, color: tokens.mutedFg }}>{r.description}</Text>
-          </Card>
-        ))}
+            <Text style={{ color: '#F2E2B8', fontSize: 13, marginTop: 6 }}>
+              {stats?.members ?? 0} Members · {stats?.pointsOutstanding ?? 0} Outstanding Pts
+            </Text>
+          </GradCard>
 
-        <Text style={[styles.secTitle, { color: tokens.fg, marginTop: 14 }]}>Top Members ({members.length})</Text>
-        {members.slice(0, 8).map((m) => (
-          <Card key={m.customerId} style={{ marginBottom: 8 }}>
-            <View style={styles.rowBetween}>
-              <Text style={{ fontWeight: '700', color: tokens.fg }}>{m.customerName}</Text>
-              <Text style={{ fontWeight: '800', color: tokens.primary }}>{m.balance} pts</Text>
-            </View>
-            <Text style={{ fontSize: 12, color: tokens.mutedFg }}>{m.tierName ?? 'Member'}</Text>
-          </Card>
-        ))}
+          <GroupedList title={`Rewards (${rewards.length})`} style={{ marginBottom: 16 }}>
+            {rewards.length === 0 ? (
+              <ListRow title="No rewards configured" subtitle="Tap + Reward to add discount perks." divider={false} />
+            ) : (
+              rewards.map((r, i) => (
+                <ListRow
+                  key={r.id}
+                  title={r.name}
+                  subtitle={r.description}
+                  divider={i > 0}
+                  right={<Chip label={`${r.cost} pts`} active />}
+                />
+              ))
+            )}
+          </GroupedList>
+
+          <GroupedList title={`Top Members (${members.length})`}>
+            {members.length === 0 ? (
+              <ListRow title="No members yet" subtitle="Clients earn points after their first visit." divider={false} />
+            ) : (
+              members.slice(0, 8).map((m, i) => (
+                <ListRow
+                  key={m.customerId}
+                  title={m.customerName}
+                  subtitle={m.tierName ?? 'Member'}
+                  divider={i > 0}
+                  right={<Text style={{ fontWeight: '800', color: tokens.primary, fontVariant: ['tabular-nums'] }}>{m.balance} pts</Text>}
+                />
+              ))
+            )}
+          </GroupedList>
+        </ResponsiveContainer>
       </ScrollView>
 
       <BottomSheet visible={rewOpen} onClose={() => setRewOpen(false)} title="Create Loyalty Reward">
@@ -282,6 +363,7 @@ export function LoyaltyManagerScreen() {
 
 export function MembershipsManagerScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
   const plans = useArtistStore((s) => s.mPlans);
   const stats = useArtistStore((s) => s.mStats);
@@ -305,31 +387,41 @@ export function MembershipsManagerScreen() {
         onBack={() => navigation.goBack()}
         right={<OutlineButton title="New Plan" onPress={() => setOpen(true)} style={{ paddingVertical: 5, paddingHorizontal: 10 }} />}
       />
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <GradCard style={{ marginBottom: 14 }}>
-          <Text style={{ color: '#F2E2B8', fontSize: 11, fontWeight: '800' }}>MONTHLY RECURRING REVENUE</Text>
-          <Money amount={stats?.mrr ?? 0} style={{ color: '#FFFFFF', fontSize: 28, marginTop: 4 }} />
-          <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 12, marginTop: 4 }}>
-            {stats?.activeMembers ?? 0} Active Subscribers
-          </Text>
-        </GradCard>
-
-        {plans.map((p) => (
-          <Card key={p.id} style={{ marginBottom: 10 }}>
-            <View style={styles.rowBetween}>
-              <Text style={{ fontWeight: '800', fontSize: 15, color: tokens.fg }}>{p.name}</Text>
-              <StatusPill status={p.status} />
-            </View>
-            <Text style={{ fontSize: 12, color: tokens.mutedFg, marginTop: 2 }}>
-              {money(p.price)} / {p.cycle} · {p.discountPct}% off · {p.memberCount} members
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingHorizontal: layout.horizontalPadding, paddingBottom: layout.bottomSafePadding + 20 },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        <ResponsiveContainer>
+          <GradCard style={{ marginBottom: 14 }}>
+            <Text style={{ color: '#F2E2B8', fontSize: 11, fontWeight: '800' }}>MONTHLY RECURRING REVENUE</Text>
+            <Money amount={stats?.mrr ?? 0} style={{ color: '#FFFFFF', fontSize: 28, marginTop: 4 }} />
+            <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 12, marginTop: 4 }}>
+              {stats?.activeMembers ?? 0} Active Subscribers
             </Text>
-            <OutlineButton
-              title={p.status === 'ACTIVE' ? 'Pause Plan' : 'Activate Plan'}
-              onPress={() => void setPlanStatus(p.id, p.status === 'ACTIVE' ? 'PAUSED' : 'ACTIVE')}
-              style={{ marginTop: 8, paddingVertical: 6 }}
-            />
-          </Card>
-        ))}
+          </GradCard>
+
+          {plans.map((p) => (
+            <Card key={p.id} style={{ marginBottom: 10 }}>
+              <View style={styles.rowBetween}>
+                <Text style={{ fontWeight: '800', fontSize: 15, color: tokens.fg, flex: 1, minWidth: 0 }} numberOfLines={1}>
+                  {p.name}
+                </Text>
+                <StatusPill status={p.status} />
+              </View>
+              <Text style={{ fontSize: 12, color: tokens.mutedFg, marginTop: 2 }}>
+                {money(p.price)} / {p.cycle} · {p.discountPct}% off · {p.memberCount} members
+              </Text>
+              <OutlineButton
+                title={p.status === 'ACTIVE' ? 'Pause Plan' : 'Activate Plan'}
+                onPress={() => void setPlanStatus(p.id, p.status === 'ACTIVE' ? 'PAUSED' : 'ACTIVE')}
+                style={{ marginTop: 8, paddingVertical: 6 }}
+              />
+            </Card>
+          ))}
+        </ResponsiveContainer>
       </ScrollView>
 
       <BottomSheet visible={open} onClose={() => setOpen(false)} title="Create VIP Plan">
@@ -351,6 +443,7 @@ export function MembershipsManagerScreen() {
 
 export function EarningsScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
   const earnings = useArtistStore((s) => s.earnings);
   const loadEarnings = useArtistStore((s) => s.loadEarnings);
@@ -362,25 +455,38 @@ export function EarningsScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
       <ScreenHeader title="Earnings & Payouts" onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <GradCard style={{ marginBottom: 14 }}>
-          <Text style={{ color: '#F2E2B8', fontSize: 11, fontWeight: '800' }}>MONTHLY REVENUE</Text>
-          <Money amount={earnings?.monthly ?? 0} style={{ color: '#FFFFFF', fontSize: 30, marginTop: 4 }} />
-          <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12, marginTop: 6 }}>
-            Weekly: {money(earnings?.weekly ?? 0)} · Pending Payout: {money(earnings?.pendingPayout ?? 0)}
-          </Text>
-        </GradCard>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingHorizontal: layout.horizontalPadding, paddingBottom: layout.bottomSafePadding + 20 },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        <ResponsiveContainer>
+          <GradCard style={{ marginBottom: 14 }}>
+            <Text style={{ color: '#F2E2B8', fontSize: 11, fontWeight: '800' }}>MONTHLY REVENUE</Text>
+            <Money amount={earnings?.monthly ?? 0} style={{ color: '#FFFFFF', fontSize: 30, marginTop: 4 }} />
+            <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12, marginTop: 6 }}>
+              Weekly: {money(earnings?.weekly ?? 0)} · Pending Payout: {money(earnings?.pendingPayout ?? 0)}
+            </Text>
+          </GradCard>
 
-        <Text style={[styles.secTitle, { color: tokens.fg }]}>Recent Receipts</Text>
-        {(earnings?.paymentHistory ?? []).slice(0, 12).map((p) => (
-          <Card key={p.id} style={{ marginBottom: 8 }}>
-            <View style={styles.rowBetween}>
-              <Text style={{ fontWeight: '700', color: tokens.fg }}>{p.method.toUpperCase()} · {p.receiptNo ?? p.orderRef ?? p.id.slice(-6)}</Text>
-              <Money amount={p.amount} />
-            </View>
-            <Text style={{ fontSize: 11, color: tokens.mutedFg, marginTop: 2 }}>{timeAgo(p.createdAt)} · {p.status}</Text>
-          </Card>
-        ))}
+          <GroupedList title="Recent Receipts">
+            {(earnings?.paymentHistory ?? []).length === 0 ? (
+              <ListRow title="No receipts yet" subtitle="Settled booking payments will appear here." divider={false} />
+            ) : (
+              (earnings?.paymentHistory ?? []).slice(0, 12).map((p, i) => (
+                <ListRow
+                  key={p.id}
+                  title={`${p.method.toUpperCase()} · ${p.receiptNo ?? p.orderRef ?? p.id.slice(-6)}`}
+                  subtitle={`${timeAgo(p.createdAt)} · ${p.status}`}
+                  divider={i > 0}
+                  right={<Money amount={p.amount} />}
+                />
+              ))
+            )}
+          </GroupedList>
+        </ResponsiveContainer>
       </ScrollView>
     </View>
   );
@@ -388,6 +494,7 @@ export function EarningsScreen() {
 
 export function ServiceAreaScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
   const locProfile = useArtistStore((s) => s.locProfile);
   const loadLoc = useArtistStore((s) => s.loadLocationProfile);
@@ -414,35 +521,49 @@ export function ServiceAreaScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
       <ScreenHeader title="Service Area & Travel" onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <Card>
-          <View style={styles.switchRow}>
-            <Text style={{ fontWeight: '700', color: tokens.fg }}>Discoverable in Nearby Search</Text>
-            <Switch value={discoverable} onValueChange={setDiscoverable} trackColor={{ true: tokens.primary }} />
-          </View>
-          <TextField label="Service Radius (km)" value={radius} onChangeText={setRadius} keyboardType="number-pad" />
-          <TextField label="Base Home Visit Charge" value={homeCharge} onChangeText={setHomeCharge} keyboardType="number-pad" />
-          <TextField label="Travel Fee per km" value={travelFee} onChangeText={setTravelFee} keyboardType="number-pad" />
-          <PrimaryButton
-            title="Save Service Area"
-            onPress={async () => {
-              await saveLoc({
-                serviceRadiusKm: Number(radius) || 10,
-                homeServiceCharge: Number(homeCharge) || 199,
-                travelFeePerKm: Number(travelFee) || 15,
-                discoverable,
-              });
-              useUiStore.getState().toast('Service area saved', 'success');
-            }}
-          />
-        </Card>
-      </ScrollView>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_BEHAVIOR}>
+        <ScrollView
+          contentContainerStyle={[
+            styles.scroll,
+            { paddingHorizontal: layout.horizontalPadding, paddingBottom: layout.bottomSafePadding + 24 },
+          ]}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <ResponsiveContainer maxWidth={layout.formMaxWidth}>
+            <Card>
+              <View style={styles.switchRow}>
+                <Text style={{ fontWeight: '700', color: tokens.fg, flex: 1, minWidth: 0, paddingRight: 8 }}>
+                  Discoverable in Nearby Search
+                </Text>
+                <Switch value={discoverable} onValueChange={setDiscoverable} trackColor={{ true: tokens.primary }} />
+              </View>
+              <TextField label="Service Radius (km)" value={radius} onChangeText={setRadius} keyboardType="number-pad" />
+              <TextField label="Base Home Visit Charge" value={homeCharge} onChangeText={setHomeCharge} keyboardType="number-pad" />
+              <TextField label="Travel Fee per km" value={travelFee} onChangeText={setTravelFee} keyboardType="number-pad" />
+              <PrimaryButton
+                title="Save Service Area"
+                onPress={async () => {
+                  await saveLoc({
+                    serviceRadiusKm: Number(radius) || 10,
+                    homeServiceCharge: Number(homeCharge) || 199,
+                    travelFeePerKm: Number(travelFee) || 15,
+                    discoverable,
+                  });
+                  useUiStore.getState().toast('Service area saved', 'success');
+                }}
+              />
+            </Card>
+          </ResponsiveContainer>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </View>
   );
 }
 
 export function WorkingHoursScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
   const workHours = useArtistStore((s) => s.workHours);
   const loadWorkingHours = useArtistStore((s) => s.loadWorkingHours);
@@ -461,34 +582,41 @@ export function WorkingHoursScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
       <ScreenHeader title="Working Hours" onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={styles.scroll}>
-        {draft.map((h) => (
-          <Card key={h.dayOfWeek} style={{ marginBottom: 10 }}>
-            <View style={styles.rowBetween}>
-              <Text style={{ fontWeight: '800', fontSize: 15, color: tokens.fg }}>{DAY_NAMES[h.dayOfWeek]}</Text>
-              <Switch
-                value={!h.closed}
-                onValueChange={(open) =>
-                  setDraft((prev) => prev.map((x) => (x.dayOfWeek === h.dayOfWeek ? { ...x, closed: !open } : x)))
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingHorizontal: layout.horizontalPadding, paddingBottom: layout.bottomSafePadding + 24 },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        <ResponsiveContainer maxWidth={layout.formMaxWidth}>
+          <GroupedList style={{ marginBottom: 14 }}>
+            {draft.map((h, i) => (
+              <ListRow
+                key={h.dayOfWeek}
+                title={DAY_NAMES[h.dayOfWeek]}
+                subtitle={h.closed ? 'Closed' : `${fmtTime(h.open)} – ${fmtTime(h.close)}`}
+                divider={i > 0}
+                right={
+                  <Switch
+                    value={!h.closed}
+                    onValueChange={(open) =>
+                      setDraft((prev) => prev.map((x) => (x.dayOfWeek === h.dayOfWeek ? { ...x, closed: !open } : x)))
+                    }
+                    trackColor={{ true: tokens.primary }}
+                  />
                 }
-                trackColor={{ true: tokens.primary }}
               />
-            </View>
-            {!h.closed && (
-              <Text style={{ fontSize: 12, color: tokens.mutedFg, marginTop: 4 }}>
-                Open: {fmtTime(h.open)} – {fmtTime(h.close)}
-              </Text>
-            )}
-          </Card>
-        ))}
-        <PrimaryButton
-          title="Save Weekly Schedule"
-          onPress={async () => {
-            await saveWorkingHours(draft);
-            useUiStore.getState().toast('Working hours updated', 'success');
-          }}
-          style={{ marginTop: 8 }}
-        />
+            ))}
+          </GroupedList>
+          <PrimaryButton
+            title="Save Weekly Schedule"
+            onPress={async () => {
+              await saveWorkingHours(draft);
+              useUiStore.getState().toast('Working hours updated', 'success');
+            }}
+          />
+        </ResponsiveContainer>
       </ScrollView>
     </View>
   );
@@ -496,6 +624,7 @@ export function WorkingHoursScreen() {
 
 export function BusinessProfileScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
   const dashboard = useArtistStore((s) => s.dashboard);
   const saveProfile = useArtistStore((s) => s.saveProfile);
@@ -510,47 +639,59 @@ export function BusinessProfileScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
       <ScreenHeader title="Business Profile" onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <Card>
-          <OutlineButton
-            title={uploading ? 'Uploading Logo…' : 'Update Studio Avatar'}
-            icon="Camera"
-            onPress={async () => {
-              const url = await pickAndUpload();
-              if (url) await saveProfile({ avatarUrl: url });
-            }}
-            style={{ marginBottom: 14 }}
-          />
-          <TextField label="Business Name" value={businessName} onChangeText={setBusinessName} />
-          <TextField label="Bio" value={bio} onChangeText={setBio} multiline />
-          <Text style={[styles.secTitle, { color: tokens.fg }]}>Business Type</Text>
-          <View style={styles.chipsRow}>
-            {Object.values(BUSINESS_TYPES).map((bt) => (
-              <Chip key={bt} label={bt.replaceAll('_', ' ')} active={businessType === bt} onPress={() => setBusinessType(bt)} />
-            ))}
-          </View>
-          <Text style={[styles.secTitle, { color: tokens.fg, marginTop: 14 }]}>Booking Mode</Text>
-          <View style={styles.chipsRow}>
-            {Object.values(BOOKING_MODE).map((bm) => (
-              <Chip key={bm} label={bm} active={bookingMode === bm} onPress={() => setBookingMode(bm)} />
-            ))}
-          </View>
-          <PrimaryButton
-            title="Save Profile"
-            onPress={async () => {
-              await saveProfile({ businessName, bio, businessType, bookingMode });
-              useUiStore.getState().toast('Business profile saved', 'success');
-            }}
-            style={{ marginTop: 16 }}
-          />
-        </Card>
-      </ScrollView>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_BEHAVIOR}>
+        <ScrollView
+          contentContainerStyle={[
+            styles.scroll,
+            { paddingHorizontal: layout.horizontalPadding, paddingBottom: layout.bottomSafePadding + 24 },
+          ]}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <ResponsiveContainer maxWidth={layout.formMaxWidth}>
+            <Card>
+              <OutlineButton
+                title={uploading ? 'Uploading Logo…' : 'Update Studio Avatar'}
+                icon="Camera"
+                onPress={async () => {
+                  const url = await pickAndUpload();
+                  if (url) await saveProfile({ avatarUrl: url });
+                }}
+                style={{ marginBottom: 14 }}
+              />
+              <TextField label="Business Name" value={businessName} onChangeText={setBusinessName} />
+              <TextField label="Bio" value={bio} onChangeText={setBio} multiline />
+              <Text style={[styles.secTitle, { color: tokens.fg }]}>Business Type</Text>
+              <View style={styles.chipsRow}>
+                {Object.values(BUSINESS_TYPES).map((bt) => (
+                  <Chip key={bt} label={bt.replaceAll('_', ' ')} active={businessType === bt} onPress={() => setBusinessType(bt)} />
+                ))}
+              </View>
+              <Text style={[styles.secTitle, { color: tokens.fg, marginTop: 14 }]}>Booking Mode</Text>
+              <View style={styles.chipsRow}>
+                {Object.values(BOOKING_MODE).map((bm) => (
+                  <Chip key={bm} label={bm} active={bookingMode === bm} onPress={() => setBookingMode(bm)} />
+                ))}
+              </View>
+              <PrimaryButton
+                title="Save Profile"
+                onPress={async () => {
+                  await saveProfile({ businessName, bio, businessType, bookingMode });
+                  useUiStore.getState().toast('Business profile saved', 'success');
+                }}
+                style={{ marginTop: 16 }}
+              />
+            </Card>
+          </ResponsiveContainer>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </View>
   );
 }
 
 export function SellerShopScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
   const overview = useArtistStore((s) => s.sellerOverview);
   const loadOverview = useArtistStore((s) => s.loadSellerOverview);
@@ -562,18 +703,26 @@ export function SellerShopScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
       <ScreenHeader title="Seller Storefront" onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <GradCard style={{ marginBottom: 14 }}>
-          <Text style={{ color: '#F2E2B8', fontSize: 11, fontWeight: '800' }}>STOREFRONT REVENUE</Text>
-          <Money amount={overview?.stats.revenue ?? 0} style={{ color: '#FFFFFF', fontSize: 28, marginTop: 4 }} />
-          <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12, marginTop: 4 }}>
-            {overview?.stats.activeProducts ?? 0} Active Products · {overview?.stats.ordersTotal ?? 0} Orders
-          </Text>
-        </GradCard>
-        <View style={{ gap: 10 }}>
-          <PrimaryButton title="Manage Products Catalog" icon="ShoppingBag" onPress={() => navigation.navigate('SellerProducts')} />
-          <OutlineButton title="Manage Orders & Returns" icon="Package" tone="primary" onPress={() => navigation.navigate('SellerOrders')} />
-        </View>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingHorizontal: layout.horizontalPadding, paddingBottom: layout.bottomSafePadding + 20 },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        <ResponsiveContainer>
+          <GradCard style={{ marginBottom: 14 }}>
+            <Text style={{ color: '#F2E2B8', fontSize: 11, fontWeight: '800' }}>STOREFRONT REVENUE</Text>
+            <Money amount={overview?.stats.revenue ?? 0} style={{ color: '#FFFFFF', fontSize: 28, marginTop: 4 }} />
+            <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12, marginTop: 4 }}>
+              {overview?.stats.activeProducts ?? 0} Active Products · {overview?.stats.ordersTotal ?? 0} Orders
+            </Text>
+          </GradCard>
+          <View style={{ gap: 10 }}>
+            <PrimaryButton title="Manage Products Catalog" icon="ShoppingBag" onPress={() => navigation.navigate('SellerProducts')} />
+            <OutlineButton title="Manage Orders & Returns" icon="Package" tone="primary" onPress={() => navigation.navigate('SellerOrders')} />
+          </View>
+        </ResponsiveContainer>
       </ScrollView>
     </View>
   );
@@ -581,6 +730,7 @@ export function SellerShopScreen() {
 
 export function SellerProductsScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
   const products = useArtistStore((s) => s.sellerProducts);
   const categories = useArtistStore((s) => s.sellerCategories);
@@ -603,18 +753,28 @@ export function SellerProductsScreen() {
         onBack={() => navigation.goBack()}
         right={<OutlineButton title="Add" onPress={() => setOpen(true)} style={{ paddingVertical: 5, paddingHorizontal: 10 }} />}
       />
-      <ScrollView contentContainerStyle={styles.scroll}>
-        {products.map((p) => (
-          <Card key={p.id} style={{ marginBottom: 10 }}>
-            <View style={styles.rowBetween}>
-              <Text style={{ fontWeight: '800', fontSize: 15, color: tokens.fg }}>{p.name}</Text>
-              <Money amount={p.price} />
-            </View>
-            <Text style={{ fontSize: 12, color: tokens.mutedFg, marginTop: 2 }}>
-              {p.categoryName} · Stock: {p.stockTotal} · {p.status}
-            </Text>
-          </Card>
-        ))}
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingHorizontal: layout.horizontalPadding, paddingBottom: layout.bottomSafePadding + 20 },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        <ResponsiveContainer>
+          {products.map((p) => (
+            <Card key={p.id} style={{ marginBottom: 10 }}>
+              <View style={styles.rowBetween}>
+                <Text style={{ fontWeight: '800', fontSize: 15, color: tokens.fg, flex: 1, minWidth: 0 }} numberOfLines={1}>
+                  {p.name}
+                </Text>
+                <Money amount={p.price} />
+              </View>
+              <Text style={{ fontSize: 12, color: tokens.mutedFg, marginTop: 2 }}>
+                {p.categoryName} · Stock: {p.stockTotal} · {p.status}
+              </Text>
+            </Card>
+          ))}
+        </ResponsiveContainer>
       </ScrollView>
 
       <BottomSheet visible={open} onClose={() => setOpen(false)} title="Add Retail Product">
@@ -643,6 +803,7 @@ export function SellerProductsScreen() {
 
 export function SellerOrdersScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
   const orders = useArtistStore((s) => s.sellerOrders);
   const loadOrders = useArtistStore((s) => s.loadSellerOrders);
@@ -655,28 +816,38 @@ export function SellerOrdersScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
       <ScreenHeader title="Storefront Orders" onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={styles.scroll}>
-        {orders.length === 0 ? (
-          <EmptyState icon="Package" title="No storefront orders" body="Product orders from customers appear here." />
-        ) : (
-          orders.map((it) => (
-            <Card key={it.id} style={{ marginBottom: 10 }}>
-              <View style={styles.rowBetween}>
-                <Text style={{ fontWeight: '800', color: tokens.fg }}>{it.orderRef} · {it.name}</Text>
-                <StatusPill status={it.status} />
-              </View>
-              <Text style={{ fontSize: 12, color: tokens.mutedFg, marginTop: 2 }}>
-                Qty: {it.qty} · {it.shipTo.recipientName}
-              </Text>
-              <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
-                {it.status === 'PLACED' && <PrimaryButton title="Confirm" onPress={() => void itemAction(it.id, 'confirm')} style={{ flex: 1 }} />}
-                {it.status === 'CONFIRMED' && <PrimaryButton title="Pack" onPress={() => void itemAction(it.id, 'pack')} style={{ flex: 1 }} />}
-                {it.status === 'PACKED' && <PrimaryButton title="Ship" onPress={() => void itemAction(it.id, 'ship')} style={{ flex: 1 }} />}
-                {it.status === 'SHIPPED' && <PrimaryButton title="Mark Delivered" onPress={() => void itemAction(it.id, 'deliver')} style={{ flex: 1 }} />}
-              </View>
-            </Card>
-          ))
-        )}
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingHorizontal: layout.horizontalPadding, paddingBottom: layout.bottomSafePadding + 20 },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        <ResponsiveContainer>
+          {orders.length === 0 ? (
+            <EmptyState icon="Package" title="No storefront orders" body="Product orders from customers appear here." />
+          ) : (
+            orders.map((it) => (
+              <Card key={it.id} style={{ marginBottom: 10 }}>
+                <View style={styles.rowBetween}>
+                  <Text style={{ fontWeight: '800', color: tokens.fg, flex: 1, minWidth: 0 }} numberOfLines={1}>
+                    {it.orderRef} · {it.name}
+                  </Text>
+                  <StatusPill status={it.status} />
+                </View>
+                <Text style={{ fontSize: 12, color: tokens.mutedFg, marginTop: 2 }}>
+                  Qty: {it.qty} · {it.shipTo.recipientName}
+                </Text>
+                <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+                  {it.status === 'PLACED' && <PrimaryButton title="Confirm" onPress={() => void itemAction(it.id, 'confirm')} style={{ flex: 1 }} />}
+                  {it.status === 'CONFIRMED' && <PrimaryButton title="Pack" onPress={() => void itemAction(it.id, 'pack')} style={{ flex: 1 }} />}
+                  {it.status === 'PACKED' && <PrimaryButton title="Ship" onPress={() => void itemAction(it.id, 'ship')} style={{ flex: 1 }} />}
+                  {it.status === 'SHIPPED' && <PrimaryButton title="Mark Delivered" onPress={() => void itemAction(it.id, 'deliver')} style={{ flex: 1 }} />}
+                </View>
+              </Card>
+            ))
+          )}
+        </ResponsiveContainer>
       </ScrollView>
     </View>
   );
@@ -684,7 +855,10 @@ export function SellerOrdersScreen() {
 
 export function MoreScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
+  const scrollRef = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
+  useScrollToTop(scrollRef);
   const t = useT();
   const lang = useLang((s) => s.lang);
   const setLang = useLang((s) => s.setLang);
@@ -692,74 +866,122 @@ export function MoreScreen() {
   const logoutAll = useAuthStore((s) => s.logoutAll);
   const [themeOpen, setThemeOpen] = React.useState(false);
 
-  const items: { label: string; Icon: React.ComponentType<{ size?: number; color?: string }>; onPress: () => void }[] = [
-    { label: t('Staff & team'), Icon: Users, onPress: () => navigation.navigate('StaffManager') },
-    { label: 'Service Menu', Icon: Scissors, onPress: () => navigation.navigate('ServicesManager') },
-    { label: t('Portfolio'), Icon: Sparkles, onPress: () => navigation.navigate('Portfolio') },
-    { label: t('Customers'), Icon: Users, onPress: () => navigation.navigate('CustomersCRM') },
-    { label: t('Consultations'), Icon: MessageSquare, onPress: () => navigation.navigate('ConsultationsInbox') },
-    { label: t('Packages'), Icon: Package, onPress: () => navigation.navigate('PackagesManager') },
-    { label: t('Group visits'), Icon: Users, onPress: () => navigation.navigate('GroupsList') },
-    { label: t('Loyalty program'), Icon: Award, onPress: () => navigation.navigate('LoyaltyManager') },
-    { label: t('Memberships'), Icon: Crown, onPress: () => navigation.navigate('MembershipsManager') },
-    { label: t('Storefront'), Icon: ShoppingBag, onPress: () => navigation.navigate('SellerShop') },
-    { label: t('Earnings'), Icon: Wallet, onPress: () => navigation.navigate('Earnings') },
-    { label: t('Service area'), Icon: MapPin, onPress: () => navigation.navigate('ServiceArea') },
-    { label: t('Working hours'), Icon: Clock, onPress: () => navigation.navigate('WorkingHours') },
-    { label: t('Business profile'), Icon: Store, onPress: () => navigation.navigate('BusinessProfile') },
-    { label: t('Notifications'), Icon: Bell, onPress: () => navigation.navigate('Notifications') },
-    { label: t('Reminder settings'), Icon: Bell, onPress: () => navigation.navigate('ReminderSettings') },
-    { label: t('Invite an artist'), Icon: Gift, onPress: () => navigation.navigate('Invite') },
-    { label: t('Appearance'), Icon: Palette, onPress: () => setThemeOpen(true) },
-    { label: t('Delete account'), Icon: Trash2, onPress: () => navigation.navigate('DeleteAccount') },
+  const iconBadge = (IconComp: React.ComponentType<{ size?: number; color?: string }>) => (
+    <View style={[styles.menuBadge, { backgroundColor: tokens.tintA }]}>
+      <IconComp size={15} color={tokens.primary} />
+    </View>
+  );
+
+  const groups: {
+    heading: string;
+    rows: { label: string; Icon: React.ComponentType<{ size?: number; color?: string }>; onPress: () => void; danger?: boolean }[];
+  }[] = [
+    {
+      heading: 'Studio Operations',
+      rows: [
+        { label: t('Staff & team'), Icon: Users, onPress: () => navigation.navigate('StaffManager') },
+        { label: 'Service Menu', Icon: Scissors, onPress: () => navigation.navigate('ServicesManager') },
+        { label: t('Portfolio'), Icon: Sparkles, onPress: () => navigation.navigate('Portfolio') },
+        { label: t('Customers'), Icon: Users, onPress: () => navigation.navigate('CustomersCRM') },
+        { label: t('Consultations'), Icon: MessageSquare, onPress: () => navigation.navigate('ConsultationsInbox') },
+      ],
+    },
+    {
+      heading: 'Growth & Commerce',
+      rows: [
+        { label: t('Packages'), Icon: Package, onPress: () => navigation.navigate('PackagesManager') },
+        { label: t('Group visits'), Icon: Users, onPress: () => navigation.navigate('GroupsList') },
+        { label: t('Loyalty program'), Icon: Award, onPress: () => navigation.navigate('LoyaltyManager') },
+        { label: t('Memberships'), Icon: Crown, onPress: () => navigation.navigate('MembershipsManager') },
+        { label: t('Storefront'), Icon: ShoppingBag, onPress: () => navigation.navigate('SellerShop') },
+      ],
+    },
+    {
+      heading: 'Finance & Schedule',
+      rows: [
+        { label: t('Earnings'), Icon: Wallet, onPress: () => navigation.navigate('Earnings') },
+        { label: t('Service area'), Icon: MapPin, onPress: () => navigation.navigate('ServiceArea') },
+        { label: t('Working hours'), Icon: Clock, onPress: () => navigation.navigate('WorkingHours') },
+        { label: t('Business profile'), Icon: Store, onPress: () => navigation.navigate('BusinessProfile') },
+      ],
+    },
+    {
+      heading: 'Preferences & Account',
+      rows: [
+        { label: t('Notifications'), Icon: Bell, onPress: () => navigation.navigate('Notifications') },
+        { label: t('Reminder settings'), Icon: Bell, onPress: () => navigation.navigate('ReminderSettings') },
+        { label: t('Invite an artist'), Icon: Gift, onPress: () => navigation.navigate('Invite') },
+        { label: t('Appearance'), Icon: Palette, onPress: () => setThemeOpen(true) },
+        { label: t('Delete account'), Icon: Trash2, onPress: () => navigation.navigate('DeleteAccount'), danger: true },
+      ],
+    },
   ];
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: tokens.bg }} contentContainerStyle={styles.scroll}>
-      <GradCard style={{ marginTop: 38, marginBottom: 14 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Avatar uri={session?.avatarUrl} name={session?.businessName ?? 'Studio'} size={54} />
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '800' }}>{session?.businessName}</Text>
-            <Text style={{ color: '#F2E2B8', fontSize: 12 }}>{session?.status}</Text>
+    <ScrollView
+      ref={scrollRef}
+      style={{ flex: 1, backgroundColor: tokens.bg }}
+      contentContainerStyle={{
+        paddingTop: layout.screenTopPadding,
+        paddingHorizontal: layout.horizontalPadding,
+        paddingBottom: layout.bottomSafePadding + 24,
+      }}
+      showsVerticalScrollIndicator={false}
+    >
+      <FocusStatusBar style="auto" />
+      <ResponsiveContainer>
+        <GradCard style={{ marginBottom: 16 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Avatar uri={session?.avatarUrl} name={session?.businessName ?? 'Studio'} size={56} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '800' }} numberOfLines={1}>
+                {session?.businessName ?? 'Studio Workspace'}
+              </Text>
+              <Text style={{ color: '#F2E2B8', fontSize: 12, marginTop: 2 }} numberOfLines={1}>
+                {session?.status ?? 'ACTIVE'} · VELORIA Pro
+              </Text>
+            </View>
           </View>
-        </View>
-      </GradCard>
+        </GradCard>
 
-      <Card style={{ marginBottom: 14 }}>
-        <Text style={[styles.secTitle, { color: tokens.fg }]}>{t('Language')}</Text>
-        <View style={styles.chipsRow}>
-          {LANGUAGES.map((l) => (
-            <Chip key={l.code} label={l.native} active={lang === l.code} onPress={() => setLang(l.code)} />
-          ))}
-        </View>
-      </Card>
+        <Card tone="subtle" style={{ marginBottom: 16 }}>
+          <Text style={[styles.secTitle, { color: tokens.fg }]}>{t('Language')}</Text>
+          <SegmentedControl
+            options={LANGUAGES.map((l) => ({ key: l.code, label: l.native }))}
+            value={lang}
+            onChange={(next) => setLang(next)}
+          />
+        </Card>
 
-      <Card style={{ padding: 0, overflow: 'hidden', marginBottom: 16 }}>
-        {items.map(({ label, Icon, onPress }, i) => (
-          <Pressable
-            key={label}
-            onPress={onPress}
-            style={[styles.menuRow, i > 0 && { borderTopWidth: 1, borderTopColor: tokens.border }]}
-          >
-            <Icon size={16} color={tokens.primary} />
-            <Text style={{ flex: 1, fontSize: 14, fontWeight: '700', color: tokens.fg }}>{label}</Text>
-            <ChevronRight size={16} color={tokens.mutedFg} />
-          </Pressable>
+        {groups.map((grp) => (
+          <GroupedList key={grp.heading} title={grp.heading} style={{ marginBottom: 16 }}>
+            {grp.rows.map(({ label, Icon, onPress, danger }, i) => (
+              <ListRow
+                key={label}
+                leading={iconBadge(Icon)}
+                title={label}
+                danger={danger}
+                divider={i > 0}
+                showChevron
+                onPress={onPress}
+              />
+            ))}
+          </GroupedList>
         ))}
-      </Card>
 
-      <OutlineButton title={t('Log out')} tone="danger" icon="LogOut" onPress={() => void logoutAll()} />
+        <OutlineButton title={t('Log out')} tone="danger" icon="LogOut" onPress={() => void logoutAll()} />
 
-      <BottomSheet visible={themeOpen} onClose={() => setThemeOpen(false)} title={t('Appearance')}>
-        <AppearanceSection />
-      </BottomSheet>
+        <BottomSheet visible={themeOpen} onClose={() => setThemeOpen(false)} title={t('Appearance')}>
+          <AppearanceSection />
+        </BottomSheet>
+      </ResponsiveContainer>
     </ScrollView>
   );
 }
 
 export function ArtistNotificationsScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
   const notifications = useArtistStore((s) => s.notifications);
   const loadNotifications = useArtistStore((s) => s.loadNotifications);
@@ -784,20 +1006,42 @@ export function ArtistNotificationsScreen() {
           )
         }
       />
-      <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingVertical: 10 }}>
-        <Chip label={`Alerts (${notifications.length})`} active={tab === 'alerts'} onPress={() => setTab('alerts')} />
-        <Chip label={`Reminders (${reminders.length})`} active={tab === 'reminders'} onPress={() => setTab('reminders')} />
-      </View>
-      <ScrollView contentContainerStyle={styles.scroll}>
-        {(tab === 'alerts' ? notifications : reminders).map((item) => (
-          <Card key={item.id} style={{ marginBottom: 10 }}>
-            <Text style={{ fontWeight: '800', color: tokens.fg }}>{item.title}</Text>
-            <Text style={{ fontSize: 13, color: tokens.mutedFg, marginTop: 4 }}>{item.body}</Text>
-            {'urgency' in item && (
-              <OutlineButton title="Dismiss" onPress={() => dismiss(item)} style={{ marginTop: 8, paddingVertical: 5 }} />
-            )}
-          </Card>
-        ))}
+      <ResponsiveContainer style={{ paddingHorizontal: layout.horizontalPadding, paddingVertical: 10 }}>
+        <SegmentedControl
+          options={[
+            { key: 'alerts', label: 'Alerts', badge: notifications.length },
+            { key: 'reminders', label: 'Reminders', badge: reminders.length },
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
+      </ResponsiveContainer>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingHorizontal: layout.horizontalPadding, paddingTop: 4, paddingBottom: layout.bottomSafePadding + 20 },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        <ResponsiveContainer>
+          {(tab === 'alerts' ? notifications : reminders).length === 0 ? (
+            <EmptyState
+              icon={tab === 'alerts' ? 'Bell' : 'Sparkles'}
+              title={tab === 'alerts' ? 'All caught up' : 'No active reminders'}
+              body={tab === 'alerts' ? 'New requests, payments, and alerts appear here.' : 'Schedule nudges appear here automatically.'}
+            />
+          ) : (
+            (tab === 'alerts' ? notifications : reminders).map((item) => (
+              <Card key={item.id} style={{ marginBottom: 10 }}>
+                <Text style={{ fontWeight: '800', color: tokens.fg }}>{item.title}</Text>
+                <Text style={{ fontSize: 13, color: tokens.mutedFg, marginTop: 4 }}>{item.body}</Text>
+                {'urgency' in item && (
+                  <OutlineButton title="Dismiss" onPress={() => dismiss(item)} style={{ marginTop: 8, paddingVertical: 5 }} />
+                )}
+              </Card>
+            ))
+          )}
+        </ResponsiveContainer>
       </ScrollView>
     </View>
   );
@@ -805,6 +1049,7 @@ export function ArtistNotificationsScreen() {
 
 export function ArtistReminderSettingsScreen() {
   const { tokens } = useTheme();
+  const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
   const flags = useArtistStore((s) => s.reminderFlags);
   const lead = useArtistStore((s) => s.reminderLead);
@@ -814,26 +1059,34 @@ export function ArtistReminderSettingsScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
       <ScreenHeader title="Reminder Settings" onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <Card style={{ marginBottom: 12 }}>
-          <Text style={[styles.secTitle, { color: tokens.fg }]}>Lead Time</Text>
-          <View style={styles.chipsRow}>
-            {LEAD_OPTIONS.map((o) => (
-              <Chip key={o.mins} label={o.label} active={lead === o.mins} onPress={() => setLead(o.mins)} />
-            ))}
-          </View>
-        </Card>
-        <Card>
-          {ARTIST_FLAGS.map((f, i) => (
-            <View key={f.key} style={[styles.switchRow, i > 0 && { borderTopWidth: 1, borderTopColor: tokens.border }]}>
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontWeight: '700', color: tokens.fg }}>{f.label}</Text>
-                <Text style={{ fontSize: 12, color: tokens.mutedFg }}>{f.sub}</Text>
-              </View>
-              <Switch value={flags[f.key] !== false} onValueChange={(v) => setFlag(f.key, v)} trackColor={{ true: tokens.primary }} />
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingHorizontal: layout.horizontalPadding, paddingBottom: layout.bottomSafePadding + 24 },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        <ResponsiveContainer maxWidth={layout.formMaxWidth}>
+          <Card style={{ marginBottom: 14 }}>
+            <Text style={[styles.secTitle, { color: tokens.fg }]}>Lead Time</Text>
+            <View style={styles.chipsRow}>
+              {LEAD_OPTIONS.map((o) => (
+                <Chip key={o.mins} label={o.label} active={lead === o.mins} onPress={() => setLead(o.mins)} />
+              ))}
             </View>
-          ))}
-        </Card>
+          </Card>
+          <GroupedList title="Notification Categories">
+            {ARTIST_FLAGS.map((f, i) => (
+              <ListRow
+                key={f.key}
+                title={f.label}
+                subtitle={f.sub}
+                divider={i > 0}
+                right={<Switch value={flags[f.key] !== false} onValueChange={(v) => setFlag(f.key, v)} trackColor={{ true: tokens.primary }} />}
+              />
+            ))}
+          </GroupedList>
+        </ResponsiveContainer>
       </ScrollView>
     </View>
   );
@@ -876,10 +1129,10 @@ export function ArtistDeleteAccountScreen() {
 }
 
 const styles = StyleSheet.create({
-  scroll: { padding: 16, paddingBottom: 40 },
+  scroll: { paddingVertical: 16, paddingBottom: 40 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   secTitle: { fontSize: 15, fontWeight: '800', marginBottom: 8 },
   chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   switchRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10 },
-  menuRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
+  menuBadge: { width: 32, height: 32, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
 });

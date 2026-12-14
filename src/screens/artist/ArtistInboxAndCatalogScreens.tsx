@@ -32,7 +32,7 @@ export function InboxScreen() {
   const { tokens } = useTheme();
   const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
-  const scrollRef = React.useRef<ScrollView>(null);
+  const scrollRef = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
   useScrollToTop(scrollRef);
   const conversations = useArtistStore((s) => s.conversations);
   const waConn = useArtistStore((s) => s.waConnection);
@@ -131,7 +131,7 @@ export function WaThreadScreen() {
   const { tokens } = useTheme();
   const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
-  const scrollRef = React.useRef<ScrollView>(null);
+  const scrollRef = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
   const { params } = useRoute<RouteProp<ArtistStackParamList, 'WaThread'>>();
   const thread = useArtistStore((s) => s.thread);
   const loadThread = useArtistStore((s) => s.loadThread);
@@ -573,7 +573,7 @@ export function ArtistConsultationDetailScreen() {
   const { tokens } = useTheme();
   const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
-  const scrollRef = React.useRef<ScrollView>(null);
+  const scrollRef = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
   const { params } = useRoute<RouteProp<ArtistStackParamList, 'ConsultationDetail'>>();
   const c = useArtistStore((s) => s.consultation);
   const loadConsultation = useArtistStore((s) => s.loadConsultation);
