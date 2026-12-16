@@ -4,6 +4,6 @@ export const BRAND = {
   descriptor: 'beauty & wellness artists · at the salon or at your home',
   proProgram: 'VELORIA Pro',
   domain: 'veloria.app',
-  themeColor: '#390B38',
+  themeColor: '#6A0DAD',
   backgroundColor: '#FFFAF5',
 } as const;

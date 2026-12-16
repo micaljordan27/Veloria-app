@@ -1,27 +1,31 @@
 import * as React from 'react';
-import { KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation, useRoute, useScrollToTop, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { Bell, Calendar, ChevronLeft, ChevronRight, Clock, Plus, Scissors, Ticket, Wallet } from 'lucide-react-native';
 import { useTheme } from '../../components/theme/ThemeProvider';
+import { SERIF_FONT } from '../../config/theme';
 import {
   Avatar,
+  BookingListSkeleton,
   BottomSheet,
   Card,
   Chip,
+  DashboardSkeleton,
   EmptyState,
+  FadeInView,
   FocusStatusBar,
   GradCard,
-  GroupedList,
-  ListRow,
   Money,
   OutlineButton,
   PressableScale,
   PrimaryButton,
+  PulseDot,
   ResponsiveContainer,
   ScreenHeader,
   StatusPill,
+  StepProgressBar,
   TextField,
 } from '../../components/ui';
 import { ARTIST_TABS, ONSITE_METHODS, QUEUE_STATUS_HEX } from '../../config/constants';
@@ -92,6 +96,8 @@ export function DashboardScreen() {
             </Text>
           </View>
           <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Studio notifications"
             onPress={() => stackNav.navigate('Notifications', { tab: 'alerts' })}
             style={[styles.bellBtn, { backgroundColor: tokens.card, borderColor: tokens.border }]}
           >
@@ -104,68 +110,73 @@ export function DashboardScreen() {
           </Pressable>
         </View>
 
-        <GradCard style={{ marginBottom: 18, borderRadius: 24, padding: 20 }}>
-          <View style={styles.rowBetween}>
+        {!dashboard ? (
+          <DashboardSkeleton />
+        ) : (
+        <>
+        <GradCard style={{ marginBottom: 16, borderRadius: 22, padding: 18 }}>
+          <View style={styles.heroBannerRow}>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={{ color: '#F2E2B8', fontSize: 10, fontWeight: '800', letterSpacing: 1.2 }}>TODAY EARNINGS</Text>
-              <Money amount={stats?.todayEarnings ?? 0} style={{ color: '#FFFFFF', fontSize: 32, marginTop: 2 }} />
-            </View>
-            <StatusPill status={session?.status ?? 'PENDING'} />
-          </View>
-          <View style={[styles.kpiRow, layout.isCompact && styles.kpiRowCompact]}>
-            <View style={[styles.kpiCell, layout.isCompact && styles.kpiCellCompact]}>
-              <Text style={styles.kpiVal} numberOfLines={1}>{stats?.todayCount ?? 0}</Text>
-              <Text style={styles.kpiLbl} numberOfLines={1}>Today</Text>
-            </View>
-            {!layout.isCompact && <View style={styles.kpiDiv} />}
-            <View style={[styles.kpiCell, layout.isCompact && styles.kpiCellCompact]}>
-              <Text style={styles.kpiVal} numberOfLines={1}>{stats?.newRequests ?? 0}</Text>
-              <Text style={styles.kpiLbl} numberOfLines={1}>{t('New requests')}</Text>
-            </View>
-            {!layout.isCompact && <View style={styles.kpiDiv} />}
-            <View style={[styles.kpiCell, layout.isCompact && styles.kpiCellCompact]}>
-              <Text style={styles.kpiVal} numberOfLines={1}>{stats?.queueWaiting ?? 0}</Text>
-              <Text style={styles.kpiLbl} numberOfLines={1}>{t('In queue')}</Text>
-            </View>
-            {!layout.isCompact && <View style={styles.kpiDiv} />}
-            <View style={[styles.kpiCell, layout.isCompact && styles.kpiCellCompact]}>
-              <Text style={styles.kpiVal} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
-                {money(stats?.monthRevenue ?? 0)}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                <PulseDot color="#22C55E" size={7} />
+                <Text style={{ color: '#FFE8F1', fontSize: 10.5, fontWeight: '800', letterSpacing: 1.1 }}>STUDIO AT YOUR FINGERTIPS</Text>
+              </View>
+              <Money amount={stats?.todayEarnings ?? 0} style={{ color: '#FFFFFF', fontSize: 30, marginTop: 2 }} />
+              <Text style={{ color: 'rgba(255,255,255,0.84)', fontSize: 12, marginTop: 3 }}>
+                Today Earnings · {session?.status ?? 'PENDING'}
               </Text>
-              <Text style={styles.kpiLbl} numberOfLines={1}>Month</Text>
+            </View>
+            <View style={styles.heroLogoOrb}>
+              <Image source={require('../../../assets/logo-mark.png')} style={{ width: 46, height: 46 }} resizeMode="contain" />
             </View>
           </View>
         </GradCard>
 
-      <View style={styles.quickDock}>
-        {[
-          { label: 'Walk-In', icon: Plus, bg: tokens.tintA, color: tokens.primary, onPress: () => stackNav.navigate('ManualBooking') },
-          { label: 'Queue', icon: Ticket, bg: tokens.tintB, color: tokens.accent, onPress: () => tabNav.navigate('QueueTab') },
-          { label: 'Services', icon: Scissors, bg: tokens.tintC, color: tokens.goldInk, onPress: () => stackNav.navigate('ServicesManager') },
-          { label: 'Earnings', icon: Wallet, bg: tokens.muted, color: tokens.fg, onPress: () => stackNav.navigate('Earnings') },
-        ].map((item) => {
-          const IconComp = item.icon;
-          return (
-            <PressableScale
-              key={item.label}
-              onPress={item.onPress}
-              scaleTo={0.96}
-              style={[
-                styles.dockTile,
-                layout.isCompact && styles.dockTileCompact,
-                { backgroundColor: tokens.card, borderColor: tokens.border },
-              ]}
-            >
-              <View style={[styles.dockIconWell, { backgroundColor: item.bg }]}>
-                <IconComp size={17} color={item.color} />
+        <View style={styles.kpiGrid}>
+          {[
+            { label: 'Appointments', val: String(stats?.todayCount ?? 0), sub: 'Today', Icon: Calendar, tint: tokens.tintA, color: tokens.primary },
+            { label: 'Requests', val: String(stats?.newRequests ?? 0), sub: t('New requests'), Icon: Clock, tint: tokens.tintB, color: tokens.accent },
+            { label: 'Month Revenue', val: money(stats?.monthRevenue ?? 0), sub: 'This month', Icon: Wallet, tint: tokens.tintC, color: tokens.goldInk },
+            { label: 'Walk-In Queue', val: String(stats?.queueWaiting ?? 0), sub: t('In queue'), Icon: Ticket, tint: tokens.tintA, color: tokens.primary },
+          ].map((k) => {
+            const IconComp = k.Icon;
+            return (
+              <View key={k.label} style={[styles.kpiCardTile, { backgroundColor: tokens.card, borderColor: tokens.border }]}>
+                <View style={styles.kpiCardTop}>
+                  <View style={[styles.kpiTileIcon, { backgroundColor: k.tint }]}>
+                    <IconComp size={16} color={k.color} />
+                  </View>
+                  <Text style={[styles.kpiTileSub, { color: tokens.mutedFg }]} numberOfLines={1}>{k.sub}</Text>
+                </View>
+                <Text style={[styles.kpiTileVal, { color: tokens.fg }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+                  {k.val}
+                </Text>
+                <Text style={[styles.kpiTileLbl, { color: tokens.mutedFg }]} numberOfLines={1}>{k.label}</Text>
               </View>
-              <Text style={[styles.dockLabel, { color: tokens.fg }]} numberOfLines={1}>
-                {item.label}
-              </Text>
-            </PressableScale>
-          );
-        })}
-      </View>
+            );
+          })}
+        </View>
+
+        <View style={styles.artistDockRow}>
+          {[
+            { key: 'new', label: 'New Booking', Icon: Plus, tint: tokens.tintB, color: tokens.accent, onPress: () => stackNav.navigate('ManualBooking') },
+            { key: 'queue', label: 'Queue', Icon: Ticket, tint: tokens.tintA, color: tokens.primary, onPress: () => tabNav.navigate('QueueTab') },
+            { key: 'services', label: 'Services', Icon: Scissors, tint: tokens.tintB, color: tokens.accent, onPress: () => stackNav.navigate('ServicesManager') },
+            { key: 'earnings', label: 'Earnings', Icon: Wallet, tint: tokens.tintA, color: tokens.primary, onPress: () => stackNav.navigate('Earnings') },
+          ].map((a) => {
+            const IconComp = a.Icon;
+            return (
+              <PressableScale key={a.key} onPress={a.onPress} scaleTo={0.96} style={styles.artistDockItem}>
+                <View style={[styles.artistDockCircle, { backgroundColor: a.tint, borderColor: tokens.border }]}>
+                  <IconComp size={20} color={a.color} />
+                </View>
+                <Text style={[styles.artistDockLbl, { color: tokens.fg }]} numberOfLines={1}>{a.label}</Text>
+              </PressableScale>
+            );
+          })}
+        </View>
+        </>
+        )}
 
       {(dashboard?.requests?.length ?? 0) > 0 && (
         <View style={{ marginTop: 22 }}>
@@ -323,7 +334,9 @@ export function ArtistBookingsScreen() {
         }
       >
         <ResponsiveContainer>
-          {filtered.length === 0 ? (
+          {refreshing && filtered.length === 0 ? (
+            <BookingListSkeleton count={3} />
+          ) : filtered.length === 0 ? (
             <EmptyState icon="Calendar" title="No bookings in this tab" body="Switch status tabs or add a manual booking." />
           ) : (
             filtered.map((b) => (
@@ -403,6 +416,8 @@ export function BookingDetailScreen() {
 
   const total = b.quotedTotal ?? b.subtotal;
   const due = Math.max(0, total - b.paidTotal);
+  const stageSteps = ['PENDING_APPROVAL', 'APPROVED_AWAITING_PAYMENT', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED'];
+  const stageIdx = stageSteps.indexOf(b.status);
 
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
@@ -416,33 +431,50 @@ export function BookingDetailScreen() {
         showsVerticalScrollIndicator={false}
       >
         <ResponsiveContainer>
-          <Card style={{ marginBottom: 12 }}>
-          <View style={styles.rowBetween}>
-            <StatusPill status={b.status} />
-            <Money amount={total} style={{ fontSize: 18 }} />
-          </View>
-          <Text style={{ fontSize: 15, fontWeight: '800', color: tokens.fg, marginTop: 8 }}>{b.customerName}</Text>
-          <Text style={{ fontSize: 13, color: tokens.mutedFg }}>{b.customerPhone}</Text>
-          <Text style={{ fontSize: 13, color: tokens.fg, marginTop: 6 }}>
-            {fmtDate(b.date)} · {fmtTime(b.time)} ({b.durationMin} min) · {b.mode}
-          </Text>
-          {b.addressNote ? <Text style={{ fontSize: 12, color: tokens.mutedFg, marginTop: 4 }}>{b.addressNote}</Text> : null}
-          {b.notes ? <Text style={{ fontSize: 12, color: tokens.primary, marginTop: 6 }}>Notes: {b.notes}</Text> : null}
-        </Card>
+          <Card tone="elevated" style={{ marginBottom: 14, borderRadius: 22 }}>
+            <View style={styles.rowBetween}>
+              <StatusPill status={b.status} />
+              <Money amount={total} style={{ fontSize: 20 }} />
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12 }}>
+              <Avatar name={b.customerName} size={46} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={{ fontSize: 16, fontWeight: '800', color: tokens.fg }}>{b.customerName}</Text>
+                <Text style={{ fontSize: 12.5, color: tokens.mutedFg, marginTop: 1 }}>{b.customerPhone}</Text>
+              </View>
+            </View>
+            <Text style={{ fontSize: 13, fontWeight: '600', color: tokens.fg, marginTop: 12 }}>
+              {fmtDate(b.date)} · {fmtTime(b.time)} ({b.durationMin} min) · {b.mode === 'HOME' ? 'Home visit' : 'At salon'}
+            </Text>
+            {b.addressNote ? <Text style={{ fontSize: 12, color: tokens.mutedFg, marginTop: 4 }}>{b.addressNote}</Text> : null}
+            {b.notes ? (
+              <View style={[styles.svcBanner, { backgroundColor: tokens.tintA }]}>
+                <Text style={{ fontSize: 12, color: tokens.goldInk, fontWeight: '600' }}>Note: {b.notes}</Text>
+              </View>
+            ) : null}
+            {stageIdx >= 0 && (
+              <StepProgressBar
+                total={5}
+                current={stageIdx}
+                labels={['Requested', 'Deposit', 'Confirmed', 'In Chair', 'Done']}
+                style={{ marginTop: 16 }}
+              />
+            )}
+          </Card>
 
-        <Card style={{ marginBottom: 14 }}>
-          <Text style={[styles.secTitle, { color: tokens.fg }]}>Services & Payment</Text>
+        <Card tone="elevated" style={{ marginBottom: 16, borderRadius: 20 }}>
+          <Text style={[styles.secTitle, { color: tokens.fg }]}>Services & Receipt</Text>
           {b.services.map((s, i) => (
-            <View key={i} style={[styles.rowBetween, { paddingVertical: 2 }]}>
-              <Text style={{ color: tokens.fg, fontSize: 13, flex: 1, minWidth: 0 }} numberOfLines={1}>
+            <View key={i} style={[styles.rowBetween, { paddingVertical: 5 }]}>
+              <Text style={{ color: tokens.fg, fontSize: 13.5, fontWeight: '600', flex: 1, minWidth: 0 }} numberOfLines={1}>
                 {s.name}
               </Text>
               <Money amount={s.price} />
             </View>
           ))}
-          <View style={[styles.rowBetween, { borderTopWidth: 1, borderTopColor: tokens.border, marginTop: 8, paddingTop: 8 }]}>
-            <Text style={{ color: tokens.mutedFg, flex: 1, minWidth: 0 }}>Paid / Balance Due</Text>
-            <Text style={{ fontWeight: '800', color: tokens.fg }}>
+          <View style={[styles.rowBetween, { borderTopWidth: 1, borderStyle: 'dashed', borderTopColor: tokens.border, marginTop: 10, paddingTop: 12 }]}>
+            <Text style={{ color: tokens.mutedFg, flex: 1, minWidth: 0, fontWeight: '600' }}>Paid / Balance Due</Text>
+            <Text style={{ fontWeight: '800', color: tokens.fg, fontSize: 15 }}>
               {money(b.paidTotal)} / {money(due)}
             </Text>
           </View>
@@ -703,9 +735,9 @@ export function QueueConsoleScreen() {
         <ResponsiveContainer>
           <GradCard style={{ marginBottom: 18, borderRadius: 24, padding: 20 }}>
             <View style={styles.rowBetween}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <View style={[styles.liveStatusDot, { backgroundColor: status === 'OPEN' ? '#4ADE80' : '#FBBF24' }]} />
-                <Text style={{ color: '#F2E2B8', fontSize: 10, fontWeight: '800', letterSpacing: 1.1 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <PulseDot color={status === 'OPEN' ? '#22C55E' : '#F59E0B'} size={7} />
+                <Text style={{ color: '#FFE8F1', fontSize: 10.5, fontWeight: '800', letterSpacing: 1.1 }}>
                   COUNTER · {status}
                 </Text>
               </View>
@@ -834,13 +866,24 @@ export function CalendarScreen() {
   const unblock = useArtistStore((s) => s.unblock);
 
   const [month, setMonth] = React.useState(() => todayStr().slice(0, 7));
+  const [selectedDay, setSelectedDay] = React.useState<string | null>(null);
   const [blockOpen, setBlockOpen] = React.useState(false);
   const [bDate, setBDate] = React.useState(todayStr());
   const [reason, setReason] = React.useState('Personal break');
 
   React.useEffect(() => {
+    setSelectedDay(null);
     void loadCalendar(month);
   }, [month, loadCalendar]);
+
+  const activeDays = React.useMemo(
+    () => calendar.filter((d) => d.bookings.length > 0 || d.blocks.length > 0),
+    [calendar],
+  );
+  const shownDays = React.useMemo(
+    () => (selectedDay ? activeDays.filter((d) => d.date === selectedDay) : activeDays),
+    [activeDays, selectedDay],
+  );
 
   const shiftMonth = (delta: number) => {
     const [y, m] = month.split('-').map(Number);
@@ -869,17 +912,35 @@ export function CalendarScreen() {
             <OutlineButton title="Block Time" onPress={() => setBlockOpen(true)} style={{ paddingVertical: 6, paddingHorizontal: 12 }} />
           </View>
           <View style={[styles.monthBar, { backgroundColor: tokens.card, borderColor: tokens.border }]}>
-            <PressableScale onPress={() => shiftMonth(-1)} style={[styles.monthBtn, { backgroundColor: tokens.muted }]}>
+            <PressableScale accessibilityLabel="Previous month" onPress={() => shiftMonth(-1)} style={[styles.monthBtn, { backgroundColor: tokens.muted }]}>
               <ChevronLeft size={18} color={tokens.fg} />
             </PressableScale>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <Calendar size={14} color={tokens.primary} />
               <Text style={{ fontWeight: '800', fontSize: 15, color: tokens.fg }}>{month}</Text>
             </View>
-            <PressableScale onPress={() => shiftMonth(1)} style={[styles.monthBtn, { backgroundColor: tokens.muted }]}>
+            <PressableScale accessibilityLabel="Next month" onPress={() => shiftMonth(1)} style={[styles.monthBtn, { backgroundColor: tokens.muted }]}>
               <ChevronRight size={18} color={tokens.fg} />
             </PressableScale>
           </View>
+          {activeDays.length > 0 && (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={{ marginTop: 10, marginHorizontal: -layout.horizontalPadding }}
+              contentContainerStyle={{ paddingHorizontal: layout.horizontalPadding, gap: 7 }}
+            >
+              <Chip label={`All (${activeDays.length})`} active={!selectedDay} onPress={() => setSelectedDay(null)} />
+              {activeDays.map((d) => (
+                <Chip
+                  key={d.date}
+                  label={fmtDate(d.date)}
+                  active={selectedDay === d.date}
+                  onPress={() => setSelectedDay(selectedDay === d.date ? null : d.date)}
+                />
+              ))}
+            </ScrollView>
+          )}
         </ResponsiveContainer>
       </View>
 
@@ -893,12 +954,10 @@ export function CalendarScreen() {
         showsVerticalScrollIndicator={false}
       >
         <ResponsiveContainer>
-          {calendar.filter((d) => d.bookings.length > 0 || d.blocks.length > 0).length === 0 ? (
+          {shownDays.length === 0 ? (
             <EmptyState icon="Calendar" title="No bookings or blocks this month" body="Confirmed slots and custom time blocks appear here." />
           ) : (
-            calendar
-              .filter((d) => d.bookings.length > 0 || d.blocks.length > 0)
-              .map((day) => (
+            shownDays.map((day) => (
                 <Card key={day.date} tone="elevated" style={{ marginBottom: 12, borderRadius: 20 }}>
                   <Text style={{ fontWeight: '800', fontSize: 14, color: tokens.primary, marginBottom: 10 }}>
                     {fmtDate(day.date, { long: true })}
@@ -959,13 +1018,39 @@ export function CalendarScreen() {
 
 const styles = StyleSheet.create({
   dashHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14, gap: 10 },
-  dashBrand: { fontSize: 10, fontWeight: '800', letterSpacing: 1.5 },
-  dashTitle: { fontSize: 24, fontWeight: '800', letterSpacing: -0.4 },
-  bellBtn: { width: 42, height: 42, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
+  dashBrand: { fontSize: 10.5, fontWeight: '800', letterSpacing: 1.5 },
+  dashTitle: { fontFamily: SERIF_FONT, fontSize: 25, fontWeight: '700', letterSpacing: -0.3 },
+  bellBtn: { width: 44, height: 44, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', top: -3, right: -3, minWidth: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   badgeTxt: { color: '#FFFFFF', fontSize: 10, fontWeight: '800' },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   kpiRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 18, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.16)' },
+  heroBannerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  heroLogoOrb: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  kpiGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 16 },
+  kpiCardTile: {
+    width: '48.4%',
+    flexGrow: 1,
+    borderRadius: 18,
+    borderWidth: 1,
+    padding: 14,
+  },
+  kpiCardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6, marginBottom: 10 },
+  kpiTileIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  kpiTileSub: { fontSize: 11, fontWeight: '600', flexShrink: 1 },
+  kpiTileVal: { fontSize: 22, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  kpiTileLbl: { fontSize: 12, fontWeight: '600', marginTop: 2 },
+  artistDockRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 },
+  artistDockItem: { flex: 1, alignItems: 'center' },
+  artistDockCircle: { width: 52, height: 52, borderRadius: 26, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
+  artistDockLbl: { fontSize: 11.5, fontWeight: '700', marginTop: 7, textAlign: 'center', includeFontPadding: false },
   kpiRowCompact: { flexWrap: 'wrap', gap: 8 },
   kpiCell: { flex: 1, minWidth: 0, alignItems: 'center' },
   kpiCellCompact: { flex: 0, flexBasis: '46%', flexGrow: 1, paddingVertical: 4 },
@@ -973,6 +1058,12 @@ const styles = StyleSheet.create({
   kpiVal: { color: '#FFFFFF', fontSize: 16, fontWeight: '800', fontVariant: ['tabular-nums'] },
   kpiLbl: { color: 'rgba(255,255,255,0.72)', fontSize: 11, marginTop: 2 },
   quickDock: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  bentoGrid: { flexDirection: 'row', gap: 10 },
+  bentoHeroTile: { flex: 0.94, borderRadius: 20, borderWidth: 1, padding: 14, justifyContent: 'space-between', minHeight: 148 },
+  bentoRightCol: { flex: 1.06, gap: 10 },
+  bentoWideTile: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 18, borderWidth: 1, minHeight: 70 },
+  bentoSubRow: { flexDirection: 'row', gap: 8, flex: 1 },
+  bentoMiniTile: { flex: 1, borderRadius: 18, borderWidth: 1, paddingVertical: 10, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', gap: 5, minHeight: 68 },
   dockTile: {
     flex: 1,
     minWidth: 0,
@@ -1001,10 +1092,10 @@ const styles = StyleSheet.create({
   tokenBadgeBox: { paddingHorizontal: 10, paddingVertical: 8, borderRadius: 12 },
   etaTag: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999 },
   monthBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12, padding: 6, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth },
-  monthBtn: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  monthBtn: { width: 40, height: 40, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   calBkRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9 },
   blockStrip: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 10, padding: 10, borderRadius: 12, borderWidth: 1 },
   secTitle: { fontSize: 16, fontWeight: '800', marginBottom: 10, letterSpacing: -0.2 },
   tabHeader: { paddingBottom: 12, borderBottomWidth: StyleSheet.hairlineWidth },
-  pageTitle: { fontSize: 24, fontWeight: '800', letterSpacing: -0.4 },
+  pageTitle: { fontFamily: SERIF_FONT, fontSize: 25, fontWeight: '700', letterSpacing: -0.3 },
 });

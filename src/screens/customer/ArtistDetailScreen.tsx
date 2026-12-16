@@ -3,9 +3,10 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { LinearGradient } from 'expo-linear-gradient';
-import { ArrowLeft, Award, ChevronRight, Clock, Heart, MapPin, MessageSquare, Sparkles, Star, Ticket, Users } from 'lucide-react-native';
+import { ArrowLeft, Award, ChevronRight, Clock, Crown, Heart, MapPin, MessageSquare, Package, Scissors, Sparkles, Star, Ticket, Users } from 'lucide-react-native';
 import { useTheme } from '../../components/theme/ThemeProvider';
-import { Avatar, Card, FocusStatusBar, GradCard, Money, OutlineButton, PressableScale, PrimaryButton, ResponsiveContainer, ScreenHeader, SegmentedControl, SkeletonCard, SkeletonList, StarRow, StickyFooter } from '../../components/ui';
+import { SERIF_FONT } from '../../config/theme';
+import { Avatar, Card, FocusStatusBar, GradCard, Money, PressableScale, PrimaryButton, ResponsiveContainer, ScreenHeader, SegmentedControl, SkeletonCard, SkeletonList, StarRow, StickyFooter } from '../../components/ui';
 import { BUSINESS_TYPE_META, queueEnabled } from '../../config/constants';
 import { useCustomerStore, useUiStore } from '../../store';
 import { useResponsiveLayout } from '../../hooks';
@@ -36,6 +37,7 @@ export function ArtistDetailScreen() {
   const subscribePlan = useCustomerStore((s) => s.subscribePlan);
 
   const [sectionTab, setSectionTab] = React.useState<'services' | 'team' | 'info'>('services');
+  const [svcFilter, setSvcFilter] = React.useState<'ALL' | 'SALON' | 'HOME'>('ALL');
 
   React.useEffect(() => {
     void loadArtist(params.id);
@@ -44,6 +46,13 @@ export function ArtistDetailScreen() {
   }, [params.id, loadArtist, loadArtistPlans, loadArtistPackages]);
 
   const isFav = favorites.includes(params.id);
+
+  const filteredServices = React.useMemo(() => {
+    const services = detail?.services ?? [];
+    if (svcFilter === 'HOME') return services.filter((sv) => sv.homeAvailable);
+    if (svcFilter === 'SALON') return services.filter((sv) => !sv.homeAvailable || detail?.salonService);
+    return services;
+  }, [detail?.salonService, detail?.services, svcFilter]);
 
   if (loading || !detail || detail.id !== params.id) {
     return (
@@ -62,6 +71,7 @@ export function ArtistDetailScreen() {
   const cover = resolveMediaUrl(detail.coverUrl);
   const bizMeta = detail.businessType ? BUSINESS_TYPE_META[detail.businessType] : null;
   const hasQueue = queueEnabled(detail.bookingMode ?? 'APPOINTMENT');
+  const hasHomeServices = detail.services.some((sv) => sv.homeAvailable);
 
   const startBooking = (serviceId?: string) => {
     resetDraft(detail.id);
@@ -83,7 +93,7 @@ export function ArtistDetailScreen() {
             <LinearGradient colors={[tokens.deep2, tokens.deep, tokens.plum]} style={StyleSheet.absoluteFill} />
           )}
           <LinearGradient
-            colors={['rgba(16,11,17,0.58)', 'rgba(16,11,17,0.12)', 'rgba(16,11,17,0.62)']}
+            colors={['rgba(28,16,32,0.58)', 'rgba(28,16,32,0.14)', 'rgba(28,16,32,0.68)']}
             locations={[0, 0.45, 1]}
             style={StyleSheet.absoluteFill}
           />
@@ -96,11 +106,19 @@ export function ArtistDetailScreen() {
               },
             ]}
           >
-            <PressableScale onPress={() => navigation.goBack()} style={styles.glassBtn}>
+            <PressableScale
+              accessibilityLabel="Go back"
+              onPress={() => navigation.goBack()}
+              style={styles.glassBtn}
+            >
               <ArrowLeft size={19} color="#FFFFFF" />
             </PressableScale>
-            <PressableScale onPress={() => void toggleFavorite(detail.id)} style={styles.glassBtn}>
-              <Heart size={19} color={isFav ? '#F06A9E' : '#FFFFFF'} fill={isFav ? '#F06A9E' : 'none'} />
+            <PressableScale
+              accessibilityLabel={isFav ? 'Remove from favorites' : 'Save studio to favorites'}
+              onPress={() => void toggleFavorite(detail.id)}
+              style={styles.glassBtn}
+            >
+              <Heart size={19} color={isFav ? '#EC1E79' : '#FFFFFF'} fill={isFav ? '#EC1E79' : 'none'} />
             </PressableScale>
           </View>
         </View>
@@ -155,50 +173,53 @@ export function ArtistDetailScreen() {
             </View>
 
             <View style={styles.actionsDock}>
-              {hasQueue && (
+              {hasQueue ? (
                 <PressableScale
                   onPress={() => navigation.navigate('QueueJoin', { artistId: detail.id })}
-                  style={[styles.dockChip, { backgroundColor: tokens.tintA, borderColor: tokens.border }]}
+                  style={styles.dockTile}
                 >
-                  <Ticket size={16} color={tokens.primary} />
-                  <Text style={[styles.dockChipTxt, { color: tokens.primary }]} numberOfLines={1}>
+                  <View style={[styles.dockIconBox, { backgroundColor: tokens.tintA, borderColor: tokens.primary }]}>
+                    <Ticket size={18} color={tokens.primary} />
+                  </View>
+                  <Text style={[styles.dockTileLbl, { color: tokens.fg }]} numberOfLines={1}>
                     {detail.queueSnapshot?.status === 'OPEN' ? `Queue (${detail.queueSnapshot.waitingCount})` : 'Walk-In'}
                   </Text>
                 </PressableScale>
-              )}
+              ) : null}
               <PressableScale
                 onPress={() => navigation.navigate('ConsultationNew', { artistId: detail.id })}
-                style={[styles.dockChip, { backgroundColor: tokens.card, borderColor: tokens.border }]}
+                style={styles.dockTile}
               >
-                <MessageSquare size={16} color={tokens.fg} />
-                <Text style={[styles.dockChipTxt, { color: tokens.fg }]} numberOfLines={1}>
+                <View style={[styles.dockIconBox, { backgroundColor: tokens.card, borderColor: tokens.border }]}>
+                  <MessageSquare size={18} color={tokens.primary} />
+                </View>
+                <Text style={[styles.dockTileLbl, { color: tokens.fg }]} numberOfLines={1}>
                   Consult
                 </Text>
               </PressableScale>
               <PressableScale
                 onPress={() => navigation.navigate('GroupNew', { artistId: detail.id })}
-                style={[styles.dockChip, { backgroundColor: tokens.card, borderColor: tokens.border }]}
+                style={styles.dockTile}
               >
-                <Users size={16} color={tokens.fg} />
-                <Text style={[styles.dockChipTxt, { color: tokens.fg }]} numberOfLines={1}>
+                <View style={[styles.dockIconBox, { backgroundColor: tokens.card, borderColor: tokens.border }]}>
+                  <Users size={18} color={tokens.primary} />
+                </View>
+                <Text style={[styles.dockTileLbl, { color: tokens.fg }]} numberOfLines={1}>
                   Group
                 </Text>
               </PressableScale>
+              <PressableScale
+                onPress={() => navigation.navigate('LoyaltyWallet', { artistId: detail.id })}
+                style={styles.dockTile}
+              >
+                <View style={[styles.dockIconBox, { backgroundColor: tokens.card, borderColor: tokens.border }]}>
+                  <Award size={18} color={tokens.primary} />
+                </View>
+                <Text style={[styles.dockTileLbl, { color: tokens.fg }]} numberOfLines={1}>
+                  Rewards
+                </Text>
+              </PressableScale>
             </View>
-
-            <PressableScale
-              onPress={() => navigation.navigate('LoyaltyWallet', { artistId: detail.id })}
-              style={[styles.loyaltyBar, { backgroundColor: tokens.tintC, borderColor: tokens.border }]}
-            >
-              <View style={[styles.loyaltyIcon, { backgroundColor: tokens.card }]}>
-                <Award size={16} color={tokens.goldInk} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: 13, fontWeight: '800', color: tokens.goldInk }}>Studio Loyalty & Tiers</Text>
-                <Text style={{ fontSize: 11, color: tokens.mutedFg }}>Collect points and unlock member perks</Text>
-              </View>
-              <ChevronRight size={16} color={tokens.goldInk} />
-            </PressableScale>
 
             <SegmentedControl
               options={[
@@ -213,63 +234,201 @@ export function ArtistDetailScreen() {
 
             {sectionTab === 'services' && (
               <View>
-                {detail.services.map((sv) => (
-                  <Card key={sv.id} tone="elevated" style={{ marginBottom: 10 }}>
-                    <View style={styles.svcRow}>
-                      <View style={{ flex: 1, minWidth: 0 }}>
-                        <Text style={[styles.svcName, { color: tokens.fg }]} numberOfLines={2}>
-                          {sv.name}
-                        </Text>
-                        {sv.description ? (
-                          <Text style={[styles.svcDesc, { color: tokens.mutedFg }]} numberOfLines={2}>
-                            {sv.description}
+                <View style={styles.svcTabHeader}>
+                  <View>
+                    <Text style={[styles.secTitle, { color: tokens.fg, marginBottom: 2 }]}>Signature Rituals</Text>
+                    <Text style={{ fontSize: 12, color: tokens.mutedFg, fontWeight: '500' }}>
+                      {filteredServices.length} treatment{filteredServices.length === 1 ? '' : 's'} available
+                    </Text>
+                  </View>
+                  <View style={[styles.svcCountPill, { backgroundColor: tokens.tintB }]}>
+                    <Sparkles size={12} color={tokens.accent} />
+                    <Text style={{ fontSize: 11.5, fontWeight: '800', color: tokens.accent, includeFontPadding: false }}>
+                      Instant Book
+                    </Text>
+                  </View>
+                </View>
+
+                {hasHomeServices && (
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    style={{ marginBottom: 14, marginHorizontal: -layout.horizontalPadding }}
+                    contentContainerStyle={{ paddingHorizontal: layout.horizontalPadding, gap: 8 }}
+                  >
+                    {[
+                      { key: 'ALL' as const, label: `All (${detail.services.length})` },
+                      { key: 'SALON' as const, label: 'In Studio' },
+                      { key: 'HOME' as const, label: 'Doorstep Home' },
+                    ].map((f) => {
+                      const active = svcFilter === f.key;
+                      return (
+                        <PressableScale
+                          key={f.key}
+                          onPress={() => setSvcFilter(f.key)}
+                          scaleTo={0.96}
+                          style={[
+                            styles.svcFilterChip,
+                            {
+                              backgroundColor: active ? tokens.primary : tokens.card,
+                              borderColor: active ? tokens.primary : tokens.border,
+                            },
+                          ]}
+                        >
+                          <Text
+                            style={{
+                              fontSize: 12.5,
+                              fontWeight: '700',
+                              color: active ? '#FFFFFF' : tokens.fg,
+                              includeFontPadding: false,
+                            }}
+                          >
+                            {f.label}
                           </Text>
-                        ) : null}
-                        <View style={styles.svcMetaRow}>
-                          <Clock size={11} color={tokens.mutedFg} />
-                          <Text style={{ fontSize: 11, color: tokens.mutedFg, fontWeight: '600' }}>
-                            {sv.durationMin} min · {sv.homeAvailable ? 'Home & Salon' : 'Salon only'}
+                        </PressableScale>
+                      );
+                    })}
+                  </ScrollView>
+                )}
+
+                {filteredServices.map((sv, idx) => {
+                  const thumb = resolveMediaUrl(sv.imageUrl);
+                  const isPinkTile = idx % 2 === 1;
+                  return (
+                    <Card
+                      key={sv.id}
+                      tone="elevated"
+                      style={{
+                        marginBottom: 12,
+                        borderRadius: 22,
+                        padding: 14,
+                        borderColor: tokens.border,
+                      }}
+                    >
+                      <View style={styles.svcTopRow}>
+                        <View style={styles.svcThumbFrame}>
+                          {thumb ? (
+                            <Image source={{ uri: thumb }} style={styles.svcThumbImg} resizeMode="cover" />
+                          ) : (
+                            <LinearGradient
+                              colors={isPinkTile ? [tokens.tintB, '#FBCFE8'] : [tokens.tintA, '#DDD6FE']}
+                              start={{ x: 0, y: 0 }}
+                              end={{ x: 1, y: 1 }}
+                              style={styles.svcThumbPlaceholder}
+                            >
+                              <Scissors size={22} color={isPinkTile ? tokens.accent : tokens.primary} />
+                            </LinearGradient>
+                          )}
+                        </View>
+
+                        <View style={styles.svcTextCol}>
+                          <Text style={[styles.svcName, { color: tokens.fg }]} numberOfLines={2}>
+                            {sv.name}
                           </Text>
+                          {sv.description ? (
+                            <Text style={[styles.svcDesc, { color: tokens.mutedFg }]} numberOfLines={2}>
+                              {sv.description}
+                            </Text>
+                          ) : null}
+                          <View style={styles.svcTagsRow}>
+                            <View style={[styles.svcMetaTag, { backgroundColor: tokens.tintA }]}>
+                              <Clock size={11} color={tokens.primary} />
+                              <Text style={[styles.svcMetaTagTxt, { color: tokens.primary }]}>
+                                {sv.durationMin} min
+                              </Text>
+                            </View>
+                            <View
+                              style={[
+                                styles.svcMetaTag,
+                                { backgroundColor: sv.homeAvailable ? tokens.tintB : tokens.bg2 },
+                              ]}
+                            >
+                              <MapPin size={10} color={sv.homeAvailable ? tokens.accent : tokens.mutedFg} />
+                              <Text
+                                style={[
+                                  styles.svcMetaTagTxt,
+                                  { color: sv.homeAvailable ? tokens.accent : tokens.mutedFg },
+                                ]}
+                              >
+                                {sv.homeAvailable ? 'Home & Studio' : 'Studio Only'}
+                              </Text>
+                            </View>
+                          </View>
                         </View>
                       </View>
-                      <View style={{ alignItems: 'flex-end', gap: 8 }}>
-                        <Money amount={sv.basePrice} style={{ fontSize: 16 }} />
-                        <OutlineButton
-                          title="Book"
-                          tone="primary"
+
+                      <View style={[styles.svcBottomRow, { borderTopColor: tokens.border }]}>
+                        <View>
+                          <Text style={[styles.svcPriceEyebrow, { color: tokens.mutedFg }]}>STARTING AT</Text>
+                          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 3 }}>
+                            <Money amount={sv.basePrice} style={{ fontSize: 17, color: tokens.fg, fontWeight: '800' }} />
+                            {sv.pricingType === 'HOURLY' ? (
+                              <Text style={{ fontSize: 11.5, color: tokens.mutedFg, fontWeight: '600' }}>/ hr</Text>
+                            ) : null}
+                          </View>
+                        </View>
+
+                        <PressableScale
+                          accessibilityLabel={`Book ${sv.name}`}
                           onPress={() => startBooking(sv.id)}
-                          style={{ paddingVertical: 6, paddingHorizontal: 14, borderRadius: 10 }}
-                        />
+                          scaleTo={0.96}
+                          style={styles.bookGradPillWrap}
+                        >
+                          <LinearGradient
+                            colors={[tokens.cta1, tokens.cta3]}
+                            start={{ x: 0, y: 0.5 }}
+                            end={{ x: 1, y: 0.5 }}
+                            style={styles.bookGradPillInner}
+                          >
+                            <Text style={styles.bookGradPillTxt}>Book Now</Text>
+                            <ChevronRight size={14} color="#FFFFFF" />
+                          </LinearGradient>
+                        </PressableScale>
                       </View>
-                    </View>
-                  </Card>
-                ))}
+                    </Card>
+                  );
+                })}
 
                 {artistPackages.length > 0 && (
                   <View style={styles.section}>
                     <View style={styles.rowBetween}>
-                      <Text style={[styles.secTitle, { color: tokens.fg }]}>Curated Bundles</Text>
+                      <Text style={[styles.secTitle, { color: tokens.fg }]}>Curated Packages</Text>
                       <Pressable onPress={() => navigation.navigate('PackagesList', { artistId: detail.id })}>
-                        <Text style={{ color: tokens.primary, fontSize: 12, fontWeight: '700' }}>View all</Text>
+                        <Text style={{ color: tokens.accent, fontSize: 12.5, fontWeight: '800' }}>View all</Text>
                       </Pressable>
                     </View>
-                    {artistPackages.slice(0, 3).map((pkg) => (
+                    {artistPackages.slice(0, 3).map((pkg, idx) => (
                       <Card
                         key={pkg.id}
-                        tone="subtle"
+                        tone="elevated"
                         onPress={() => navigation.navigate('PackageDetail', { id: pkg.id })}
-                        style={{ marginBottom: 10 }}
+                        style={{ marginBottom: 10, borderRadius: 20, padding: 14 }}
                       >
-                        <View style={styles.rowBetween}>
-                          <View style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
-                            <Text style={[styles.svcName, { color: tokens.fg }]} numberOfLines={1}>
-                              {pkg.name}
-                            </Text>
+                        <View style={styles.pkgRow}>
+                          <View style={[styles.pkgIconWell, { backgroundColor: tokens.tintC }]}>
+                            <Package size={20} color={tokens.goldInk} />
+                          </View>
+                          <View style={{ flex: 1, minWidth: 0 }}>
+                            <View style={styles.pkgTitleLine}>
+                              <Text style={[styles.svcName, { color: tokens.fg, flex: 1 }]} numberOfLines={1}>
+                                {pkg.name}
+                              </Text>
+                              {idx === 0 ? (
+                                <View style={[styles.popularBadge, { backgroundColor: tokens.accent }]}>
+                                  <Text style={styles.popularBadgeTxt}>POPULAR</Text>
+                                </View>
+                              ) : null}
+                            </View>
                             <Text style={{ fontSize: 12, color: tokens.mutedFg, marginTop: 2 }}>
                               {pkg.services.length} services · {pkg.durationMin} min
                             </Text>
                           </View>
-                          <Money amount={pkg.price} style={{ fontSize: 15 }} />
+                          <View style={{ alignItems: 'flex-end', gap: 4 }}>
+                            <Money amount={pkg.price} style={{ fontSize: 15.5, fontWeight: '800' }} />
+                            <View style={[styles.pkgArrowCircle, { backgroundColor: tokens.tintA }]}>
+                              <ChevronRight size={13} color={tokens.primary} />
+                            </View>
+                          </View>
                         </View>
                       </Card>
                     ))}
@@ -280,25 +439,30 @@ export function ArtistDetailScreen() {
                   <View style={styles.section}>
                     <Text style={[styles.secTitle, { color: tokens.fg }]}>VIP Memberships</Text>
                     {artistPlans.map((plan) => (
-                      <GradCard key={plan.id} style={{ marginBottom: 10 }}>
+                      <GradCard key={plan.id} style={{ marginBottom: 10, borderRadius: 22, padding: 18 }}>
                         <View style={styles.rowBetween}>
-                          <View style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
-                            <Text style={{ color: '#F2E2B8', fontSize: 10, fontWeight: '800', letterSpacing: 1 }}>{plan.tier}</Text>
-                            <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '800', marginTop: 2 }} numberOfLines={1}>
+                          <View style={{ flex: 1, minWidth: 0, paddingRight: 10 }}>
+                            <View style={styles.planTierPill}>
+                              <Crown size={11} color="#E6B454" />
+                              <Text style={styles.planTierTxt}>{plan.tier}</Text>
+                            </View>
+                            <Text style={{ color: '#FFFFFF', fontSize: 17.5, fontWeight: '800', marginTop: 6 }} numberOfLines={1}>
                               {plan.name}
                             </Text>
-                            <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 12, marginTop: 3 }}>
-                              {plan.discountPct}% off services {plan.waiveHomeFee ? '· Free travel' : ''}
+                            <Text style={{ color: 'rgba(255,255,255,0.86)', fontSize: 12.5, marginTop: 3 }}>
+                              {plan.discountPct}% off services {plan.waiveHomeFee ? '· Free home travel' : ''}
                             </Text>
                           </View>
-                          <OutlineButton
-                            title="Join"
+                          <PressableScale
                             onPress={() => {
                               void subscribePlan(plan.id).then(() => {
                                 useUiStore.getState().toast(`Joined ${plan.name}`, 'success');
                               });
                             }}
-                          />
+                            style={styles.joinPlanBtn}
+                          >
+                            <Text style={[styles.joinPlanTxt, { color: tokens.primary }]}>Join</Text>
+                          </PressableScale>
                         </View>
                       </GradCard>
                     ))}
@@ -407,12 +571,12 @@ const styles = StyleSheet.create({
   heroBox: { width: '100%', position: 'relative' },
   floatingBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   glassBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 13,
-    backgroundColor: 'rgba(16,11,17,0.52)',
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: 'rgba(15,15,20,0.58)',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.22)',
+    borderColor: 'rgba(255,255,255,0.24)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -428,9 +592,9 @@ const styles = StyleSheet.create({
   topPills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'flex-end', flex: 1 },
   metaPill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth },
   metaPillTxt: { fontSize: 11, fontWeight: '700' },
-  bizName: { fontSize: 23, fontWeight: '800', letterSpacing: -0.4 },
-  artistSub: { fontSize: 13, marginTop: 3 },
-  bio: { fontSize: 13, lineHeight: 20, marginTop: 10 },
+  bizName: { fontFamily: SERIF_FONT, fontSize: 25, fontWeight: '700', letterSpacing: -0.3 },
+  artistSub: { fontSize: 13.5, marginTop: 3 },
+  bio: { fontSize: 14.5, lineHeight: 22, marginTop: 10 },
   bentoStrip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -443,28 +607,55 @@ const styles = StyleSheet.create({
   bentoDiv: { width: StyleSheet.hairlineWidth, height: 28 },
   bentoVal: { fontSize: 16, fontWeight: '800' },
   bentoLbl: { fontSize: 11, fontWeight: '600' },
-  actionsDock: { flexDirection: 'row', gap: 8, marginTop: 14 },
-  dockChip: {
-    flex: 1,
-    flexDirection: 'row',
+  actionsDock: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 18 },
+  dockTile: { flex: 1, alignItems: 'center' },
+  dockIconBox: {
+    width: '100%',
+    height: 50,
+    borderRadius: 16,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 10,
-    paddingHorizontal: 8,
-    borderRadius: 13,
-    borderWidth: StyleSheet.hairlineWidth,
   },
-  dockChipTxt: { fontSize: 12, fontWeight: '700' },
-  loyaltyBar: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, marginTop: 12 },
-  loyaltyIcon: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  dockTileLbl: { fontSize: 11.5, fontWeight: '700', marginTop: 6, textAlign: 'center', includeFontPadding: false },
   section: { marginTop: 22 },
   secTitle: { fontSize: 16, fontWeight: '800', marginBottom: 10, letterSpacing: -0.2 },
   staffName: { fontSize: 13, fontWeight: '800', marginTop: 8 },
-  svcRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
-  svcName: { fontSize: 15, fontWeight: '800' },
-  svcDesc: { fontSize: 12, marginTop: 3, lineHeight: 17 },
-  svcMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 6 },
+  svcTabHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, gap: 10 },
+  svcCountPill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
+  svcFilterChip: { paddingHorizontal: 14, paddingVertical: 8, minHeight: 36, borderRadius: 999, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  svcTopRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 13 },
+  svcThumbFrame: { width: 68, height: 68, borderRadius: 18, overflow: 'hidden' },
+  svcThumbImg: { width: '100%', height: '100%' },
+  svcThumbPlaceholder: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  svcTextCol: { flex: 1, minWidth: 0 },
+  svcName: { fontSize: 16, fontWeight: '800', letterSpacing: -0.2 },
+  svcDesc: { fontSize: 12.5, marginTop: 3, lineHeight: 17 },
+  svcTagsRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 8 },
+  svcMetaTag: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999 },
+  svcMetaTagTxt: { fontSize: 11, fontWeight: '700', includeFontPadding: false },
+  svcBottomRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 12,
+    paddingTop: 11,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  svcPriceEyebrow: { fontSize: 9.5, fontWeight: '800', letterSpacing: 0.7, marginBottom: 1 },
+  bookGradPillWrap: { borderRadius: 999, overflow: 'hidden' },
+  bookGradPillInner: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 16, paddingVertical: 9, minHeight: 38 },
+  bookGradPillTxt: { color: '#FFFFFF', fontSize: 13, fontWeight: '800', includeFontPadding: false },
+  pkgRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  pkgIconWell: { width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  pkgTitleLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  popularBadge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999 },
+  popularBadgeTxt: { color: '#FFFFFF', fontSize: 9, fontWeight: '800', letterSpacing: 0.6, includeFontPadding: false },
+  pkgArrowCircle: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  planTierPill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.16)' },
+  planTierTxt: { color: '#FFE8F1', fontSize: 10, fontWeight: '800', letterSpacing: 0.9, includeFontPadding: false },
+  joinPlanBtn: { backgroundColor: '#FFFFFF', paddingHorizontal: 18, paddingVertical: 10, borderRadius: 999, minHeight: 40, alignItems: 'center', justifyContent: 'center' },
+  joinPlanTxt: { fontSize: 13.5, fontWeight: '800', includeFontPadding: false },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   lookGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   lookTile: { width: '48.5%', aspectRatio: 1, borderRadius: 16 },

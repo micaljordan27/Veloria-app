@@ -2,15 +2,18 @@ import * as React from 'react';
 import { Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { ArrowDownLeft, ArrowUpRight, Award, Crown, MessageSquare, Package, Send, ShieldCheck, Sparkles, Ticket, Users, Wallet } from 'lucide-react-native';
+import { ArrowDownLeft, ArrowUpRight, Award, CheckCircle2, Clock, Crown, MessageSquare, Package, Send, ShieldCheck, Sparkles, Ticket, Users, Wallet } from 'lucide-react-native';
 import { useTheme } from '../../components/theme/ThemeProvider';
+import { SERIF_FONT } from '../../config/theme';
 import {
   Avatar,
   BottomSheet,
   Card,
   Chip,
   ConfirmDialog,
+  DetailSheetSkeleton,
   EmptyState,
+  FadeInView,
   GradCard,
   GroupedList,
   ListRow,
@@ -18,10 +21,9 @@ import {
   OutlineButton,
   PressableScale,
   PrimaryButton,
+  PulseDot,
   ResponsiveContainer,
   ScreenHeader,
-  SkeletonCard,
-  SkeletonList,
   StatusPill,
   TextField,
 } from '../../components/ui';
@@ -86,18 +88,29 @@ export function PackagesListScreen() {
           {artistPackages.length === 0 ? (
             <EmptyState icon="Package" title="No packages available" body="Select another studio or book individual services." />
           ) : (
-            artistPackages.map((pkg) => (
-              <Card key={pkg.id} onPress={() => navigation.navigate('PackageDetail', { id: pkg.id })} style={{ marginBottom: 12 }}>
-                <View style={styles.rowBetween}>
-                  <Chip label={pkg.category} active />
-                  <Money amount={pkg.price} style={{ fontSize: 17 }} />
-                </View>
-                <Text style={{ fontSize: 16, fontWeight: '800', color: tokens.fg, marginTop: 8 }}>{pkg.name}</Text>
-                <Text style={{ fontSize: 12, color: tokens.mutedFg, marginTop: 4 }}>{pkg.description}</Text>
-                <Text style={{ fontSize: 12, color: tokens.primary, fontWeight: '700', marginTop: 8 }}>
-                  {pkg.services.length} services · {pkg.durationMin} min
-                </Text>
-              </Card>
+            artistPackages.map((pkg, idx) => (
+              <FadeInView key={pkg.id} delay={Math.min(idx * 45, 200)}>
+                <Card tone="elevated" onPress={() => navigation.navigate('PackageDetail', { id: pkg.id })} style={{ marginBottom: 14, borderRadius: 20 }}>
+                  <View style={styles.rowBetween}>
+                    <View style={[styles.catBadge, { backgroundColor: tokens.tintA }]}>
+                      <Package size={12} color={tokens.goldInk} />
+                      <Text style={{ fontSize: 10.5, fontWeight: '800', color: tokens.goldInk, letterSpacing: 0.6 }}>{pkg.category}</Text>
+                    </View>
+                    <Money amount={pkg.price} style={{ fontSize: 18 }} />
+                  </View>
+                  <Text style={{ fontFamily: SERIF_FONT, fontSize: 19, fontWeight: '700', color: tokens.fg, marginTop: 10 }}>{pkg.name}</Text>
+                  <Text style={{ fontSize: 13, color: tokens.mutedFg, marginTop: 4, lineHeight: 19 }}>{pkg.description}</Text>
+                  <View style={[styles.pkgFooter, { borderTopColor: tokens.border }]}>
+                    <Text style={{ fontSize: 12, color: tokens.primary, fontWeight: '700' }}>
+                      {pkg.services.length} curated services
+                    </Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                      <Clock size={12} color={tokens.mutedFg} />
+                      <Text style={{ fontSize: 12, color: tokens.mutedFg, fontWeight: '600' }}>{pkg.durationMin} min</Text>
+                    </View>
+                  </View>
+                </Card>
+              </FadeInView>
             ))
           )}
         </ResponsiveContainer>
@@ -129,12 +142,7 @@ export function PackageDetailScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: tokens.bg }}>
         <ScreenHeader title="Package" onBack={() => navigation.goBack()} />
-        <View style={{ paddingHorizontal: layout.horizontalPadding, paddingTop: 16 }}>
-          <ResponsiveContainer>
-            <SkeletonCard />
-            <SkeletonList count={2} />
-          </ResponsiveContainer>
-        </View>
+        <DetailSheetSkeleton blocks={3} />
       </View>
     );
   }
@@ -150,24 +158,37 @@ export function PackageDetailScreen() {
         showsVerticalScrollIndicator={false}
       >
         <ResponsiveContainer>
-          <GradCard style={{ marginBottom: 14 }}>
-            <Text style={{ color: '#F2E2B8', fontSize: 11, fontWeight: '800' }}>{pkg.category}</Text>
-            <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '800', marginTop: 4 }}>{pkg.name}</Text>
-            <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 13, marginTop: 6 }}>{pkg.description}</Text>
-            <View style={[styles.rowBetween, { marginTop: 14 }]}>
-              <Money amount={pkg.price} style={{ color: '#FFFFFF', fontSize: 22 }} />
-              <Text style={{ color: '#F2E2B8', fontWeight: '700' }}>{pkg.durationMin} min</Text>
+          <GradCard style={{ marginBottom: 16, borderRadius: 24, padding: 20 }}>
+            <Text style={{ color: '#FFE8F1', fontSize: 10.5, fontWeight: '800', letterSpacing: 1.2 }}>{pkg.category}</Text>
+            <Text style={{ fontFamily: SERIF_FONT, color: '#FFFFFF', fontSize: 24, fontWeight: '700', marginTop: 6 }}>{pkg.name}</Text>
+            <Text style={{ color: 'rgba(255,255,255,0.86)', fontSize: 13.5, marginTop: 6, lineHeight: 20 }}>{pkg.description}</Text>
+            <View style={[styles.rowBetween, { marginTop: 16, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.22)' }]}>
+              <Money amount={pkg.price} style={{ color: '#FFFFFF', fontSize: 24 }} />
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                <Clock size={13} color="#E6B454" />
+                <Text style={{ color: '#FFE8F1', fontWeight: '700', fontSize: 13 }}>{pkg.durationMin} min</Text>
+              </View>
             </View>
           </GradCard>
 
-          <Card style={{ marginBottom: 14 }}>
-            <Text style={[styles.secTitle, { color: tokens.fg }]}>Included Services</Text>
+          <Card tone="elevated" style={{ marginBottom: 16, borderRadius: 20 }}>
+            <Text style={[styles.secTitle, { color: tokens.fg }]}>Included Rituals ({pkg.services.length})</Text>
             {pkg.services.map((s, i) => (
-              <View key={i} style={[styles.rowBetween, { paddingVertical: 3 }]}>
-                <Text style={{ color: tokens.fg, fontSize: 13, flex: 1, minWidth: 0 }} numberOfLines={1}>
-                  {s.name}
-                </Text>
-                <Text style={{ color: tokens.mutedFg, fontSize: 12 }}>{s.durationMin} min</Text>
+              <View
+                key={i}
+                style={[
+                  styles.rowBetween,
+                  { paddingVertical: 10 },
+                  i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: tokens.border },
+                ]}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1, minWidth: 0 }}>
+                  <CheckCircle2 size={15} color={tokens.goldInk} />
+                  <Text style={{ color: tokens.fg, fontSize: 14, fontWeight: '600', flex: 1, minWidth: 0 }} numberOfLines={1}>
+                    {s.name}
+                  </Text>
+                </View>
+                <Text style={{ color: tokens.mutedFg, fontSize: 12, fontWeight: '600' }}>{s.durationMin} min</Text>
               </View>
             ))}
           </Card>
@@ -378,12 +399,7 @@ export function GroupDetailScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: tokens.bg }}>
         <ScreenHeader title="Group Visit" onBack={() => navigation.goBack()} />
-        <View style={{ paddingHorizontal: layout.horizontalPadding, paddingTop: 16 }}>
-          <ResponsiveContainer>
-            <SkeletonCard />
-            <SkeletonList count={2} />
-          </ResponsiveContainer>
-        </View>
+        <DetailSheetSkeleton blocks={3} />
       </View>
     );
   }
@@ -472,13 +488,18 @@ export function QueueJoinScreen() {
           showsVerticalScrollIndicator={false}
         >
           <ResponsiveContainer maxWidth={layout.formMaxWidth}>
-            <GradCard style={{ marginBottom: 14 }}>
-              <Text style={{ color: '#F2E2B8', fontSize: 11, fontWeight: '800' }}>LIVE QUEUE STATUS</Text>
-              <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '800', marginTop: 4 }}>
-                {snap?.waitingCount ?? 0} Waiting · ~{snap?.estNextWaitMin ?? 15} min wait
+            <GradCard style={{ marginBottom: 16, borderRadius: 24, padding: 20 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <PulseDot color={snap?.status === 'OPEN' ? '#22C55E' : '#F59E0B'} size={7} />
+                <Text style={{ color: '#FFE8F1', fontSize: 10.5, fontWeight: '800', letterSpacing: 1.2 }}>
+                  LIVE QUEUE · {snap?.status ?? 'CHECKING'}
+                </Text>
+              </View>
+              <Text style={{ fontFamily: SERIF_FONT, color: '#FFFFFF', fontSize: 25, fontWeight: '700', marginTop: 8 }}>
+                {snap?.waitingCount ?? 0} Guests Waiting
               </Text>
-              <Text style={{ color: 'rgba(255,255,255,0.82)', fontSize: 12, marginTop: 4 }}>
-                Status: {snap?.status ?? 'Checking'}
+              <Text style={{ color: 'rgba(255,255,255,0.84)', fontSize: 13, marginTop: 4 }}>
+                Estimated wait time: ~{snap?.estNextWaitMin ?? 15} min
               </Text>
             </GradCard>
 
@@ -551,27 +572,54 @@ export function QueueStatusScreen() {
           {list.length === 0 ? (
             <EmptyState icon="Ticket" title="No active queue tokens" body="Join a walk-in queue from any salon profile." />
           ) : (
-            list.map((tk) => (
-              <Card key={tk.id} style={{ marginBottom: 12 }}>
-                <View style={styles.rowBetween}>
-                  <Text style={{ fontSize: 22, fontWeight: '800', color: tokens.primary, flex: 1, minWidth: 0 }} numberOfLines={1}>
-                    Token #{tk.tokenNumber}
-                  </Text>
-                  <StatusPill status={tk.status} tone={QUEUE_STATUS_HEX[tk.status]} />
-                </View>
-                <Text style={{ fontSize: 15, fontWeight: '700', color: tokens.fg, marginTop: 6 }}>{tk.artistName}</Text>
-                <Text style={{ fontSize: 13, color: tokens.mutedFg, marginTop: 2 }}>
-                  {tk.serviceName} · Position #{tk.position ?? '—'} · ETA ~{tk.etaMin ?? 10} min
-                </Text>
-                {['WAITING', 'CALLED'].includes(tk.status) && (
-                  <OutlineButton
-                    title="Leave Queue"
-                    tone="danger"
-                    onPress={() => setLeaveTargetId(tk.id)}
-                    style={{ marginTop: 12 }}
-                  />
-                )}
-              </Card>
+            list.map((tk, idx) => (
+              <FadeInView key={tk.id} delay={Math.min(idx * 50, 200)}>
+                <GradCard style={{ marginBottom: 14, borderRadius: 24, padding: 20 }}>
+                  <View style={styles.rowBetween}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <PulseDot color={tk.status === 'CALLED' || tk.status === 'SERVING' ? '#22C55E' : '#E6B454'} size={7} />
+                      <Text style={{ color: '#FFE8F1', fontSize: 10.5, fontWeight: '800', letterSpacing: 1 }}>LIVE PASS</Text>
+                    </View>
+                    <StatusPill status={tk.status} tone={QUEUE_STATUS_HEX[tk.status]} />
+                  </View>
+
+                  <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, marginTop: 12 }}>
+                    <Text style={{ fontFamily: SERIF_FONT, fontSize: 34, fontWeight: '700', color: '#FFFFFF' }}>
+                      #{tk.tokenNumber}
+                    </Text>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={{ fontSize: 16, fontWeight: '800', color: '#FFFFFF' }} numberOfLines={1}>{tk.artistName}</Text>
+                      <Text style={{ fontSize: 12.5, color: 'rgba(255,255,255,0.82)', marginTop: 2 }} numberOfLines={1}>
+                        {tk.serviceName}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.queueStatsRow}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ color: 'rgba(255,255,255,0.68)', fontSize: 10, fontWeight: '700' }}>POSITION</Text>
+                      <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800', marginTop: 2 }}>
+                        {tk.position ? `#${tk.position} in line` : 'Next up'}
+                      </Text>
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ color: 'rgba(255,255,255,0.68)', fontSize: 10, fontWeight: '700' }}>EST. WAIT</Text>
+                      <Text style={{ color: '#E6B454', fontSize: 16, fontWeight: '800', marginTop: 2 }}>
+                        ~{tk.etaMin ?? 10} min
+                      </Text>
+                    </View>
+                  </View>
+
+                  {['WAITING', 'CALLED'].includes(tk.status) && (
+                    <OutlineButton
+                      title="Leave Queue"
+                      tone="danger"
+                      onPress={() => setLeaveTargetId(tk.id)}
+                      style={{ marginTop: 14 }}
+                    />
+                  )}
+                </GradCard>
+              </FadeInView>
             ))
           )}
         </ResponsiveContainer>
@@ -751,12 +799,7 @@ export function ConsultationDetailScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: tokens.bg }}>
         <ScreenHeader title="Consultation" onBack={() => navigation.goBack()} />
-        <View style={{ paddingHorizontal: layout.horizontalPadding, paddingTop: 16 }}>
-          <ResponsiveContainer maxWidth={layout.formMaxWidth}>
-            <SkeletonCard />
-            <SkeletonList count={2} />
-          </ResponsiveContainer>
-        </View>
+        <DetailSheetSkeleton blocks={3} />
       </View>
     );
   }
@@ -872,41 +915,64 @@ export function CustomDesignScreen() {
           showsVerticalScrollIndicator={false}
         >
           <ResponsiveContainer maxWidth={layout.formMaxWidth}>
-            <Card>
-          <TextField label="Style / Category" value={category} onChangeText={setCategory} />
-          <TextField label="Length" value={length} onChangeText={setLength} />
-          <TextField label="Shape" value={shape} onChangeText={setShape} />
-          <TextField label="Design Instructions" value={instructions} onChangeText={setInstructions} multiline placeholder="Colors, stones, reference notes…" />
-          <OutlineButton
-            title={uploading ? 'Uploading…' : `Upload Inspiration (${images.length}/3)`}
-            icon="Camera"
-            onPress={async () => {
-              const url = await pickAndUpload();
-              if (url) setImages((prev) => [...prev, url].slice(0, 3));
-            }}
-            style={{ marginBottom: 12 }}
-          />
-          <PrimaryButton
-            title="Submit Design Brief"
-            loading={busy}
-            onPress={async () => {
-              if (!instructions.trim()) {
-                useUiStore.getState().toast('Add design instructions', 'error');
-                return;
-              }
-              setBusy(true);
-              try {
-                await submitDesign({ artistId: params?.artistId, category, length, shape, instructions, images });
-                useUiStore.getState().toast('Custom design submitted!', 'success');
-                navigation.goBack();
-              } catch (e) {
-                useUiStore.getState().toast(e instanceof Error ? e.message : 'Submit failed', 'error');
-              } finally {
-                setBusy(false);
-              }
-            }}
-          />
-        </Card>
+            <Card tone="elevated" style={{ borderRadius: 22 }}>
+              <Text style={{ fontFamily: SERIF_FONT, fontSize: 19, fontWeight: '700', color: tokens.fg, marginBottom: 4 }}>
+                Bespoke Atelier Brief
+              </Text>
+              <Text style={{ fontSize: 12.5, color: tokens.mutedFg, marginBottom: 14, lineHeight: 18 }}>
+                Share exact styling specs and up to 3 moodboard references for custom quotes.
+              </Text>
+              <TextField label="Style / Category" value={category} onChangeText={setCategory} />
+              <Text style={{ fontSize: 12, fontWeight: '700', color: tokens.mutedFg, marginBottom: 6 }}>Length</Text>
+              <View style={[styles.chipsRow, { marginBottom: 12 }]}>
+                {['Short', 'Medium', 'Long', 'Extra Long'].map((l) => (
+                  <Chip key={l} label={l} active={length === l} onPress={() => setLength(l)} />
+                ))}
+              </View>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: tokens.mutedFg, marginBottom: 6 }}>Shape / Cut</Text>
+              <View style={[styles.chipsRow, { marginBottom: 14 }]}>
+                {['Almond', 'Coffin', 'Square', 'Round', 'Stiletto'].map((s) => (
+                  <Chip key={s} label={s} active={shape === s} onPress={() => setShape(s)} />
+                ))}
+              </View>
+              <TextField label="Design Instructions" value={instructions} onChangeText={setInstructions} multiline placeholder="Colors, stones, reference notes…" />
+              {images.length > 0 && (
+                <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
+                  {images.map((uri, idx) => (
+                    <Image key={idx} source={{ uri }} style={{ width: 64, height: 64, borderRadius: 12 }} />
+                  ))}
+                </View>
+              )}
+              <OutlineButton
+                title={uploading ? 'Uploading…' : `Upload Inspiration (${images.length}/3)`}
+                icon="Camera"
+                onPress={async () => {
+                  const url = await pickAndUpload();
+                  if (url) setImages((prev) => [...prev, url].slice(0, 3));
+                }}
+                style={{ marginBottom: 12 }}
+              />
+              <PrimaryButton
+                title="Submit Design Brief"
+                loading={busy}
+                onPress={async () => {
+                  if (!instructions.trim()) {
+                    useUiStore.getState().toast('Add design instructions', 'error');
+                    return;
+                  }
+                  setBusy(true);
+                  try {
+                    await submitDesign({ artistId: params?.artistId, category, length, shape, instructions, images });
+                    useUiStore.getState().toast('Custom design submitted!', 'success');
+                    navigation.goBack();
+                  } catch (e) {
+                    useUiStore.getState().toast(e instanceof Error ? e.message : 'Submit failed', 'error');
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              />
+            </Card>
           </ResponsiveContainer>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -970,8 +1036,8 @@ export function LoyaltyWalletScreen() {
               <GradCard style={{ marginBottom: 18, borderRadius: 24, padding: 20 }}>
                 <View style={styles.rowBetween}>
                   <View style={styles.chipBadgeGold}>
-                    <Award size={12} color="#F2E2B8" />
-                    <Text style={{ color: '#F2E2B8', fontSize: 10, fontWeight: '800', letterSpacing: 1 }}>
+                    <Award size={12} color="#E6B454" />
+                    <Text style={{ color: '#FFE8F1', fontSize: 10, fontWeight: '800', letterSpacing: 1 }}>
                       {detail.program.name}
                     </Text>
                   </View>
@@ -1053,7 +1119,7 @@ export function MembershipsScreen() {
               return (
                 <GradCard key={sub.id} colors={tierColors} style={{ marginBottom: 12 }}>
                   <View style={styles.rowBetween}>
-                    <Text style={{ color: '#FDE68A', fontSize: 11, fontWeight: '800', flex: 1, minWidth: 0 }} numberOfLines={1}>
+                    <Text style={{ color: '#FFE8F1', fontSize: 11, fontWeight: '800', flex: 1, minWidth: 0 }} numberOfLines={1}>
                       {sub.planTier} · {sub.status}
                     </Text>
                     <Text style={{ color: '#FFFFFF', fontSize: 12 }}>{sub.discountPct}% OFF</Text>
@@ -1110,17 +1176,17 @@ export function WalletScreen() {
             <GradCard style={{ marginBottom: 16, borderRadius: 24, padding: 22 }}>
               <View style={styles.rowBetween}>
                 <View style={styles.chipBadgeGold}>
-                  <Wallet size={12} color="#F2E2B8" />
-                  <Text style={{ color: '#F2E2B8', fontSize: 10, fontWeight: '800', letterSpacing: 1.3 }}>VELORIA PAY</Text>
+                  <Wallet size={12} color="#E6B454" />
+                  <Text style={{ color: '#FFE8F1', fontSize: 10, fontWeight: '800', letterSpacing: 1.3 }}>VELORIA PAY</Text>
                 </View>
                 <View style={styles.emvChip} />
               </View>
-              <Text style={{ color: 'rgba(255,255,255,0.68)', fontSize: 11, fontWeight: '600', marginTop: 18 }}>
+              <Text style={{ color: 'rgba(255,255,255,0.78)', fontSize: 11, fontWeight: '600', marginTop: 18 }}>
                 Available Balance
               </Text>
               <Money amount={wallet?.balance ?? 0} style={{ color: '#FFFFFF', fontSize: 34, marginTop: 2 }} />
               <View style={styles.walletCardFooter}>
-                <ShieldCheck size={13} color="#F2E2B8" />
+                <ShieldCheck size={13} color="#E6B454" />
                 <Text style={{ color: 'rgba(255,255,255,0.75)', fontSize: 11, fontWeight: '600' }}>
                   Instant checkout for bookings & shop orders
                 </Text>
@@ -1338,5 +1404,8 @@ const styles = StyleSheet.create({
   msgBubble: { maxWidth: '84%', paddingHorizontal: 14, paddingVertical: 11, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, marginBottom: 10 },
   chatInputBar: { paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth },
   chatInputInner: { flexDirection: 'row', gap: 8, alignItems: 'center' },
+  catBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
+  pkgFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth, marginTop: 12, paddingTop: 10 },
+  queueStatsRow: { flexDirection: 'row', marginTop: 16, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.16)' },
   sendCircle: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
 });

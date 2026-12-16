@@ -1,16 +1,19 @@
 import * as React from 'react';
-import { ActivityIndicator, Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation, useRoute, useScrollToTop, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MessageCircle, Plus, Send, Trash2 } from 'lucide-react-native';
 import { useTheme } from '../../components/theme/ThemeProvider';
+import { SERIF_FONT } from '../../config/theme';
 import {
   Avatar,
   BottomSheet,
   Card,
   Chip,
+  DetailSheetSkeleton,
   EmptyState,
+  FadeInView,
   FocusStatusBar,
   Money,
   OutlineButton,
@@ -94,30 +97,32 @@ export function InboxScreen() {
               onAction={() => void connectWhatsApp('+919820011001', 'Studio WhatsApp')}
             />
           ) : (
-            conversations.map((c) => (
-              <Card key={c.id} tone="elevated" onPress={() => navigation.navigate('WaThread', { id: c.id })} style={{ marginBottom: 10, borderRadius: 18 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                  <Avatar name={c.customerName} size={46} />
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <View style={styles.rowBetween}>
-                      <Text style={{ fontWeight: '800', fontSize: 15, color: tokens.fg, flex: 1, minWidth: 0 }} numberOfLines={1}>
-                        {c.customerName}
-                      </Text>
-                      <Text style={{ fontSize: 11, color: tokens.mutedFg }}>{timeAgo(c.lastMessageAt)}</Text>
-                    </View>
-                    <View style={[styles.rowBetween, { marginTop: 4 }]}>
-                      <Text style={{ fontSize: 13, color: tokens.mutedFg, flex: 1, minWidth: 0 }} numberOfLines={1}>
-                        {c.lastMessage ?? c.customerPhone}
-                      </Text>
-                      {c.unread > 0 && (
-                        <View style={[styles.unreadBadge, { backgroundColor: tokens.accent }]}>
-                          <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '800' }}>{c.unread}</Text>
-                        </View>
-                      )}
+            conversations.map((c, idx) => (
+              <FadeInView key={c.id} delay={Math.min(idx * 40, 200)}>
+                <Card tone="elevated" onPress={() => navigation.navigate('WaThread', { id: c.id })} style={{ marginBottom: 10, borderRadius: 18 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                    <Avatar name={c.customerName} size={46} />
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <View style={styles.rowBetween}>
+                        <Text style={{ fontWeight: '800', fontSize: 15, color: tokens.fg, flex: 1, minWidth: 0 }} numberOfLines={1}>
+                          {c.customerName}
+                        </Text>
+                        <Text style={{ fontSize: 11, color: tokens.mutedFg }}>{timeAgo(c.lastMessageAt)}</Text>
+                      </View>
+                      <View style={[styles.rowBetween, { marginTop: 4 }]}>
+                        <Text style={{ fontSize: 13, color: tokens.mutedFg, flex: 1, minWidth: 0 }} numberOfLines={1}>
+                          {c.lastMessage ?? c.customerPhone}
+                        </Text>
+                        {c.unread > 0 && (
+                          <View style={[styles.unreadBadge, { backgroundColor: tokens.accent }]}>
+                            <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '800' }}>{c.unread}</Text>
+                          </View>
+                        )}
+                      </View>
                     </View>
                   </View>
-                </View>
-              </Card>
+                </Card>
+              </FadeInView>
             ))
           )}
         </ResponsiveContainer>
@@ -457,27 +462,33 @@ export function PortfolioScreen() {
       >
         <ResponsiveContainer>
           <View style={styles.portGrid}>
-            {portfolio.map((p) => {
+            {portfolio.map((p, idx) => {
               const uri = resolveMediaUrl(p.imageUrl);
               return (
-                <View key={p.id} style={[styles.lookTile, { width: tileWidth, borderColor: tokens.border, backgroundColor: tokens.deep }]}>
+                <FadeInView key={p.id} delay={Math.min(idx * 45, 220)}>
+                <View style={[styles.lookTile, { width: tileWidth, borderColor: tokens.border, backgroundColor: tokens.deep }]}>
                   {uri ? (
                     <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" />
                   ) : (
                     <LinearGradient colors={[tokens.deep2, tokens.plum]} style={StyleSheet.absoluteFill} />
                   )}
                   <LinearGradient
-                    colors={['rgba(16,11,17,0.1)', 'rgba(16,11,17,0.75)']}
+                    colors={['rgba(12,10,9,0.1)', 'rgba(12,10,9,0.75)']}
                     locations={[0.45, 1]}
                     style={StyleSheet.absoluteFill}
                   />
-                  <PressableScale onPress={() => void deletePortfolio(p.id)} style={styles.trashPill}>
-                    <Trash2 size={13} color="#FFFFFF" />
+                  <PressableScale
+                    accessibilityLabel={`Remove ${p.title} from portfolio`}
+                    onPress={() => void deletePortfolio(p.id)}
+                    style={styles.trashPill}
+                  >
+                    <Trash2 size={14} color="#FFFFFF" />
                   </PressableScale>
                   <Text style={styles.lookCaption} numberOfLines={1}>
                     {p.title}
                   </Text>
                 </View>
+                </FadeInView>
               );
             })}
           </View>
@@ -615,7 +626,7 @@ export function ArtistConsultationDetailScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: tokens.bg }}>
         <ScreenHeader title="Consultation" onBack={() => navigation.goBack()} />
-        <ActivityIndicator size="large" color={tokens.primary} style={{ marginTop: 60 }} />
+        <DetailSheetSkeleton blocks={3} />
       </View>
     );
   }
@@ -685,7 +696,7 @@ export function ArtistConsultationDetailScreen() {
 
 const styles = StyleSheet.create({
   header: { paddingBottom: 12, borderBottomWidth: StyleSheet.hairlineWidth },
-  title: { fontSize: 24, fontWeight: '800', letterSpacing: -0.4 },
+  title: { fontFamily: SERIF_FONT, fontSize: 25, fontWeight: '700', letterSpacing: -0.3 },
   scroll: { paddingVertical: 16, paddingBottom: 40 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   unreadBadge: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
@@ -695,6 +706,6 @@ const styles = StyleSheet.create({
   sendCircle: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   portGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-start', gap: 10 },
   lookTile: { height: 176, borderRadius: 18, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, justifyContent: 'space-between', padding: 10 },
-  trashPill: { alignSelf: 'flex-end', width: 28, height: 28, borderRadius: 14, backgroundColor: 'rgba(16,11,17,0.62)', alignItems: 'center', justifyContent: 'center' },
+  trashPill: { alignSelf: 'flex-end', width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(12,10,9,0.68)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' },
   lookCaption: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
 });

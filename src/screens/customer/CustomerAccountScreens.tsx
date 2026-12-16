@@ -6,6 +6,7 @@ import {
   Award,
   Bell,
   Camera,
+  Compass,
   Crown,
   Gift,
   Heart,
@@ -20,6 +21,7 @@ import {
   Wand2,
 } from 'lucide-react-native';
 import { useTheme } from '../../components/theme/ThemeProvider';
+import { SERIF_FONT } from '../../config/theme';
 import { AppearanceSection } from '../../components/theme/AppearanceSection';
 import {
   Avatar,
@@ -90,11 +92,19 @@ export function ProfileScreen() {
     }
   };
 
-  const iconBadge = (IconComp: React.ComponentType<{ size?: number; color?: string }>) => (
-    <View style={[styles.menuIcon, { backgroundColor: tokens.tintA }]}>
-      <IconComp size={15} color={tokens.primary} />
-    </View>
-  );
+  const iconBadge = (
+    IconComp: React.ComponentType<{ size?: number; color?: string }>,
+    idx: number,
+    danger?: boolean,
+  ) => {
+    const bg = danger ? '#FEE2E2' : idx % 2 === 0 ? tokens.tintA : tokens.tintB;
+    const fg = danger ? '#DC2626' : idx % 2 === 0 ? tokens.primary : tokens.accent;
+    return (
+      <View style={[styles.menuIcon, { backgroundColor: bg }]}>
+        <IconComp size={16} color={fg} />
+      </View>
+    );
+  };
 
   const rowGroups: {
     heading: string;
@@ -127,6 +137,7 @@ export function ProfileScreen() {
         { label: 'Reminder Settings', sub: 'Configure push & lead time', Icon: Bell, onPress: () => navigation.navigate('ReminderSettings') },
         { label: 'Invite & Earn', sub: 'Share referral rewards', Icon: Gift, onPress: () => navigation.navigate('Invite') },
         { label: t('Appearance'), sub: 'Light / Dark / System · 8 Palettes', Icon: Palette, onPress: () => setThemeOpen(true) },
+        { label: 'App Tour', sub: 'Preview the welcome & onboarding showcase', Icon: Compass, onPress: () => useUiStore.getState().setIntroSeen(false) },
         { label: t('Delete account'), sub: 'Request account erasure', Icon: Trash2, onPress: () => navigation.navigate('DeleteAccount'), danger: true },
       ],
     },
@@ -145,49 +156,72 @@ export function ProfileScreen() {
     >
       <FocusStatusBar style="auto" />
       <ResponsiveContainer maxWidth={layout.contentMaxWidth}>
-        <Card tone="elevated" style={{ marginBottom: 14, borderRadius: 22, padding: 18 }}>
+        <Text style={[styles.profilePageTitle, { color: tokens.fg }]}>Profile & Settings</Text>
+
+        <GradCard style={{ borderRadius: 26, padding: 20, paddingBottom: 42 }}>
           <View style={styles.heroRow}>
-            <Pressable onPress={handleAvatar} style={{ position: 'relative' }}>
+            <Pressable onPress={handleAvatar} style={styles.heroAvatarRing}>
               <Avatar uri={user?.avatarUrl} name={user?.name ?? 'V'} size={66} />
-              <View style={[styles.camBadge, { backgroundColor: tokens.primary }]}>
-                <Camera size={11} color={tokens.primaryFg} />
+              <View style={[styles.camBadge, { backgroundColor: '#FFFFFF' }]}>
+                <Camera size={11} color={tokens.accent} />
               </View>
             </Pressable>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={{ fontSize: 10, fontWeight: '800', letterSpacing: 1.2, color: tokens.primary }}>VELORIA MEMBER</Text>
-              <Text style={[styles.heroName, { color: tokens.fg }]} numberOfLines={1}>
+              <View style={styles.memberPill}>
+                <Text style={styles.memberPillTxt}>VELORIA MEMBER</Text>
+              </View>
+              <Text style={styles.heroName} numberOfLines={1}>
                 {user?.name ?? 'Guest'}
               </Text>
-              <Text style={[styles.heroSub, { color: tokens.mutedFg }]} numberOfLines={1}>
+              <Text style={styles.heroSub} numberOfLines={1}>
                 {user?.phone || user?.email}
               </Text>
             </View>
-            <OutlineButton
-              title={uploading ? '…' : 'Edit'}
-              onPress={() => setEditOpen(true)}
-              style={{ paddingVertical: 7, paddingHorizontal: 13, borderRadius: 12 }}
-            />
+            <Pressable onPress={() => setEditOpen(true)} style={styles.heroEditBtn}>
+              <Text style={styles.heroEditTxt}>{uploading ? '…' : 'Edit'}</Text>
+            </Pressable>
           </View>
+        </GradCard>
 
-          <View style={[styles.bentoStats, { borderTopColor: tokens.border }]}>
+        <Card
+          tone="elevated"
+          style={{
+            marginTop: -24,
+            marginHorizontal: 8,
+            marginBottom: 18,
+            borderRadius: 20,
+            paddingVertical: 14,
+            paddingHorizontal: 10,
+          }}
+        >
+          <View style={styles.bentoStats}>
             <Pressable onPress={() => navigation.navigate('Wallet')} style={styles.bentoItem}>
+              <View style={[styles.bentoIconWell, { backgroundColor: tokens.tintA }]}>
+                <Wallet size={14} color={tokens.primary} />
+              </View>
+              <Money amount={wallet?.balance ?? 0} style={{ fontSize: 15, color: tokens.fg, fontWeight: '800' }} />
               <Text style={[styles.bentoLbl, { color: tokens.mutedFg }]}>Wallet</Text>
-              <Money amount={wallet?.balance ?? 0} style={{ fontSize: 15, color: tokens.fg }} />
             </Pressable>
             <View style={[styles.bentoDiv, { backgroundColor: tokens.border }]} />
             <Pressable onPress={() => navigation.navigate('LoyaltyWallet')} style={styles.bentoItem}>
+              <View style={[styles.bentoIconWell, { backgroundColor: tokens.tintB }]}>
+                <Award size={14} color={tokens.accent} />
+              </View>
+              <Text style={[styles.bentoVal, { color: tokens.fg }]}>Tiers</Text>
               <Text style={[styles.bentoLbl, { color: tokens.mutedFg }]}>Rewards</Text>
-              <Text style={[styles.bentoVal, { color: tokens.primary }]}>Tiers</Text>
             </Pressable>
             <View style={[styles.bentoDiv, { backgroundColor: tokens.border }]} />
             <Pressable onPress={() => navigation.navigate('Memberships')} style={styles.bentoItem}>
-              <Text style={[styles.bentoLbl, { color: tokens.mutedFg }]}>VIP Club</Text>
+              <View style={[styles.bentoIconWell, { backgroundColor: tokens.tintC }]}>
+                <Crown size={14} color={tokens.goldInk} />
+              </View>
               <Text style={[styles.bentoVal, { color: tokens.fg }]}>Perks</Text>
+              <Text style={[styles.bentoLbl, { color: tokens.mutedFg }]}>VIP Club</Text>
             </Pressable>
           </View>
         </Card>
 
-      <Card tone="subtle" style={{ marginBottom: 16 }}>
+      <Card tone="elevated" style={{ marginBottom: 16, borderRadius: 18 }}>
         <Text style={[styles.secLbl, { color: tokens.mutedFg }]}>{t('Language')}</Text>
         <SegmentedControl
           options={LANGUAGES.map((l) => ({ key: l.code, label: l.native }))}
@@ -201,7 +235,7 @@ export function ProfileScreen() {
           {grp.rows.map(({ label, sub, Icon, onPress, danger }, idx) => (
             <ListRow
               key={label}
-              leading={iconBadge(Icon)}
+              leading={iconBadge(Icon, idx, danger)}
               title={label}
               subtitle={sub}
               danger={danger}
@@ -585,21 +619,25 @@ export function CustomerDeleteAccountScreen() {
 
 const styles = StyleSheet.create({
   scroll: { padding: 16, paddingBottom: 40 },
+  profilePageTitle: { fontFamily: SERIF_FONT, fontSize: 27, fontWeight: '700', letterSpacing: -0.4, marginBottom: 14 },
   heroRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  heroAvatarRing: { position: 'relative', borderWidth: 2, borderColor: 'rgba(255,255,255,0.85)', borderRadius: 999, padding: 2 },
   camBadge: { position: 'absolute', bottom: 0, right: 0, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  heroName: { fontSize: 20, fontWeight: '800', letterSpacing: -0.3, marginTop: 2 },
-  heroSub: { fontSize: 12, marginTop: 2 },
+  memberPill: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.18)', marginBottom: 4 },
+  memberPillTxt: { color: '#FFE8F1', fontSize: 9.5, fontWeight: '800', letterSpacing: 1, includeFontPadding: false },
+  heroName: { fontFamily: SERIF_FONT, fontSize: 22, fontWeight: '700', letterSpacing: -0.3, color: '#FFFFFF' },
+  heroSub: { fontSize: 12.5, marginTop: 2, color: 'rgba(255,255,255,0.85)' },
+  heroEditBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.20)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)' },
+  heroEditTxt: { color: '#FFFFFF', fontSize: 12.5, fontWeight: '800', includeFontPadding: false },
   bentoStats: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderTopWidth: StyleSheet.hairlineWidth,
-    marginTop: 16,
-    paddingTop: 14,
   },
-  bentoItem: { flex: 1, alignItems: 'center', gap: 3 },
-  bentoDiv: { width: StyleSheet.hairlineWidth, height: 28 },
-  bentoLbl: { fontSize: 11, fontWeight: '600' },
-  bentoVal: { fontSize: 14, fontWeight: '800' },
+  bentoItem: { flex: 1, alignItems: 'center', gap: 4 },
+  bentoIconWell: { width: 32, height: 32, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
+  bentoDiv: { width: StyleSheet.hairlineWidth, height: 36 },
+  bentoLbl: { fontSize: 11, fontWeight: '600', includeFontPadding: false },
+  bentoVal: { fontSize: 14.5, fontWeight: '800', includeFontPadding: false },
   secLbl: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 8 },
   langRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   menuRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },

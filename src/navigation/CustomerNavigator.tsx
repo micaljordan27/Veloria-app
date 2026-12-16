@@ -1,10 +1,9 @@
 import * as React from 'react';
-import { StyleSheet, View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Calendar, Compass, Home, ShoppingBag, User } from 'lucide-react-native';
-import { useTheme } from '../components/theme/ThemeProvider';
-import { useRealtimeCustomer, useResponsiveLayout } from '../hooks';
+import { FloatingTabBar } from './FloatingTabBar';
+import { useRealtimeCustomer } from '../hooks';
 import { useShopStore } from '../store';
 import type { CustomerStackParamList, CustomerTabParamList } from '../types/navigation';
 import { HomeScreen } from '../screens/customer/HomeScreen';
@@ -53,27 +52,12 @@ const Tab = createBottomTabNavigator<CustomerTabParamList>();
 const Stack = createNativeStackNavigator<CustomerStackParamList>();
 
 function CustomerTabs() {
-  const { tokens } = useTheme();
-  const layout = useResponsiveLayout();
   const cartCount = useShopStore((s) => s.cartCount);
 
   return (
     <Tab.Navigator
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: tokens.primary,
-        tabBarInactiveTintColor: tokens.mutedFg,
-        tabBarStyle: {
-          backgroundColor: tokens.card,
-          borderTopColor: tokens.border,
-          borderTopWidth: StyleSheet.hairlineWidth,
-          height: layout.tabBarHeight + 4,
-          paddingBottom: layout.tabBarBottomPadding,
-          paddingTop: 6,
-        },
-        tabBarItemStyle: { minWidth: 0, paddingHorizontal: 2 },
-        tabBarLabelStyle: { fontSize: layout.isCompact ? 10 : 11, fontWeight: '700', marginTop: 2 },
-      }}
+      tabBar={(props) => <FloatingTabBar {...props} />}
+      screenOptions={{ headerShown: false }}
     >
       <Tab.Screen
         name="HomeTab"
@@ -81,10 +65,7 @@ function CustomerTabs() {
         options={{
           title: 'Home',
           tabBarIcon: ({ color, size, focused }) => (
-            <View style={{ alignItems: 'center' }}>
-              {focused && <View style={{ width: 20, height: 2.5, borderRadius: 2, backgroundColor: tokens.primary, marginBottom: 3 }} />}
-              <Home size={Math.min(size, 20)} color={color} strokeWidth={focused ? 2.3 : 1.9} />
-            </View>
+            <Home size={Math.min(size, 20)} color={color} strokeWidth={focused ? 2.4 : 1.85} />
           ),
         }}
       />
@@ -94,10 +75,7 @@ function CustomerTabs() {
         options={{
           title: 'Discover',
           tabBarIcon: ({ color, size, focused }) => (
-            <View style={{ alignItems: 'center' }}>
-              {focused && <View style={{ width: 20, height: 2.5, borderRadius: 2, backgroundColor: tokens.primary, marginBottom: 3 }} />}
-              <Compass size={Math.min(size, 20)} color={color} strokeWidth={focused ? 2.3 : 1.9} />
-            </View>
+            <Compass size={Math.min(size, 20)} color={color} strokeWidth={focused ? 2.4 : 1.85} />
           ),
         }}
       />
@@ -107,12 +85,8 @@ function CustomerTabs() {
         options={{
           title: 'Shop',
           tabBarBadge: cartCount > 0 ? cartCount : undefined,
-          tabBarBadgeStyle: { backgroundColor: tokens.accent, color: '#FFFFFF', fontSize: 10, fontWeight: '800' },
           tabBarIcon: ({ color, size, focused }) => (
-            <View style={{ alignItems: 'center' }}>
-              {focused && <View style={{ width: 20, height: 2.5, borderRadius: 2, backgroundColor: tokens.primary, marginBottom: 3 }} />}
-              <ShoppingBag size={Math.min(size, 20)} color={color} strokeWidth={focused ? 2.3 : 1.9} />
-            </View>
+            <ShoppingBag size={Math.min(size, 20)} color={color} strokeWidth={focused ? 2.4 : 1.85} />
           ),
         }}
       />
@@ -122,10 +96,7 @@ function CustomerTabs() {
         options={{
           title: 'Bookings',
           tabBarIcon: ({ color, size, focused }) => (
-            <View style={{ alignItems: 'center' }}>
-              {focused && <View style={{ width: 20, height: 2.5, borderRadius: 2, backgroundColor: tokens.primary, marginBottom: 3 }} />}
-              <Calendar size={Math.min(size, 20)} color={color} strokeWidth={focused ? 2.3 : 1.9} />
-            </View>
+            <Calendar size={Math.min(size, 20)} color={color} strokeWidth={focused ? 2.4 : 1.85} />
           ),
         }}
       />
@@ -135,10 +106,7 @@ function CustomerTabs() {
         options={{
           title: 'Profile',
           tabBarIcon: ({ color, size, focused }) => (
-            <View style={{ alignItems: 'center' }}>
-              {focused && <View style={{ width: 20, height: 2.5, borderRadius: 2, backgroundColor: tokens.primary, marginBottom: 3 }} />}
-              <User size={Math.min(size, 20)} color={color} strokeWidth={focused ? 2.3 : 1.9} />
-            </View>
+            <User size={Math.min(size, 20)} color={color} strokeWidth={focused ? 2.4 : 1.85} />
           ),
         }}
       />
@@ -150,7 +118,7 @@ export function CustomerNavigator() {
   useRealtimeCustomer();
 
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
       <Stack.Screen name="CustomerTabs" component={CustomerTabs} />
       <Stack.Screen name="ArtistDetail" component={ArtistDetailScreen} />
       <Stack.Screen name="BookingWizard" component={BookingWizardScreen} />

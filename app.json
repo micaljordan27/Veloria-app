@@ -8,9 +8,9 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "splash": {
-      "image": "./assets/logo-mark.png",
+      "image": "./assets/logo-full.png",
       "resizeMode": "contain",
-      "backgroundColor": "#390B38"
+      "backgroundColor": "#FFFAF5"
     },
     "ios": {
       "supportsTablet": true,
@@ -24,7 +24,7 @@
     "android": {
       "package": "app.veloria.mobile",
       "adaptiveIcon": {
-        "backgroundColor": "#390B38",
+        "backgroundColor": "#EEE5FF",
         "foregroundImage": "./assets/logo-mark.png"
       },
       "permissions": [

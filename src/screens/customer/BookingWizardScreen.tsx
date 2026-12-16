@@ -2,9 +2,9 @@ import * as React from 'react';
 import { Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Calendar, Camera, Check, Clock, Home, Store } from 'lucide-react-native';
+import { Calendar, CalendarCheck, Camera, Check, Clock, Home, MapPin, Store } from 'lucide-react-native';
 import { useTheme } from '../../components/theme/ThemeProvider';
-import { Card, Chip, FadeInView, Money, OutlineButton, PressableScale, PrimaryButton, ResponsiveContainer, ScreenHeader, SkeletonCard, SkeletonList, StepProgressBar, StickyFooter, TextField } from '../../components/ui';
+import { Avatar, Card, Chip, DetailSheetSkeleton, FadeInView, FocusStatusBar, GradCard, Money, OutlineButton, PressableScale, PrimaryButton, ResponsiveContainer, ScreenHeader, StepProgressBar, StickyFooter, TextField } from '../../components/ui';
 import { AddressSheet } from '../../components/shared/AddressSheet';
 import { PaymentModal } from '../../components/shared/PaymentModal';
 import { useCustomerStore, useUiStore } from '../../store';
@@ -44,6 +44,7 @@ export function BookingWizardScreen() {
   const [addrOpen, setAddrOpen] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
   const [createdBooking, setCreatedBooking] = React.useState<Booking | null>(null);
+  const [confirmedView, setConfirmedView] = React.useState(false);
   const [payOpen, setPayOpen] = React.useState(false);
 
   useHardwareBack(
@@ -127,8 +128,8 @@ export function BookingWizardScreen() {
       if (bk.status === 'APPROVED_AWAITING_PAYMENT' && bk.depositAmount > bk.paidTotal) {
         setPayOpen(true);
       } else {
+        setConfirmedView(true);
         useUiStore.getState().toast(`Booking ${bk.ref} submitted!`, 'success');
-        navigation.navigate('CustomerTabs', { screen: 'AppointmentsTab' });
       }
     } catch (e) {
       useUiStore.getState().toast(e instanceof Error ? e.message : 'Booking failed', 'error');
@@ -141,12 +142,59 @@ export function BookingWizardScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: tokens.bg }}>
         <ScreenHeader title="Book Appointment" onBack={() => navigation.goBack()} />
-        <View style={{ paddingHorizontal: layout.horizontalPadding, paddingTop: 16 }}>
-          <ResponsiveContainer maxWidth={layout.formMaxWidth}>
-            <SkeletonCard />
-            <SkeletonList count={3} />
+        <DetailSheetSkeleton blocks={4} />
+      </View>
+    );
+  }
+
+  if (confirmedView && createdBooking) {
+    return (
+      <View style={{ flex: 1, backgroundColor: tokens.bg }}>
+        <FocusStatusBar style="light" />
+        <GradCard style={{ flex: 1, borderRadius: 0, borderWidth: 0, paddingHorizontal: layout.horizontalPadding, paddingTop: Math.max(layout.insets.top + 28, 52), paddingBottom: layout.bottomSafePadding + 24, justifyContent: 'space-between' }}>
+          <ResponsiveContainer maxWidth={layout.formMaxWidth} style={{ flex: 1, justifyContent: 'space-between' }}>
+            <FadeInView style={{ alignItems: 'center', marginTop: 18 }}>
+              <View style={styles.confirmCircleBadge}>
+                <CalendarCheck size={34} color="#FFFFFF" />
+              </View>
+              <Text style={styles.confirmTitle}>Booking Confirmed!</Text>
+              <Text style={styles.confirmSub}>
+                Your appointment #{createdBooking.ref} has been scheduled with {detail.businessName}.
+              </Text>
+            </FadeInView>
+
+            <Card tone="elevated" style={{ borderRadius: 22, padding: 18, marginVertical: 20 }}>
+              <Text style={{ fontSize: 16, fontWeight: '800', color: tokens.fg, marginBottom: 10 }}>
+                {createdBooking.services.map((s) => s.name).join(' · ') || 'Studio Session'}
+              </Text>
+              <View style={styles.confirmDetailRow}>
+                <Calendar size={15} color={tokens.accent} />
+                <Text style={{ fontSize: 13.5, fontWeight: '600', color: tokens.fg }}>
+                  {fmtDate(createdBooking.date)} · {fmtTime(createdBooking.time)}
+                </Text>
+              </View>
+              <View style={styles.confirmDetailRow}>
+                <MapPin size={15} color={tokens.accent} />
+                <Text style={{ fontSize: 13.5, fontWeight: '600', color: tokens.mutedFg, flex: 1 }} numberOfLines={1}>
+                  {createdBooking.mode === 'HOME' ? 'Doorstep Home Visit' : detail.businessName}
+                </Text>
+              </View>
+              <View style={[styles.confirmTotalRow, { borderTopColor: tokens.border }]}>
+                <Text style={{ fontSize: 13, color: tokens.mutedFg, fontWeight: '700' }}>TOTAL AMOUNT</Text>
+                <Money amount={createdBooking.quotedTotal ?? createdBooking.subtotal} style={{ fontSize: 18, color: tokens.primary }} />
+              </View>
+            </Card>
+
+            <View style={{ gap: 10 }}>
+              <PressableScale
+                onPress={() => navigation.navigate('CustomerTabs', { screen: 'AppointmentsTab' })}
+                style={styles.confirmDoneBtn}
+              >
+                <Text style={styles.confirmDoneTxt}>View My Bookings</Text>
+              </PressableScale>
+            </View>
           </ResponsiveContainer>
-        </View>
+        </GradCard>
       </View>
     );
   }
@@ -174,8 +222,43 @@ export function BookingWizardScreen() {
               total={3}
               current={step}
               labels={['Select Services', 'Date & Time Slot', 'Review & Confirm']}
-              style={{ marginBottom: 16 }}
+              style={{ marginBottom: 14 }}
             />
+            {step < 2 && (
+              <Card
+                tone="elevated"
+                style={{
+                  marginBottom: 18,
+                  padding: 13,
+                  borderRadius: 20,
+                  borderColor: tokens.border,
+                }}
+              >
+                <View style={styles.studioSummaryRow}>
+                  <View style={[styles.studioAvatarWrap, { borderColor: tokens.tintB }]}>
+                    <Avatar uri={detail.avatarUrl} name={detail.businessName} size={48} />
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={[styles.studioSummaryName, { color: tokens.fg }]} numberOfLines={1}>
+                      {detail.businessName}
+                    </Text>
+                    <View style={styles.studioLocRow}>
+                      <MapPin size={11} color={tokens.accent} />
+                      <Text style={{ fontSize: 12, color: tokens.mutedFg, fontWeight: '600' }} numberOfLines={1}>
+                        {detail.area}, {detail.city}
+                      </Text>
+                    </View>
+                  </View>
+                  <View style={[styles.studioSummaryPill, { backgroundColor: draft.serviceIds.length > 0 ? tokens.tintB : tokens.tintA }]}>
+                    <Text style={{ fontSize: 11, fontWeight: '800', color: draft.serviceIds.length > 0 ? tokens.accent : tokens.primary, includeFontPadding: false }}>
+                      {draft.serviceIds.length > 0
+                        ? `${draft.serviceIds.length} · ${totalDuration}m`
+                        : 'Select'}
+                    </Text>
+                  </View>
+                </View>
+              </Card>
+            )}
             {step === 0 && (
               <FadeInView key="wiz-0">
                 <Text style={[styles.secTitle, { color: tokens.fg }]}>Select Services</Text>
@@ -332,18 +415,20 @@ export function BookingWizardScreen() {
                     style={[
                       styles.dateCard,
                       {
-                        backgroundColor: active ? tokens.primary : tokens.card,
-                        borderColor: active ? tokens.primary : tokens.border,
+                        backgroundColor: active ? tokens.tintB : tokens.card,
+                        borderColor: active ? tokens.accent : tokens.border,
                       },
                     ]}
                   >
-                    <Text style={[styles.dateWeek, { color: active ? 'rgba(255,255,255,0.75)' : tokens.mutedFg }]}>
+                    <Text style={[styles.dateWeek, { color: active ? tokens.accent : tokens.mutedFg }]}>
                       {weekday}
                     </Text>
-                    <Text style={[styles.dateDay, { color: active ? tokens.primaryFg : tokens.fg }]}>
-                      {dayNum}
-                    </Text>
-                    <Text style={[styles.dateMonth, { color: active ? 'rgba(255,255,255,0.85)' : tokens.mutedFg }]}>
+                    <View style={[styles.dateDayCircle, { backgroundColor: active ? tokens.accent : 'transparent' }]}>
+                      <Text style={[styles.dateDay, { color: active ? '#FFFFFF' : tokens.fg }]}>
+                        {dayNum}
+                      </Text>
+                    </View>
+                    <Text style={[styles.dateMonth, { color: active ? tokens.accent : tokens.mutedFg }]}>
                       {monthTxt}
                     </Text>
                   </PressableScale>
@@ -363,28 +448,43 @@ export function BookingWizardScreen() {
                 <Text style={{ color: tokens.mutedFg }}>{slots.reason ?? 'Studio is closed on this day.'}</Text>
               </Card>
             ) : (
-              <View style={styles.slotGrid}>
-                {(slots?.slots ?? []).map((t) => {
-                  const active = draft.time === t;
-                  return (
-                    <PressableScale
-                      key={t}
-                      onPress={() => setDraft({ time: t })}
-                      style={[
-                        styles.slotPill,
-                        {
-                          width: layout.isCompact ? '48%' : '31.5%',
-                          backgroundColor: active ? tokens.primary : tokens.card,
-                          borderColor: active ? tokens.primary : tokens.border,
-                        },
-                      ]}
-                    >
-                      <Text style={{ fontSize: 12, fontWeight: '800', color: active ? tokens.primaryFg : tokens.fg }}>
-                        {fmtTime(t)}
+              <View style={{ gap: 14 }}>
+                {[
+                  { label: 'Morning', items: (slots?.slots ?? []).filter((t) => Number(t.slice(0, 2)) < 12) },
+                  { label: 'Afternoon', items: (slots?.slots ?? []).filter((t) => Number(t.slice(0, 2)) >= 12 && Number(t.slice(0, 2)) < 17) },
+                  { label: 'Evening', items: (slots?.slots ?? []).filter((t) => Number(t.slice(0, 2)) >= 17) },
+                ]
+                  .filter((grp) => grp.items.length > 0)
+                  .map((grp) => (
+                    <View key={grp.label}>
+                      <Text style={{ fontSize: 11, fontWeight: '800', color: tokens.mutedFg, letterSpacing: 0.9, marginBottom: 8, textTransform: 'uppercase' }}>
+                        {grp.label}
                       </Text>
-                    </PressableScale>
-                  );
-                })}
+                      <View style={styles.slotGrid}>
+                        {grp.items.map((t) => {
+                          const active = draft.time === t;
+                          return (
+                            <PressableScale
+                              key={t}
+                              onPress={() => setDraft({ time: t })}
+                              style={[
+                                styles.slotPill,
+                                {
+                                  width: layout.isCompact ? '48%' : '31.5%',
+                                  backgroundColor: active ? tokens.accent : tokens.card,
+                                  borderColor: active ? tokens.accent : tokens.border,
+                                },
+                              ]}
+                            >
+                              <Text style={{ fontSize: 12.5, fontWeight: '800', color: active ? '#FFFFFF' : tokens.fg, includeFontPadding: false }}>
+                                {fmtTime(t)}
+                              </Text>
+                            </PressableScale>
+                          );
+                        })}
+                      </View>
+                    </View>
+                  ))}
               </View>
             )}
 
@@ -501,6 +601,14 @@ export function BookingWizardScreen() {
       </KeyboardAvoidingView>
 
       <StickyFooter maxWidth={layout.formMaxWidth}>
+        {draft.serviceIds.length > 0 && step < 2 && (
+          <View style={styles.footerSummaryRow}>
+            <Text style={{ fontSize: 12, fontWeight: '700', color: tokens.mutedFg }}>
+              {draft.serviceIds.length} service{draft.serviceIds.length === 1 ? '' : 's'} · {totalDuration} min
+            </Text>
+            <Money amount={localSubtotal + (draft.mode === 'HOME' ? detail.homeServiceCharge : 0)} style={{ fontSize: 15 }} />
+          </View>
+        )}
         {step < 2 ? (
           <PrimaryButton
             title={step === 0 ? `Next: Pick Time (${draft.serviceIds.length})` : 'Next: Review Quote'}
@@ -533,7 +641,7 @@ export function BookingWizardScreen() {
           visible={payOpen}
           onClose={() => {
             setPayOpen(false);
-            navigation.navigate('CustomerTabs', { screen: 'AppointmentsTab' });
+            setConfirmedView(true);
           }}
           title="Pay Booking Deposit"
           subtitle={`${createdBooking.ref} · ${detail.businessName}`}
@@ -547,6 +655,11 @@ export function BookingWizardScreen() {
 
 const styles = StyleSheet.create({
   secTitle: { fontSize: 16, fontWeight: '800', marginBottom: 10, letterSpacing: -0.2 },
+  studioSummaryRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  studioAvatarWrap: { borderWidth: 2, borderRadius: 999, padding: 2 },
+  studioSummaryName: { fontSize: 15.5, fontWeight: '800', letterSpacing: -0.2 },
+  studioLocRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 3 },
+  studioSummaryPill: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
   svcName: { fontSize: 15, fontWeight: '800' },
   svcDurationRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4 },
@@ -556,14 +669,22 @@ const styles = StyleSheet.create({
   modeBtn: { flex: 1, minWidth: 130, alignItems: 'flex-start', gap: 4, padding: 14, borderRadius: 18, borderWidth: 1.5 },
   modeIconWell: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   modeTxt: { fontSize: 14, fontWeight: '800' },
-  dateCard: { width: 62, paddingVertical: 11, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  dateWeek: { fontSize: 10, fontWeight: '700', letterSpacing: 0.6 },
-  dateDay: { fontSize: 19, fontWeight: '800' },
-  dateMonth: { fontSize: 10, fontWeight: '700' },
+  dateCard: { width: 66, minHeight: 82, paddingVertical: 9, borderRadius: 18, borderWidth: 1.5, alignItems: 'center', justifyContent: 'space-between', gap: 3 },
+  dateWeek: { fontSize: 10, fontWeight: '800', letterSpacing: 0.6, includeFontPadding: false },
+  dateDayCircle: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  dateDay: { fontSize: 16, fontWeight: '800', includeFontPadding: false },
+  dateMonth: { fontSize: 9.5, fontWeight: '800', includeFontPadding: false },
   slotHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
   durPill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999 },
   slotGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  slotPill: { paddingVertical: 11, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
+  slotPill: { minHeight: 44, paddingVertical: 11, borderRadius: 999, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  confirmCircleBadge: { width: 72, height: 72, borderRadius: 36, backgroundColor: 'rgba(255,255,255,0.20)', alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
+  confirmTitle: { color: '#FFFFFF', fontSize: 28, fontWeight: '800', textAlign: 'center', letterSpacing: -0.4 },
+  confirmSub: { color: 'rgba(255,255,255,0.86)', fontSize: 14.5, textAlign: 'center', lineHeight: 21, marginTop: 8, maxWidth: 320 },
+  confirmDetailRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
+  confirmTotalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth, marginTop: 10, paddingTop: 12 },
+  confirmDoneBtn: { minHeight: 52, borderRadius: 999, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
+  confirmDoneTxt: { color: '#6A0DAD', fontSize: 15, fontWeight: '800' },
   refImg: { width: 72, height: 72, borderRadius: 12 },
   receiptHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   receiptIcon: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
@@ -572,4 +693,5 @@ const styles = StyleSheet.create({
   sumTotal: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, marginTop: 10, paddingTop: 12 },
   policyPill: { marginTop: 12, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 10 },
   couponRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
+  footerSummaryRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
 });

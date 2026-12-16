@@ -80,16 +80,16 @@ export interface StatusTone {
 }
 
 export const BOOKING_STATUS_HEX: Record<string, StatusTone> = {
-  PENDING_APPROVAL: { bg: '#FEF3C7', text: '#92400E', dot: '#F59E0B' },
-  APPROVED_AWAITING_PAYMENT: { bg: '#FEF9C3', text: '#854D0E', dot: '#EAB308' },
+  PENDING_APPROVAL: { bg: '#FFF1E6', text: '#9A3412', dot: '#F59E0B' },
+  APPROVED_AWAITING_PAYMENT: { bg: '#EEE5FF', text: '#6A0DAD', dot: '#6A0DAD' },
   CONFIRMED: { bg: '#DCFCE7', text: '#166534', dot: '#22C55E' },
-  IN_PROGRESS: { bg: '#FCE7F3', text: '#9D174D', dot: '#DC0E73' },
-  COMPLETED: { bg: '#E7E5E4', text: '#44403C', dot: '#78716C' },
-  REJECTED: { bg: '#FEE2E2', text: '#B91C1C', dot: '#EF4444' },
-  RESCHEDULE_REQUESTED: { bg: '#FFEDD5', text: '#9A3412', dot: '#F97316' },
-  CANCELLED: { bg: '#FFE4E6', text: '#BE123C', dot: '#FB7185' },
-  PAYMENT_EXPIRED: { bg: '#F5F5F4', text: '#57534E', dot: '#A8A29E' },
-  NO_SHOW: { bg: '#E4E4E7', text: '#3F3F46', dot: '#71717A' },
+  IN_PROGRESS: { bg: '#FFE8F1', text: '#EC1E79', dot: '#EC1E79' },
+  COMPLETED: { bg: '#EEE5FF', text: '#4D087F', dot: '#8B5CF6' },
+  REJECTED: { bg: '#FEE2E2', text: '#EF4444', dot: '#EF4444' },
+  RESCHEDULE_REQUESTED: { bg: '#FFF1E6', text: '#9A3412', dot: '#F97316' },
+  CANCELLED: { bg: '#FFE8F1', text: '#BE123C', dot: '#EC1E79' },
+  PAYMENT_EXPIRED: { bg: '#E5E7EB', text: '#6B7280', dot: '#6B7280' },
+  NO_SHOW: { bg: '#E5E7EB', text: '#1F1F2E', dot: '#6B7280' },
 };
 
 export const PAYMENT_STATUS_HEX: Record<string, { bg: string; text: string }> = {
@@ -189,13 +189,13 @@ export type QueueStatus = keyof typeof QUEUE_STATUS;
 export const QUEUE_ACTIVE_STATUSES: string[] = [QUEUE_STATUS.WAITING, QUEUE_STATUS.CALLED, QUEUE_STATUS.SERVING];
 
 export const QUEUE_STATUS_HEX: Record<string, StatusTone> = {
-  WAITING: { bg: '#FEF3C7', text: '#92400E', dot: '#F59E0B' },
-  CALLED: { bg: '#FEF9C3', text: '#854D0E', dot: '#EAB308' },
-  SERVING: { bg: '#FCE7F3', text: '#9D174D', dot: '#DC0E73' },
+  WAITING: { bg: '#FFF1E6', text: '#9A3412', dot: '#F59E0B' },
+  CALLED: { bg: '#EEE5FF', text: '#6A0DAD', dot: '#EC1E79' },
+  SERVING: { bg: '#FFE8F1', text: '#EC1E79', dot: '#EC1E79' },
   COMPLETED: { bg: '#DCFCE7', text: '#166534', dot: '#22C55E' },
-  SKIPPED: { bg: '#E7E5E4', text: '#44403C', dot: '#78716C' },
-  CANCELLED: { bg: '#FFE4E6', text: '#BE123C', dot: '#FB7185' },
-  NO_SHOW: { bg: '#E4E4E7', text: '#3F3F46', dot: '#71717A' },
+  SKIPPED: { bg: '#E5E7EB', text: '#6B7280', dot: '#6B7280' },
+  CANCELLED: { bg: '#FFE8F1', text: '#BE123C', dot: '#EF4444' },
+  NO_SHOW: { bg: '#E5E7EB', text: '#1F1F2E', dot: '#6B7280' },
 };
 
 export const QUEUE_STATUS_LABEL: Record<string, string> = {
@@ -268,9 +268,9 @@ export const WALLET_TX_META: Record<string, { label: string; sign: '+' | '−'; 
   BOOKING_PAYMENT: { label: 'Booking payment', sign: '−', bg: '#F3F4F6', text: '#1E2538' },
   ORDER_PAYMENT: { label: 'Order payment', sign: '−', bg: '#F3F4F6', text: '#1E2538' },
   CONSULTATION_PAYMENT: { label: 'Consultation fee', sign: '−', bg: '#F3F4F6', text: '#1E2538' },
-  LOYALTY_REWARD: { label: 'Loyalty reward', sign: '+', bg: '#F8DDE5', text: '#AB2067' },
+  LOYALTY_REWARD: { label: 'Loyalty reward', sign: '+', bg: '#FEF3C7', text: '#854D0E' },
   REFUND: { label: 'Refund', sign: '+', bg: '#F3E8FF', text: '#6B21A8' },
-  PROMO_CREDIT: { label: 'Promotional credit', sign: '+', bg: '#F8DDE5', text: '#AB2067' },
+  PROMO_CREDIT: { label: 'Promotional credit', sign: '+', bg: '#FEF3C7', text: '#854D0E' },
   REFERRAL_REWARD: { label: 'Referral reward', sign: '+', bg: '#F5E8C8', text: '#7C5D18' },
   ADJUSTMENT: { label: 'Adjustment', sign: '+', bg: '#FEF3C7', text: '#92400E' },
 };
@@ -329,10 +329,10 @@ export const MEMBERSHIP_TIER = { SILVER: 'SILVER', GOLD: 'GOLD', PLATINUM: 'PLAT
 export const PLAN_CYCLE = { MONTHLY: 'MONTHLY', QUARTERLY: 'QUARTERLY', YEARLY: 'YEARLY' } as const;
 export const CYCLE_LABEL: Record<string, string> = { MONTHLY: 'month', QUARTERLY: '3 months', YEARLY: 'year' };
 export const TIER_HEX: Record<string, { bg: string; text: string; grad: [string, string] }> = {
-  SILVER: { bg: '#E7E5E4', text: '#44403C', grad: ['#78716C', '#44403C'] },
-  GOLD: { bg: '#F5E8C8', text: '#7C5D18', grad: ['#F2E2B8', '#CCA14C'] },
-  PLATINUM: { bg: '#E5E7EB', text: '#1E2538', grad: ['#390B38', '#140F1C'] },
-  SIGNATURE: { bg: '#F9E8F1', text: '#8E104E', grad: ['#DC0E73', '#390B38'] },
+  SILVER: { bg: '#EEE5FF', text: '#6A0DAD', grad: ['#6A0DAD', '#8B5CF6'] },
+  GOLD: { bg: '#FFF1E6', text: '#946810', grad: ['#E6B454', '#C08A1E'] },
+  PLATINUM: { bg: '#FFE8F1', text: '#EC1E79', grad: ['#6A0DAD', '#EC1E79'] },
+  SIGNATURE: { bg: '#1F1F2E', text: '#E6B454', grad: ['#4A0875', '#EC1E79'] },
 };
 
 export const REFERRAL_TARGET = { CUSTOMER: 'CUSTOMER', ARTIST: 'ARTIST' } as const;
@@ -397,7 +397,7 @@ export const CONSULTATION_STATUS_LABEL: Record<string, string> = {
 export const CONSULTATION_STATUS_HEX: Record<string, StatusTone> = {
   REQUESTED: { bg: '#FEF3C7', text: '#92400E', dot: '#F59E0B' },
   SCHEDULED: { bg: '#FEF9C3', text: '#854D0E', dot: '#EAB308' },
-  IN_REVIEW: { bg: '#FCE7F3', text: '#9D174D', dot: '#DC0E73' },
+  IN_REVIEW: { bg: '#FEF3C7', text: '#92400E', dot: '#CA8A04' },
   COMPLETED: { bg: '#E7E5E4', text: '#44403C', dot: '#78716C' },
   DECLINED: { bg: '#FEE2E2', text: '#B91C1C', dot: '#EF4444' },
   CANCELLED: { bg: '#FFE4E6', text: '#BE123C', dot: '#FB7185' },

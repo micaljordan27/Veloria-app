@@ -50,6 +50,9 @@ interface UiState {
   openLocSheet: () => void;
   closeLocSheet: () => void;
 
+  introSeen: boolean;
+  setIntroSeen: (seen: boolean) => void;
+
   toasts: ToastItem[];
   toast: (msg: string, type?: ToastItem['type']) => void;
   dismissToast: (id: number) => void;
@@ -71,6 +74,9 @@ export const useUiStore = create<UiState>()(
       locSheetOpen: false,
       openLocSheet: () => set({ locSheetOpen: true }),
       closeLocSheet: () => set({ locSheetOpen: false }),
+
+      introSeen: false,
+      setIntroSeen: (introSeen) => set({ introSeen }),
 
       toasts: [],
       toast: (msg, type = 'success') => {
@@ -113,7 +119,7 @@ export const useUiStore = create<UiState>()(
     {
       name: 'veloria.ui',
       storage: createJSONStorage(() => asyncStorageAdapter),
-      partialize: (s) => ({ themeMode: s.themeMode, palette: s.palette }),
+      partialize: (s) => ({ themeMode: s.themeMode, palette: s.palette, introSeen: s.introSeen }),
     },
   ),
 );

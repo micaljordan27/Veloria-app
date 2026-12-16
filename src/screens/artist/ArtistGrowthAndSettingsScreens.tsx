@@ -21,6 +21,7 @@ import {
   Wallet,
 } from 'lucide-react-native';
 import { useTheme } from '../../components/theme/ThemeProvider';
+import { SERIF_FONT } from '../../config/theme';
 import { AppearanceSection } from '../../components/theme/AppearanceSection';
 import {
   Avatar,
@@ -28,6 +29,7 @@ import {
   Card,
   Chip,
   ConfirmDialog,
+  DetailSheetSkeleton,
   EmptyState,
   FocusStatusBar,
   GradCard,
@@ -306,7 +308,7 @@ export function LoyaltyManagerScreen() {
                 onValueChange={(active) => void saveProgram({ active })}
               />
             </View>
-            <Text style={{ color: '#F2E2B8', fontSize: 13, marginTop: 6 }}>
+            <Text style={{ color: '#FFE8F1', fontSize: 13, marginTop: 6 }}>
               {stats?.members ?? 0} Members · {stats?.pointsOutstanding ?? 0} Outstanding Pts
             </Text>
           </GradCard>
@@ -397,7 +399,7 @@ export function MembershipsManagerScreen() {
       >
         <ResponsiveContainer>
           <GradCard style={{ marginBottom: 14 }}>
-            <Text style={{ color: '#F2E2B8', fontSize: 11, fontWeight: '800' }}>MONTHLY RECURRING REVENUE</Text>
+            <Text style={{ color: '#FFE8F1', fontSize: 11, fontWeight: '800' }}>MONTHLY RECURRING REVENUE</Text>
             <Money amount={stats?.mrr ?? 0} style={{ color: '#FFFFFF', fontSize: 28, marginTop: 4 }} />
             <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 12, marginTop: 4 }}>
               {stats?.activeMembers ?? 0} Active Subscribers
@@ -464,12 +466,24 @@ export function EarningsScreen() {
         showsVerticalScrollIndicator={false}
       >
         <ResponsiveContainer>
-          <GradCard style={{ marginBottom: 14 }}>
-            <Text style={{ color: '#F2E2B8', fontSize: 11, fontWeight: '800' }}>MONTHLY REVENUE</Text>
-            <Money amount={earnings?.monthly ?? 0} style={{ color: '#FFFFFF', fontSize: 30, marginTop: 4 }} />
-            <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12, marginTop: 6 }}>
-              Weekly: {money(earnings?.weekly ?? 0)} · Pending Payout: {money(earnings?.pendingPayout ?? 0)}
-            </Text>
+          {!earnings ? (
+            <DetailSheetSkeleton blocks={3} />
+          ) : (
+          <>
+          <GradCard style={{ marginBottom: 16, borderRadius: 24, padding: 20 }}>
+            <Text style={{ color: '#FFE8F1', fontSize: 10.5, fontWeight: '800', letterSpacing: 1.2 }}>MONTHLY REVENUE</Text>
+            <Money amount={earnings.monthly ?? 0} style={{ color: '#FFFFFF', fontSize: 32, marginTop: 4 }} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.22)', marginTop: 16, paddingTop: 14 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: 'rgba(255,255,255,0.74)', fontSize: 10.5, fontWeight: '700' }}>THIS WEEK</Text>
+                <Money amount={earnings.weekly ?? 0} style={{ color: '#FFFFFF', fontSize: 16, marginTop: 2 }} />
+              </View>
+              <View style={{ width: StyleSheet.hairlineWidth, height: 28, backgroundColor: 'rgba(255,255,255,0.22)', marginHorizontal: 14 }} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: 'rgba(255,255,255,0.74)', fontSize: 10.5, fontWeight: '700' }}>PENDING PAYOUT</Text>
+                <Money amount={earnings.pendingPayout ?? 0} style={{ color: '#E6B454', fontSize: 16, marginTop: 2 }} />
+              </View>
+            </View>
           </GradCard>
 
           <GroupedList title="Recent Receipts">
@@ -487,6 +501,8 @@ export function EarningsScreen() {
               ))
             )}
           </GroupedList>
+          </>
+          )}
         </ResponsiveContainer>
       </ScrollView>
     </View>
@@ -713,7 +729,7 @@ export function SellerShopScreen() {
       >
         <ResponsiveContainer>
           <GradCard style={{ marginBottom: 14 }}>
-            <Text style={{ color: '#F2E2B8', fontSize: 11, fontWeight: '800' }}>STOREFRONT REVENUE</Text>
+            <Text style={{ color: '#FFE8F1', fontSize: 11, fontWeight: '800' }}>STOREFRONT REVENUE</Text>
             <Money amount={overview?.stats.revenue ?? 0} style={{ color: '#FFFFFF', fontSize: 28, marginTop: 4 }} />
             <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12, marginTop: 4 }}>
               {overview?.stats.activeProducts ?? 0} Active Products · {overview?.stats.ordersTotal ?? 0} Orders
@@ -936,8 +952,8 @@ export function MoreScreen() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
             <Avatar uri={session?.avatarUrl} name={session?.businessName ?? 'Studio'} size={62} />
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={{ fontSize: 10, fontWeight: '800', letterSpacing: 1.2, color: tokens.primary }}>VELORIA PRO STUDIO</Text>
-              <Text style={{ color: tokens.fg, fontSize: 19, fontWeight: '800', marginTop: 2 }} numberOfLines={1}>
+              <Text style={{ fontSize: 10, fontWeight: '800', letterSpacing: 1.2, color: tokens.goldInk }}>VELORIA PRO STUDIO</Text>
+              <Text style={{ fontFamily: SERIF_FONT, color: tokens.fg, fontSize: 21, fontWeight: '700', marginTop: 2 }} numberOfLines={1}>
                 {session?.businessName ?? 'Studio Workspace'}
               </Text>
               <Text style={{ color: tokens.mutedFg, fontSize: 12, marginTop: 2 }} numberOfLines={1}>
@@ -952,17 +968,17 @@ export function MoreScreen() {
           </View>
 
           <View style={{ flexDirection: 'row', alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: tokens.border, marginTop: 16, paddingTop: 14 }}>
-            <Pressable onPress={() => navigation.navigate('Earnings')} style={{ flex: 1, alignItems: 'center', gap: 2 }}>
+            <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Earnings')} style={{ flex: 1, minHeight: 44, justifyContent: 'center', alignItems: 'center', gap: 2 }}>
               <Text style={{ fontSize: 11, fontWeight: '600', color: tokens.mutedFg }}>Finance</Text>
-              <Text style={{ fontSize: 14, fontWeight: '800', color: tokens.primary }}>Earnings</Text>
+              <Text style={{ fontSize: 14, fontWeight: '800', color: tokens.goldInk }}>Earnings</Text>
             </Pressable>
             <View style={{ width: StyleSheet.hairlineWidth, height: 26, backgroundColor: tokens.border }} />
-            <Pressable onPress={() => navigation.navigate('ServicesManager')} style={{ flex: 1, alignItems: 'center', gap: 2 }}>
+            <Pressable accessibilityRole="button" onPress={() => navigation.navigate('ServicesManager')} style={{ flex: 1, minHeight: 44, justifyContent: 'center', alignItems: 'center', gap: 2 }}>
               <Text style={{ fontSize: 11, fontWeight: '600', color: tokens.mutedFg }}>Catalog</Text>
               <Text style={{ fontSize: 14, fontWeight: '800', color: tokens.fg }}>Services</Text>
             </Pressable>
             <View style={{ width: StyleSheet.hairlineWidth, height: 26, backgroundColor: tokens.border }} />
-            <Pressable onPress={() => navigation.navigate('WorkingHours')} style={{ flex: 1, alignItems: 'center', gap: 2 }}>
+            <Pressable accessibilityRole="button" onPress={() => navigation.navigate('WorkingHours')} style={{ flex: 1, minHeight: 44, justifyContent: 'center', alignItems: 'center', gap: 2 }}>
               <Text style={{ fontSize: 11, fontWeight: '600', color: tokens.mutedFg }}>Schedule</Text>
               <Text style={{ fontSize: 14, fontWeight: '800', color: tokens.fg }}>Hours</Text>
             </Pressable>

@@ -16,10 +16,13 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ArrowLeft, ArrowRight, Heart, MapPin, Minus, Package, Plus, Search, ShoppingBag, Sparkles, Star, Trash2 } from 'lucide-react-native';
 import { useTheme } from '../../components/theme/ThemeProvider';
+import { SERIF_FONT } from '../../config/theme';
 import {
+  BookingListSkeleton,
   BottomSheet,
   Card,
   Chip,
+  DetailSheetSkeleton,
   EmptyState,
   FadeInView,
   FocusStatusBar,
@@ -28,14 +31,16 @@ import {
   OutlineButton,
   PressableScale,
   PrimaryButton,
+  ProductDetailSkeleton,
   ResponsiveContainer,
   ScreenHeader,
   SectionHeader,
   SegmentedControl,
-  SkeletonCard,
+  ShopSkeleton,
   SkeletonList,
   StarRow,
   StatusPill,
+  StepProgressBar,
   StickyFooter,
   TextField,
 } from '../../components/ui';
@@ -51,7 +56,7 @@ import type { ShopProductCard } from '../../types/veloria';
 
 type Nav = NativeStackNavigationProp<CustomerStackParamList>;
 
-function ProductCardTile({
+const ProductCardTile = React.memo(function ProductCardTile({
   item,
   width = 166,
 }: {
@@ -81,28 +86,29 @@ function ProductCardTile({
           </View>
         )}
         {discountPct > 0 && (
-          <View style={[styles.discBadge, { backgroundColor: tokens.accent }]}>
+          <View style={[styles.discBadge, { backgroundColor: tokens.deep }]}>
             <Text style={styles.discBadgeTxt}>{discountPct}% OFF</Text>
           </View>
         )}
         <PressableScale
+          accessibilityLabel={wished ? `Remove ${item.name} from wishlist` : `Save ${item.name} to wishlist`}
           onPress={() => void toggleWishlist(item.id)}
           style={[styles.wishFloat, { backgroundColor: 'rgba(255,255,255,0.92)' }]}
         >
-          <Heart size={14} color={wished ? tokens.accent : '#6B5A68'} fill={wished ? tokens.accent : 'none'} />
+          <Heart size={15} color={wished ? '#CA8A04' : '#57534E'} fill={wished ? '#CA8A04' : 'none'} />
         </PressableScale>
       </View>
       <View style={{ padding: 12 }}>
-        <Text style={{ fontSize: 10, color: tokens.primary, fontWeight: '800', letterSpacing: 0.4, textTransform: 'uppercase' }} numberOfLines={1}>
+        <Text style={{ fontSize: 10, color: tokens.primary, fontWeight: '800', letterSpacing: 0.5, textTransform: 'uppercase' }} numberOfLines={1}>
           {item.sellerName}
         </Text>
-        <Text style={{ fontSize: 13.5, fontWeight: '800', color: tokens.fg, marginTop: 3, lineHeight: 18 }} numberOfLines={2}>
+        <Text style={{ fontSize: 14, fontWeight: '700', color: tokens.fg, marginTop: 3, lineHeight: 19, minHeight: 38 }} numberOfLines={2}>
           {item.name}
         </Text>
         <View style={styles.priceRow}>
           <Money amount={item.price} style={{ fontSize: 15 }} />
           {item.mrp && item.mrp > item.price ? (
-            <Text style={{ fontSize: 11, color: tokens.mutedFg, textDecorationLine: 'line-through' }}>
+            <Text style={{ fontSize: 11.5, color: tokens.mutedFg, textDecorationLine: 'line-through' }}>
               {money(item.mrp)}
             </Text>
           ) : null}
@@ -111,7 +117,7 @@ function ProductCardTile({
       </View>
     </Card>
   );
-}
+});
 
 export function ShopHomeScreen() {
   const { tokens } = useTheme();
@@ -143,7 +149,6 @@ export function ShopHomeScreen() {
         style={[
           styles.shopHeader,
           {
-            borderBottomColor: tokens.border,
             paddingTop: layout.headerTopPadding,
             paddingHorizontal: layout.horizontalPadding,
           },
@@ -202,6 +207,7 @@ export function ShopHomeScreen() {
         refreshControl={<RefreshControl refreshing={loading} onRefresh={loadAll} tintColor={tokens.primary} />}
       >
         <ResponsiveContainer>
+          {loading && !boot ? <ShopSkeleton /> : null}
           {(boot?.categories?.length ?? 0) > 0 && (
             <View style={{ marginBottom: 20 }}>
               <SectionHeader
@@ -233,10 +239,10 @@ export function ShopHomeScreen() {
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
                 <View style={styles.dropTag}>
-                  <Sparkles size={11} color="#F2E2B8" />
-                  <Text style={{ color: '#F2E2B8', fontSize: 10, fontWeight: '800', letterSpacing: 1 }}>ATELIER DROP</Text>
+                  <Sparkles size={11} color="#E6B454" />
+                  <Text style={{ color: '#FFE8F1', fontSize: 10, fontWeight: '800', letterSpacing: 1 }}>ATELIER DROP</Text>
                 </View>
-                <ArrowRight size={16} color="#F2E2B8" />
+                <ArrowRight size={16} color="#FFFFFF" />
               </View>
               <Text style={{ color: '#FFFFFF', fontSize: 21, fontWeight: '800', letterSpacing: -0.3 }}>
                 {boot!.banners[0].title}
@@ -341,6 +347,10 @@ export function ShopCategoryScreen() {
         data={listing?.items ?? []}
         numColumns={layout.gridColumns}
         keyExtractor={(x) => x.id}
+        initialNumToRender={8}
+        maxToRenderPerBatch={8}
+        windowSize={7}
+        removeClippedSubviews
         columnWrapperStyle={{ gap: 10, marginBottom: 12 }}
         contentContainerStyle={{
           paddingHorizontal: layout.horizontalPadding,
@@ -352,7 +362,7 @@ export function ShopCategoryScreen() {
         }}
         renderItem={({ item }) => <ProductCardTile item={item} width={tileWidth} />}
         ListEmptyComponent={
-          loading ? <SkeletonList count={3} /> : <EmptyState title="No products found" body="Try another category or filter." />
+          loading ? <ShopSkeleton /> : <EmptyState title="No products found" body="Try another category or filter." />
         }
         ListFooterComponent={
           listing?.hasMore ? (
@@ -481,12 +491,7 @@ export function ShopProductScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: tokens.bg }}>
         <ScreenHeader title="Product" onBack={() => navigation.goBack()} />
-        <View style={{ paddingHorizontal: layout.horizontalPadding, paddingTop: 16 }}>
-          <ResponsiveContainer>
-            <SkeletonCard style={{ marginBottom: 12 }} />
-            <SkeletonList count={2} />
-          </ResponsiveContainer>
-        </View>
+        <ProductDetailSkeleton />
       </View>
     );
   }
@@ -537,11 +542,19 @@ export function ShopProductScreen() {
               },
             ]}
           >
-            <PressableScale onPress={() => navigation.goBack()} style={styles.glassBtn}>
+            <PressableScale
+              accessibilityLabel="Go back"
+              onPress={() => navigation.goBack()}
+              style={styles.glassBtn}
+            >
               <ArrowLeft size={19} color="#FFFFFF" />
             </PressableScale>
-            <PressableScale onPress={() => void toggleWishlist(detail.product.id)} style={styles.glassBtn}>
-              <Heart size={19} color={wished ? '#F06A9E' : '#FFFFFF'} fill={wished ? '#F06A9E' : 'none'} />
+            <PressableScale
+              accessibilityLabel={wished ? 'Remove from wishlist' : 'Save to wishlist'}
+              onPress={() => void toggleWishlist(detail.product.id)}
+              style={styles.glassBtn}
+            >
+              <Heart size={19} color={wished ? '#EC1E79' : '#FFFFFF'} fill={wished ? '#EC1E79' : 'none'} />
             </PressableScale>
           </View>
 
@@ -552,7 +565,7 @@ export function ShopProductScreen() {
               </View>
             ) : <View />}
             <View style={styles.heroStarPill}>
-              <Star size={12} color="#F2E2B8" fill="#F2E2B8" />
+              <Star size={12} color="#E6B454" fill="#E6B454" />
               <Text style={styles.heroStarTxt}>
                 {detail.product.rating.toFixed(1)} ({detail.product.reviewCount})
               </Text>
@@ -626,12 +639,24 @@ export function ShopProductScreen() {
                 </Text>
               </View>
               <View style={[styles.stepperPill, { backgroundColor: tokens.muted, borderColor: tokens.border }]}>
-                <Pressable onPress={() => setQty((n) => Math.max(1, n - 1))} style={styles.stepTouch}>
-                  <Minus size={14} color={tokens.fg} />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Decrease quantity"
+                  hitSlop={6}
+                  onPress={() => setQty((n) => Math.max(1, n - 1))}
+                  style={styles.stepTouch}
+                >
+                  <Minus size={15} color={tokens.fg} />
                 </Pressable>
-                <Text style={{ fontSize: 15, fontWeight: '800', color: tokens.fg, minWidth: 26, textAlign: 'center' }}>{qty}</Text>
-                <Pressable onPress={() => setQty((n) => Math.min(activeVar?.stock ?? 10, n + 1))} style={styles.stepTouch}>
-                  <Plus size={14} color={tokens.fg} />
+                <Text style={{ fontSize: 15, fontWeight: '800', color: tokens.fg, minWidth: 28, textAlign: 'center' }}>{qty}</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Increase quantity"
+                  hitSlop={6}
+                  onPress={() => setQty((n) => Math.min(activeVar?.stock ?? 10, n + 1))}
+                  style={styles.stepTouch}
+                >
+                  <Plus size={15} color={tokens.fg} />
                 </Pressable>
               </View>
             </View>
@@ -993,12 +1018,13 @@ export function ShopOrdersScreen() {
       >
         <ResponsiveContainer>
           {loading ? (
-            <SkeletonList count={3} />
+            <BookingListSkeleton count={4} />
           ) : orders.length === 0 ? (
             <EmptyState icon="Package" title="No orders yet" body="Your beauty marketplace orders will appear here." />
           ) : (
-            orders.map((o) => (
-              <Card key={o.id} onPress={() => navigation.navigate('ShopOrderDetail', { id: o.id })} style={{ marginBottom: 12 }}>
+            orders.map((o, idx) => (
+              <FadeInView key={o.id} delay={Math.min(idx * 45, 220)}>
+              <Card tone="elevated" onPress={() => navigation.navigate('ShopOrderDetail', { id: o.id })} style={{ marginBottom: 12, borderRadius: 20 }}>
                 <View style={styles.rowBetween}>
                   <Text style={{ fontWeight: '800', color: tokens.fg, flex: 1, minWidth: 0, paddingRight: 8 }} numberOfLines={1}>
                     {o.ref}
@@ -1009,12 +1035,13 @@ export function ShopOrdersScreen() {
                   {fmtDate(o.placedAt)} · {o.itemCount} item(s)
                 </Text>
                 <View style={[styles.rowBetween, { marginTop: 10 }]}>
-                  <Text style={{ fontSize: 12, color: tokens.fg, flex: 1, minWidth: 0, paddingRight: 8 }} numberOfLines={1}>
+                  <Text style={{ fontSize: 13, fontWeight: '600', color: tokens.fg, flex: 1, minWidth: 0, paddingRight: 8 }} numberOfLines={1}>
                     {o.items[0]?.name}
                   </Text>
-                  <Money amount={o.grandTotal} />
+                  <Money amount={o.grandTotal} style={{ fontSize: 15 }} />
                 </View>
               </Card>
+              </FadeInView>
             ))
           )}
         </ResponsiveContainer>
@@ -1049,15 +1076,13 @@ export function ShopOrderDetailScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: tokens.bg }}>
         <ScreenHeader title="Order Detail" onBack={() => navigation.goBack()} />
-        <View style={{ paddingHorizontal: layout.horizontalPadding, paddingTop: 16 }}>
-          <ResponsiveContainer>
-            <SkeletonCard />
-            <SkeletonList count={2} />
-          </ResponsiveContainer>
-        </View>
+        <DetailSheetSkeleton blocks={3} />
       </View>
     );
   }
+
+  const orderSteps = ['PLACED', 'CONFIRMED', 'PACKED', 'SHIPPED', 'DELIVERED'];
+  const orderStepIdx = orderSteps.indexOf(detail.status);
 
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
@@ -1071,14 +1096,22 @@ export function ShopOrderDetailScreen() {
         showsVerticalScrollIndicator={false}
       >
         <ResponsiveContainer maxWidth={layout.contentMaxWidth}>
-          <Card style={{ marginBottom: 12 }}>
+          <Card tone="elevated" style={{ marginBottom: 14, borderRadius: 20 }}>
             <View style={styles.rowBetween}>
               <StatusPill status={detail.status} tone={SHOP_ORDER_STATUS_HEX[detail.status]} />
-              <Money amount={detail.grandTotal} style={{ fontSize: 18 }} />
+              <Money amount={detail.grandTotal} style={{ fontSize: 20 }} />
             </View>
             <Text style={{ fontSize: 12, color: tokens.mutedFg, marginTop: 8 }}>
               Payment: {detail.paymentMethod} · {detail.payStatus}
             </Text>
+            {orderStepIdx >= 0 && (
+              <StepProgressBar
+                total={5}
+                current={orderStepIdx}
+                labels={['Placed', 'Confirmed', 'Packed', 'Shipped', 'Delivered']}
+                style={{ marginTop: 16 }}
+              />
+            )}
           </Card>
 
           {detail.items.map((it) => (
@@ -1145,52 +1178,52 @@ export function ShopOrderDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  shopHeader: { paddingBottom: 12, borderBottomWidth: StyleSheet.hairlineWidth },
-  shopTitle: { fontSize: 24, fontWeight: '800', letterSpacing: -0.4 },
+  shopHeader: { paddingBottom: 8 },
+  shopTitle: { fontFamily: SERIF_FONT, fontSize: 27, fontWeight: '700', letterSpacing: -0.4 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  ordersPill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 8, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth },
-  cartBtn: { width: 40, height: 40, borderRadius: 13, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
-  cartBadge: { position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
-  cartBadgeTxt: { color: '#FFFFFF', fontSize: 10, fontWeight: '800' },
-  searchBox: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: StyleSheet.hairlineWidth, borderRadius: 999, paddingHorizontal: 14, height: 44, marginTop: 12 },
-  dropTag: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.12)' },
+  ordersPill: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 42, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1 },
+  cartBtn: { width: 42, height: 42, borderRadius: 21, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  cartBadge: { position: 'absolute', top: -3, right: -3, minWidth: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  cartBadgeTxt: { color: '#FFFFFF', fontSize: 10, fontWeight: '800', includeFontPadding: false },
+  searchBox: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 999, paddingHorizontal: 14, height: 48, marginTop: 12 },
+  dropTag: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.18)' },
   scroll: { paddingVertical: 16 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  wishFloat: { position: 'absolute', top: 10, right: 10, width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  wishFloat: { position: 'absolute', top: 8, right: 8, width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   discBadge: { position: 'absolute', top: 10, left: 10, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
-  discBadgeTxt: { color: '#FFFFFF', fontSize: 9.5, fontWeight: '800', letterSpacing: 0.4 },
+  discBadgeTxt: { color: '#FFFFFF', fontSize: 10, fontWeight: '800', letterSpacing: 0.4, includeFontPadding: false },
   priceRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginVertical: 5 },
   gridWrap: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-start', gap: 10 },
   chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   productHeroBox: { width: '100%', position: 'relative', justifyContent: 'space-between' },
   floatingHeroBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   glassBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 13,
-    backgroundColor: 'rgba(16,11,17,0.52)',
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: 'rgba(15,15,20,0.58)',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.22)',
+    borderColor: 'rgba(255,255,255,0.24)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   heroBottomPills: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 38 },
   heroDiscPill: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
   heroDiscTxt: { color: '#FFFFFF', fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
-  heroStarPill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: 'rgba(16,11,17,0.68)' },
+  heroStarPill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: 'rgba(15,15,20,0.74)' },
   heroStarTxt: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
   productSheet: { marginTop: -24, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 20, paddingBottom: 20 },
   sellerChip: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth },
-  productTitle: { fontSize: 23, fontWeight: '800', marginTop: 10, letterSpacing: -0.4, lineHeight: 29 },
+  productTitle: { fontFamily: SERIF_FONT, fontSize: 25, fontWeight: '700', marginTop: 10, letterSpacing: -0.3, lineHeight: 31 },
   priceBlock: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10 },
   saveTag: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
   subLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 1, marginBottom: 8 },
-  varCard: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14, borderWidth: 1.5, minWidth: 96 },
+  varCard: { paddingHorizontal: 14, paddingVertical: 10, minHeight: 48, borderRadius: 14, borderWidth: 1.5, minWidth: 96, justifyContent: 'center' },
   qtyBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 14, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, marginTop: 16 },
   stepperPill: { flexDirection: 'row', alignItems: 'center', borderRadius: 999, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 4, paddingVertical: 3 },
-  stepTouch: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  stepTouch: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  stepBtn: { width: 28, height: 28, borderRadius: 9, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  stepBtn: { width: 36, height: 36, borderRadius: 10, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   footerInnerRow: { flexDirection: 'row', gap: 10 },
   cartLine: { flexDirection: 'row', gap: 12 },
   cartThumb: { width: 68, height: 68, borderRadius: 14 },

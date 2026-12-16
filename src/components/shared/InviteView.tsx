@@ -131,7 +131,7 @@ export function InviteView({
 const styles = StyleSheet.create({
   wrap: { padding: 16, paddingBottom: 40 },
   heroTop: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
-  heroTag: { color: '#FDE68A', fontSize: 12, fontWeight: '700', textTransform: 'uppercase' },
+  heroTag: { color: '#FFE8F1', fontSize: 12, fontWeight: '700', textTransform: 'uppercase' },
   heroTitle: { color: '#FFFFFF', fontSize: 22, fontWeight: '800' },
   heroSub: { color: 'rgba(255,255,255,0.85)', fontSize: 13, marginTop: 6, lineHeight: 19 },
   codeBox: { marginTop: 14, backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 12, padding: 12, alignItems: 'center' },

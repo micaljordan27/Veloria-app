@@ -163,7 +163,7 @@ export function OfflineBanner() {
       ]}
     >
       <View style={[styles.offlinePill, { backgroundColor: tokens.deep, borderColor: tokens.border }]}>
-        <WifiOff size={13} color="#FDE68A" />
+        <WifiOff size={13} color="#FFE8F1" />
         <Text style={styles.offlineTxt} numberOfLines={1}>
           Connection interrupted · Reconnecting live updates…
         </Text>

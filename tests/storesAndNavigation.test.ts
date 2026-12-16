@@ -10,8 +10,14 @@ afterEach(() => {
 });
 
 describe('Zustand stores and auth state', () => {
-  test('uiStore switches theme mode, palette, toasts, and heads-up push gating', () => {
+  test('uiStore switches theme mode, palette, intro onboarding flag, toasts, and heads-up push gating', () => {
     const ui = useUiStore.getState();
+    expect(ui.introSeen).toBe(false);
+    ui.setIntroSeen(true);
+    expect(useUiStore.getState().introSeen).toBe(true);
+    ui.setIntroSeen(false);
+    expect(useUiStore.getState().introSeen).toBe(false);
+
     ui.setThemeMode('dark');
     ui.setPalette('noir');
     expect(useUiStore.getState().themeMode).toBe('dark');

@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 export type PaletteId =
   | 'veloria'
   | 'rose'
@@ -46,37 +48,37 @@ export interface PaletteMeta {
 const SHARED_DARK_BASE = {
   gold: '#E6B454',
   goldInk: '#E6B454',
-  cta1: '#F5478F',
-  cta2: '#EC1E79',
-  cta3: '#C9146A',
-  deep2: '#2A0A28',
-  plumDeep: '#24071F',
+  cta1: '#6A0DAD',
+  cta2: '#B2168F',
+  cta3: '#EC1E79',
+  deep2: '#3B0764',
+  plumDeep: '#0F0F14',
 };
 
 export const PALETTES: PaletteMeta[] = [
   {
     id: 'veloria',
-    name: 'Signature',
-    tagline: 'Imperial plum · champagne & silk',
+    name: 'Veloria Signature',
+    tagline: 'Veloria purple · royal pink & cream',
     light: {
-      bg: '#FAF7F5', bg2: '#F4EEF1', card: '#FFFFFF', fg: '#1D0E1D',
-      muted: '#F1EAEF', mutedFg: '#6D5C6E', border: 'rgba(35,14,35,0.09)',
-      primary: '#4A1248', primaryStrong: '#340A33', primaryFg: '#FFFFFF',
-      accent: '#C92A6D', accentSoft: '#EC6A9F',
-      tintA: '#F3E8F4', tintB: '#FCE8F0', tintC: '#FAF0DE',
-      deep: '#2A0929', deep2: '#1C051C', plum: '#4A1248', plumDeep: '#160416',
-      cta1: '#7B1D5C', cta2: '#5A134B', cta3: '#3B0A35',
-      gold: '#C9983A', goldInk: '#7D5812',
+      bg: '#FFFAF5', bg2: '#FFE8F1', card: '#FFFFFF', fg: '#0F0F14',
+      muted: '#EEE5FF', mutedFg: '#6B7280', border: '#E5E7EB',
+      primary: '#6A0DAD', primaryStrong: '#4D087F', primaryFg: '#FFFFFF',
+      accent: '#EC1E79', accentSoft: '#FF5FA2',
+      tintA: '#EEE5FF', tintB: '#FFE8F1', tintC: '#FFF1E6',
+      deep: '#6A0DAD', deep2: '#4A0875', plum: '#EC1E79', plumDeep: '#24043D',
+      cta1: '#6A0DAD', cta2: '#B2168F', cta3: '#EC1E79',
+      gold: '#E6B454', goldInk: '#946810',
     },
     dark: {
       ...SHARED_DARK_BASE,
-      bg: '#100B11', bg2: '#18111A', card: '#1E1521', fg: '#F4EDE6',
-      muted: '#291E2D', mutedFg: '#AC98AD', border: 'rgba(255,255,255,0.10)',
-      primary: '#E8BE6E', primaryStrong: '#D4A54C', primaryFg: '#1C0E1C',
-      accent: '#F06A9E', accentSoft: '#C92A6D',
-      tintA: '#2D1E31', tintB: '#361E2C', tintC: '#2D2419',
-      deep: '#2D0D2E', plum: '#531750',
-      cta1: '#9C2B74', cta2: '#781D5B', cta3: '#531242',
+      bg: '#0F0F14', bg2: '#171622', card: '#1F1F2E', fg: '#FFFAF5',
+      muted: '#2B293D', mutedFg: '#9CA3AF', border: 'rgba(255,255,255,0.12)',
+      primary: '#EC1E79', primaryStrong: '#FF5FA2', primaryFg: '#FFFFFF',
+      accent: '#FF5FA2', accentSoft: '#EC1E79',
+      tintA: '#2A1E3D', tintB: '#36192C', tintC: '#2D231B',
+      deep: '#6A0DAD', plum: '#EC1E79',
+      cta1: '#6A0DAD', cta2: '#B2168F', cta3: '#EC1E79',
     },
   },
   {
@@ -273,12 +275,15 @@ export const RADIUS = {
   pill: 999,
 } as const;
 
+export const SERIF_FONT = Platform.select({ ios: 'Georgia', android: 'serif', default: 'serif' });
+
 export const TYPE = {
-  eyebrow: { fontSize: 10.5, fontWeight: '700' as const, letterSpacing: 1.0, textTransform: 'uppercase' as const },
-  h1: { fontSize: 24, fontWeight: '800' as const, letterSpacing: -0.4, lineHeight: 30 },
+  eyebrow: { fontSize: 10.5, fontWeight: '800' as const, letterSpacing: 1.4, textTransform: 'uppercase' as const },
+  display: { fontFamily: SERIF_FONT, fontSize: 28, fontWeight: '700' as const, letterSpacing: -0.4, lineHeight: 34 },
+  h1: { fontSize: 24, fontWeight: '800' as const, letterSpacing: -0.4, lineHeight: 31 },
   h2: { fontSize: 18, fontWeight: '800' as const, letterSpacing: -0.3, lineHeight: 24 },
-  h3: { fontSize: 15, fontWeight: '700' as const, letterSpacing: -0.15, lineHeight: 20 },
-  body: { fontSize: 13.5, lineHeight: 20 },
-  caption: { fontSize: 12, lineHeight: 16 },
+  h3: { fontSize: 15.5, fontWeight: '700' as const, letterSpacing: -0.15, lineHeight: 22 },
+  body: { fontSize: 14.5, lineHeight: 22 },
+  caption: { fontSize: 12.5, lineHeight: 18 },
   tabular: { fontVariant: ['tabular-nums'] as ('tabular-nums')[] },
 };

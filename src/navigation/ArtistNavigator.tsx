@@ -1,9 +1,8 @@
 import * as React from 'react';
-import { StyleSheet, View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Calendar, ClipboardList, LayoutDashboard, Menu, MessageCircle, Ticket } from 'lucide-react-native';
-import { useTheme } from '../components/theme/ThemeProvider';
+import { FloatingTabBar } from './FloatingTabBar';
 import { useRealtimeArtist, useResponsiveLayout } from '../hooks';
 import type { ArtistStackParamList, ArtistTabParamList } from '../types/navigation';
 import {
@@ -48,26 +47,12 @@ const Tab = createBottomTabNavigator<ArtistTabParamList>();
 const Stack = createNativeStackNavigator<ArtistStackParamList>();
 
 function ArtistTabs() {
-  const { tokens } = useTheme();
   const layout = useResponsiveLayout();
   const iconSize = layout.isCompact ? 18 : 20;
   return (
     <Tab.Navigator
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: tokens.primary,
-        tabBarInactiveTintColor: tokens.mutedFg,
-        tabBarStyle: {
-          backgroundColor: tokens.card,
-          borderTopColor: tokens.border,
-          borderTopWidth: StyleSheet.hairlineWidth,
-          height: layout.tabBarHeight + 4,
-          paddingBottom: layout.tabBarBottomPadding,
-          paddingTop: 6,
-        },
-        tabBarItemStyle: { minWidth: 0, paddingHorizontal: 1 },
-        tabBarLabelStyle: { fontSize: layout.isCompact ? 9 : 10, fontWeight: '700', marginTop: 2 },
-      }}
+      tabBar={(props) => <FloatingTabBar {...props} />}
+      screenOptions={{ headerShown: false }}
     >
       <Tab.Screen
         name="DashboardTab"
@@ -75,10 +60,7 @@ function ArtistTabs() {
         options={{
           title: layout.isCompact ? 'Home' : 'Dashboard',
           tabBarIcon: ({ color, focused }) => (
-            <View style={{ alignItems: 'center' }}>
-              {focused && <View style={{ width: 18, height: 2.5, borderRadius: 2, backgroundColor: tokens.primary, marginBottom: 3 }} />}
-              <LayoutDashboard size={iconSize} color={color} strokeWidth={focused ? 2.3 : 1.9} />
-            </View>
+            <LayoutDashboard size={iconSize} color={color} strokeWidth={focused ? 2.4 : 1.85} />
           ),
         }}
       />
@@ -88,10 +70,7 @@ function ArtistTabs() {
         options={{
           title: 'Bookings',
           tabBarIcon: ({ color, focused }) => (
-            <View style={{ alignItems: 'center' }}>
-              {focused && <View style={{ width: 18, height: 2.5, borderRadius: 2, backgroundColor: tokens.primary, marginBottom: 3 }} />}
-              <ClipboardList size={iconSize} color={color} strokeWidth={focused ? 2.3 : 1.9} />
-            </View>
+            <ClipboardList size={iconSize} color={color} strokeWidth={focused ? 2.4 : 1.85} />
           ),
         }}
       />
@@ -101,10 +80,7 @@ function ArtistTabs() {
         options={{
           title: 'Queue',
           tabBarIcon: ({ color, focused }) => (
-            <View style={{ alignItems: 'center' }}>
-              {focused && <View style={{ width: 18, height: 2.5, borderRadius: 2, backgroundColor: tokens.primary, marginBottom: 3 }} />}
-              <Ticket size={iconSize} color={color} strokeWidth={focused ? 2.3 : 1.9} />
-            </View>
+            <Ticket size={iconSize} color={color} strokeWidth={focused ? 2.4 : 1.85} />
           ),
         }}
       />
@@ -114,10 +90,7 @@ function ArtistTabs() {
         options={{
           title: 'Calendar',
           tabBarIcon: ({ color, focused }) => (
-            <View style={{ alignItems: 'center' }}>
-              {focused && <View style={{ width: 18, height: 2.5, borderRadius: 2, backgroundColor: tokens.primary, marginBottom: 3 }} />}
-              <Calendar size={iconSize} color={color} strokeWidth={focused ? 2.3 : 1.9} />
-            </View>
+            <Calendar size={iconSize} color={color} strokeWidth={focused ? 2.4 : 1.85} />
           ),
         }}
       />
@@ -127,10 +100,7 @@ function ArtistTabs() {
         options={{
           title: 'Inbox',
           tabBarIcon: ({ color, focused }) => (
-            <View style={{ alignItems: 'center' }}>
-              {focused && <View style={{ width: 18, height: 2.5, borderRadius: 2, backgroundColor: tokens.primary, marginBottom: 3 }} />}
-              <MessageCircle size={iconSize} color={color} strokeWidth={focused ? 2.3 : 1.9} />
-            </View>
+            <MessageCircle size={iconSize} color={color} strokeWidth={focused ? 2.4 : 1.85} />
           ),
         }}
       />
@@ -140,10 +110,7 @@ function ArtistTabs() {
         options={{
           title: 'More',
           tabBarIcon: ({ color, focused }) => (
-            <View style={{ alignItems: 'center' }}>
-              {focused && <View style={{ width: 18, height: 2.5, borderRadius: 2, backgroundColor: tokens.primary, marginBottom: 3 }} />}
-              <Menu size={iconSize} color={color} strokeWidth={focused ? 2.3 : 1.9} />
-            </View>
+            <Menu size={iconSize} color={color} strokeWidth={focused ? 2.4 : 1.85} />
           ),
         }}
       />
@@ -155,7 +122,7 @@ export function ArtistNavigator() {
   useRealtimeArtist();
 
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
       <Stack.Screen name="ArtistTabs" component={ArtistTabs} />
       <Stack.Screen name="BookingDetail" component={BookingDetailScreen} />
       <Stack.Screen name="ManualBooking" component={ManualBookingScreen} />
