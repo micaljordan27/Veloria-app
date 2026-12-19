@@ -1,5 +1,6 @@
 import * as React from 'react';
 import {
+  ActivityIndicator,
   FlatList,
   Image,
   KeyboardAvoidingView,
@@ -14,7 +15,24 @@ import {
 import { useNavigation, useRoute, useScrollToTop, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { LinearGradient } from 'expo-linear-gradient';
-import { ArrowLeft, ArrowRight, Heart, MapPin, Minus, Package, Plus, Search, ShoppingBag, Sparkles, Star, Trash2 } from 'lucide-react-native';
+import {
+  ArrowLeft,
+  ArrowRight,
+  BadgeCheck,
+  Heart,
+  Lock,
+  MapPin,
+  Minus,
+  Package,
+  Plus,
+  Search,
+  ShieldCheck,
+  ShoppingBag,
+  Sparkles,
+  Star,
+  Trash2,
+  Truck,
+} from 'lucide-react-native';
 import { useTheme } from '../../components/theme/ThemeProvider';
 import { SERIF_FONT } from '../../config/theme';
 import {
@@ -43,6 +61,7 @@ import {
   StepProgressBar,
   StickyFooter,
   TextField,
+  useReduceMotion,
 } from '../../components/ui';
 import { AddressSheet } from '../../components/shared/AddressSheet';
 import { PaymentModal } from '../../components/shared/PaymentModal';
@@ -63,7 +82,7 @@ const ProductCardTile = React.memo(function ProductCardTile({
   item: ShopProductCard;
   width?: number | '48%';
 }) {
-  const { tokens } = useTheme();
+  const { tokens, isDark } = useTheme();
   const navigation = useNavigation<Nav>();
   const wishlistIds = useShopStore((s) => s.wishlistIds);
   const toggleWishlist = useShopStore((s) => s.toggleWishlist);
@@ -75,53 +94,74 @@ const ProductCardTile = React.memo(function ProductCardTile({
     <Card
       tone="elevated"
       onPress={() => navigation.navigate('ShopProduct', { id: item.id })}
-      style={{ width, padding: 0, overflow: 'hidden', borderRadius: 20 }}
+      style={{
+        width,
+        padding: 0,
+        overflow: 'hidden',
+        borderRadius: 22,
+        borderColor: isDark ? tokens.border : 'rgba(15,15,20,0.04)',
+        shadowColor: '#0F0F14',
+        shadowOpacity: 0.05,
+        shadowRadius: 14,
+        shadowOffset: { width: 0, height: 5 },
+        elevation: 2,
+      }}
     >
-      <View style={{ position: 'relative', backgroundColor: tokens.muted }}>
-        {uri ? (
-          <Image source={{ uri }} style={{ width: '100%', height: 154 }} resizeMode="cover" />
-        ) : (
-          <View style={{ width: '100%', height: 154, backgroundColor: tokens.tintA, alignItems: 'center', justifyContent: 'center' }}>
-            <ShoppingBag size={28} color={tokens.primary} />
-          </View>
-        )}
-        {discountPct > 0 && (
-          <View style={[styles.discBadge, { backgroundColor: tokens.deep }]}>
-            <Text style={styles.discBadgeTxt}>{discountPct}% OFF</Text>
-          </View>
-        )}
-        <PressableScale
-          accessibilityLabel={wished ? `Remove ${item.name} from wishlist` : `Save ${item.name} to wishlist`}
-          onPress={() => void toggleWishlist(item.id)}
-          style={[styles.wishFloat, { backgroundColor: 'rgba(255,255,255,0.92)' }]}
-        >
-          <Heart size={15} color={wished ? '#CA8A04' : '#57534E'} fill={wished ? '#CA8A04' : 'none'} />
-        </PressableScale>
+      <View style={{ padding: 8, paddingBottom: 0 }}>
+        <View style={{ position: 'relative', borderRadius: 16, overflow: 'hidden', backgroundColor: tokens.muted }}>
+          {uri ? (
+            <Image source={{ uri }} style={{ width: '100%', height: 146 }} resizeMode="cover" />
+          ) : (
+            <View style={{ width: '100%', height: 146, backgroundColor: isDark ? tokens.tintA : '#EEE5FF', alignItems: 'center', justifyContent: 'center' }}>
+              <ShoppingBag size={28} color={tokens.primary} />
+            </View>
+          )}
+          {discountPct > 0 ? (
+            <View style={[styles.discBadge, { backgroundColor: tokens.accent }]}>
+              <Text style={styles.discBadgeTxt}>{discountPct}% OFF</Text>
+            </View>
+          ) : null}
+          <PressableScale
+            accessibilityLabel={wished ? `Remove ${item.name} from wishlist` : `Save ${item.name} to wishlist`}
+            onPress={() => void toggleWishlist(item.id)}
+            style={[styles.wishFloat, { backgroundColor: 'rgba(255,255,255,0.92)' }]}
+          >
+            <Heart size={14} color={wished ? '#EC1E79' : '#57534E'} fill={wished ? '#EC1E79' : 'none'} />
+          </PressableScale>
+        </View>
       </View>
-      <View style={{ padding: 12 }}>
+      <View style={{ padding: 12, paddingTop: 10 }}>
         <Text style={{ fontSize: 10, color: tokens.primary, fontWeight: '800', letterSpacing: 0.5, textTransform: 'uppercase' }} numberOfLines={1}>
           {item.sellerName}
         </Text>
-        <Text style={{ fontSize: 14, fontWeight: '700', color: tokens.fg, marginTop: 3, lineHeight: 19, minHeight: 38 }} numberOfLines={2}>
+        <Text style={{ fontSize: 13.5, fontWeight: '700', color: tokens.fg, marginTop: 3, lineHeight: 18, minHeight: 36 }} numberOfLines={2}>
           {item.name}
         </Text>
-        <View style={styles.priceRow}>
-          <Money amount={item.price} style={{ fontSize: 15 }} />
-          {item.mrp && item.mrp > item.price ? (
-            <Text style={{ fontSize: 11.5, color: tokens.mutedFg, textDecorationLine: 'line-through' }}>
-              {money(item.mrp)}
-            </Text>
-          ) : null}
+        <View style={{ marginTop: 4 }}>
+          <StarRow rating={item.rating} count={item.reviewCount} />
         </View>
-        <StarRow rating={item.rating} count={item.reviewCount} />
+        <View style={styles.tileFooterRow}>
+          <View style={styles.priceRow}>
+            <Money amount={item.price} style={{ fontSize: 15, fontWeight: '800', color: tokens.fg }} />
+            {item.mrp && item.mrp > item.price ? (
+              <Text style={{ fontSize: 11, color: tokens.mutedFg, textDecorationLine: 'line-through' }}>
+                {money(item.mrp)}
+              </Text>
+            ) : null}
+          </View>
+          <View style={[styles.tileAddCircle, { backgroundColor: tokens.primary }]}>
+            <Plus size={14} color="#FFFFFF" strokeWidth={2.6} />
+          </View>
+        </View>
       </View>
     </Card>
   );
 });
 
 export function ShopHomeScreen() {
-  const { tokens } = useTheme();
+  const { tokens, isDark } = useTheme();
   const layout = useResponsiveLayout();
+  const reduceMotion = useReduceMotion();
   const navigation = useNavigation<Nav>();
   const scrollRef = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
   useScrollToTop(scrollRef);
@@ -132,6 +172,12 @@ export function ShopHomeScreen() {
   const loadCart = useShopStore((s) => s.loadCart);
   const loadWishlist = useShopStore((s) => s.loadWishlist);
 
+  const [bannerIdx, setBannerIdx] = React.useState(0);
+  const bannerScrollRef = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const bannerPausedRef = React.useRef(false);
+  const bannerVisualIdxRef = React.useRef(1);
+  const bannerResetTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const loadAll = React.useCallback(async () => {
     await Promise.all([loadBoot(true), loadCart(), loadWishlist()]);
   }, [loadBoot, loadCart, loadWishlist]);
@@ -141,6 +187,96 @@ export function ShopHomeScreen() {
   }, [loadAll]);
 
   const tileWidth = layout.getTileWidth(layout.gridColumns, layout.horizontalPadding * 2, 10, layout.contentMaxWidth);
+  const bannerWidth = Math.min(340, Math.max(260, layout.width - layout.horizontalPadding * 2 - 20));
+  const bannerSnap = bannerWidth + 12;
+  const bannerSideInset = Math.max(layout.horizontalPadding, (layout.width - bannerWidth) / 2);
+
+  const shopSlides = React.useMemo(() => {
+    const slides: {
+      id: string;
+      tag: string;
+      title: string;
+      subtitle: string;
+      cta: string;
+      colors: [string, string, string];
+      onPress: () => void;
+    }[] = (boot?.banners ?? []).map((b, i) => ({
+      id: b.id,
+      tag: i === 0 ? 'ATELIER DROP' : 'CURATED PICK',
+      title: b.title,
+      subtitle: b.subtitle,
+      cta: 'Shop Now',
+      colors: i % 2 === 0 ? ['#6A0DAD', '#B2168F', '#EC1E79'] : ['#4C0080', '#7E22CE', '#DB2777'],
+      onPress: () => navigation.navigate('ShopCategory', { title: b.title }),
+    }));
+
+    if (slides.length < 2) {
+      slides.push(
+        {
+          id: 'shop-bridal-kits',
+          tag: 'BRIDAL KITS',
+          title: 'Artist-Curated Essentials',
+          subtitle: 'Up to 20% off salon-grade prep serums & mehndi kits.',
+          cta: 'Explore Kits',
+          colors: ['#9D174D', '#BE185D', '#EC1E79'],
+          onPress: () => navigation.navigate('ShopCategory', { title: 'Featured Drops' }),
+        },
+        {
+          id: 'shop-free-ship',
+          tag: 'MEMBER PERK',
+          title: 'Authentic Studio Formulations',
+          subtitle: 'Dispatched directly from verified VELORIA pros.',
+          cta: 'Browse All',
+          colors: ['#1E1B4B', '#4C0080', '#6A0DAD'],
+          onPress: () => navigation.navigate('ShopCategory', { title: 'All Products' }),
+        },
+      );
+    }
+    return slides;
+  }, [boot?.banners, navigation]);
+
+  const loopedShopSlides = React.useMemo(() => {
+    if (shopSlides.length <= 1) return shopSlides;
+    return [
+      { ...shopSlides[shopSlides.length - 1], id: `${shopSlides[shopSlides.length - 1].id}-clone-start` },
+      ...shopSlides,
+      { ...shopSlides[0], id: `${shopSlides[0].id}-clone-end` },
+    ];
+  }, [shopSlides]);
+
+  React.useEffect(() => {
+    if (shopSlides.length > 1) {
+      bannerVisualIdxRef.current = 1;
+      const t = setTimeout(() => {
+        bannerScrollRef.current?.scrollTo({ x: bannerSnap, animated: false });
+      }, 0);
+      return () => clearTimeout(t);
+    }
+  }, [shopSlides.length, bannerSnap]);
+
+  React.useEffect(() => {
+    const count = shopSlides.length;
+    if (reduceMotion || count <= 1) return;
+    const timer = setInterval(() => {
+      if (bannerPausedRef.current) return;
+      const nextVisual = bannerVisualIdxRef.current + 1;
+      bannerVisualIdxRef.current = nextVisual;
+      const realIdx = (nextVisual - 1 + count) % count;
+      setBannerIdx(realIdx);
+      bannerScrollRef.current?.scrollTo({ x: nextVisual * bannerSnap, animated: true });
+      if (nextVisual === count + 1) {
+        if (bannerResetTimerRef.current) clearTimeout(bannerResetTimerRef.current);
+        bannerResetTimerRef.current = setTimeout(() => {
+          bannerVisualIdxRef.current = 1;
+          bannerScrollRef.current?.scrollTo({ x: bannerSnap, animated: false });
+        }, 420);
+      }
+    }, 3800);
+    return () => {
+      clearInterval(timer);
+      if (bannerResetTimerRef.current) clearTimeout(bannerResetTimerRef.current);
+    };
+  }, [shopSlides.length, bannerSnap, reduceMotion]);
 
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
@@ -157,9 +293,9 @@ export function ShopHomeScreen() {
         <ResponsiveContainer>
           <View style={styles.rowBetween}>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={{ fontSize: 10, fontWeight: '800', letterSpacing: 1.4, color: tokens.primary }}>VELORIA APOTHECARY</Text>
+              <Text style={{ fontSize: 10, fontWeight: '800', letterSpacing: 1.4, color: tokens.accent }}>ARTIST-CURATED ESSENTIALS</Text>
               <Text style={[styles.shopTitle, { color: tokens.fg }]} numberOfLines={1}>
-                Atelier Shop
+                VELORIA Shop
               </Text>
             </View>
             <View style={styles.headerActions}>
@@ -232,26 +368,115 @@ export function ShopHomeScreen() {
             </View>
           )}
 
-          {(boot?.banners?.length ?? 0) > 0 && (
-            <GradCard
-              onPress={() => navigation.navigate('ShopCategory', { title: 'Featured Drops' })}
-              style={{ marginBottom: 22, borderRadius: 24, padding: 20 }}
+          {/* Seamless Centered Auto-Swiping Shop Banner Carousel */}
+          <View style={{ marginBottom: 24 }}>
+            <ScrollView
+              ref={bannerScrollRef}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              decelerationRate="fast"
+              snapToInterval={bannerSnap}
+              snapToAlignment="center"
+              scrollEventThrottle={16}
+              onScrollBeginDrag={() => {
+                bannerPausedRef.current = true;
+                if (bannerResetTimerRef.current) clearTimeout(bannerResetTimerRef.current);
+              }}
+              onScrollEndDrag={() => {
+                bannerPausedRef.current = false;
+              }}
+              onMomentumScrollEnd={(e) => {
+                const count = shopSlides.length;
+                if (count <= 1) return;
+                const vIdx = Math.round(e.nativeEvent.contentOffset.x / bannerSnap);
+                if (vIdx === 0) {
+                  bannerVisualIdxRef.current = count;
+                  bannerScrollRef.current?.scrollTo({ x: count * bannerSnap, animated: false });
+                  setBannerIdx(count - 1);
+                } else if (vIdx >= count + 1) {
+                  bannerVisualIdxRef.current = 1;
+                  bannerScrollRef.current?.scrollTo({ x: bannerSnap, animated: false });
+                  setBannerIdx(0);
+                } else {
+                  bannerVisualIdxRef.current = vIdx;
+                  setBannerIdx(vIdx - 1);
+                }
+              }}
+              onScroll={(e) => {
+                const count = shopSlides.length;
+                if (count <= 1) return;
+                const vIdx = Math.round(e.nativeEvent.contentOffset.x / bannerSnap);
+                const realIdx = (vIdx - 1 + count) % count;
+                if (realIdx !== bannerIdx) setBannerIdx(realIdx);
+              }}
+              style={{ flexGrow: 0, marginHorizontal: -layout.horizontalPadding }}
+              contentContainerStyle={{ paddingHorizontal: bannerSideInset, gap: 12 }}
             >
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-                <View style={styles.dropTag}>
-                  <Sparkles size={11} color="#E6B454" />
-                  <Text style={{ color: '#FFE8F1', fontSize: 10, fontWeight: '800', letterSpacing: 1 }}>ATELIER DROP</Text>
-                </View>
-                <ArrowRight size={16} color="#FFFFFF" />
-              </View>
-              <Text style={{ color: '#FFFFFF', fontSize: 21, fontWeight: '800', letterSpacing: -0.3 }}>
-                {boot!.banners[0].title}
-              </Text>
-              <Text style={{ color: 'rgba(255,255,255,0.82)', fontSize: 13, marginTop: 6, lineHeight: 19 }}>
-                {boot!.banners[0].subtitle}
-              </Text>
-            </GradCard>
-          )}
+              {loopedShopSlides.map((slide) => (
+                <Card
+                  key={slide.id}
+                  tone="elevated"
+                  onPress={slide.onPress}
+                  style={{
+                    width: bannerWidth,
+                    height: 162,
+                    padding: 0,
+                    borderRadius: 24,
+                    overflow: 'hidden',
+                    borderWidth: 0,
+                  }}
+                >
+                  <LinearGradient
+                    colors={slide.colors}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={styles.shopBannerInner}
+                  >
+                    <View style={styles.rowBetween}>
+                      <View style={styles.dropTag}>
+                        <Sparkles size={11} color="#E6B454" />
+                        <Text style={{ color: '#FFE8F1', fontSize: 10, fontWeight: '800', letterSpacing: 1 }}>
+                          {slide.tag}
+                        </Text>
+                      </View>
+                      <ArrowRight size={16} color="#FFFFFF" />
+                    </View>
+                    <View>
+                      <Text style={{ color: '#FFFFFF', fontSize: 19, fontWeight: '800', letterSpacing: -0.3 }} numberOfLines={1}>
+                        {slide.title}
+                      </Text>
+                      <Text style={{ color: 'rgba(255,255,255,0.86)', fontSize: 12.5, marginTop: 3, lineHeight: 17 }} numberOfLines={2}>
+                        {slide.subtitle}
+                      </Text>
+                    </View>
+                    <View style={styles.shopBannerCta}>
+                      <Text style={{ color: slide.colors[0], fontSize: 11.5, fontWeight: '800' }}>{slide.cta}</Text>
+                      <ArrowRight size={11} color={slide.colors[0]} />
+                    </View>
+                  </LinearGradient>
+                </Card>
+              ))}
+            </ScrollView>
+            <View style={styles.shopDotsRow}>
+              {shopSlides.map((s, i) => (
+                <View
+                  key={`shop-dot-${s.id}`}
+                  style={[
+                    styles.shopDot,
+                    {
+                      width: i === bannerIdx ? 18 : 6,
+                      backgroundColor:
+                        i === bannerIdx
+                          ? tokens.primary
+                          : isDark
+                            ? 'rgba(255,255,255,0.2)'
+                            : 'rgba(106,13,173,0.2)',
+                    },
+                  ]}
+                />
+              ))}
+            </View>
+          </View>
 
           {(boot?.featured?.length ?? 0) > 0 && (
             <View style={{ marginBottom: 24 }}>
@@ -263,7 +488,10 @@ export function ShopHomeScreen() {
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
-                style={{ marginHorizontal: -layout.horizontalPadding }}
+                decelerationRate="fast"
+                snapToInterval={178}
+                snapToAlignment="start"
+                style={{ flexGrow: 0, marginHorizontal: -layout.horizontalPadding }}
                 contentContainerStyle={{ paddingHorizontal: layout.horizontalPadding, gap: 12 }}
               >
                 {boot!.featured.map((p) => (
@@ -279,7 +507,10 @@ export function ShopHomeScreen() {
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
-                style={{ marginHorizontal: -layout.horizontalPadding }}
+                decelerationRate="fast"
+                snapToInterval={178}
+                snapToAlignment="start"
+                style={{ flexGrow: 0, marginHorizontal: -layout.horizontalPadding }}
                 contentContainerStyle={{ paddingHorizontal: layout.horizontalPadding, gap: 12 }}
               >
                 {boot!.trending.map((p) => (
@@ -364,12 +595,17 @@ export function ShopCategoryScreen() {
         ListEmptyComponent={
           loading ? <ShopSkeleton /> : <EmptyState title="No products found" body="Try another category or filter." />
         }
+        onEndReached={() => {
+          if (!loading && listing?.hasMore) {
+            void loadListing({ category: params?.categoryKey, sort, page: listing.page + 1 }, true);
+          }
+        }}
+        onEndReachedThreshold={0.4}
         ListFooterComponent={
-          listing?.hasMore ? (
-            <OutlineButton
-              title={loading ? 'Loading…' : 'Load More'}
-              onPress={() => void loadListing({ category: params?.categoryKey, sort, page: listing.page + 1 }, true)}
-            />
+          loading && (listing?.items.length ?? 0) > 0 ? (
+            <View style={{ paddingVertical: 16, alignItems: 'center' }}>
+              <ActivityIndicator size="small" color={tokens.primary} />
+            </View>
           ) : undefined
         }
       />
@@ -423,6 +659,14 @@ export function ShopSearchScreen() {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
+          scrollEventThrottle={16}
+          onScroll={({ nativeEvent }) => {
+            const { layoutMeasurement, contentOffset, contentSize } = nativeEvent;
+            const nearBottom = layoutMeasurement.height + contentOffset.y >= contentSize.height - 160;
+            if (nearBottom && !loading && result?.hasMore && q.trim()) {
+              void runSearch(q, { page: result.page + 1 }, true);
+            }
+          }}
         >
           <ResponsiveContainer>
             {!q && history.length > 0 && (
@@ -447,13 +691,20 @@ export function ShopSearchScreen() {
               </View>
             )}
 
-            {loading ? (
+            {loading && !result ? (
               <SkeletonList count={3} />
             ) : result ? (
-              <View style={styles.gridWrap}>
-                {result.items.map((item) => (
-                  <ProductCardTile key={item.id} item={item} width={tileWidth} />
-                ))}
+              <View>
+                <View style={styles.gridWrap}>
+                  {result.items.map((item) => (
+                    <ProductCardTile key={item.id} item={item} width={tileWidth} />
+                  ))}
+                </View>
+                {loading && result.items.length > 0 ? (
+                  <View style={{ paddingVertical: 16, alignItems: 'center' }}>
+                    <ActivityIndicator size="small" color={tokens.primary} />
+                  </View>
+                ) : null}
               </View>
             ) : null}
           </ResponsiveContainer>
@@ -576,10 +827,25 @@ export function ShopProductScreen() {
         <View style={[styles.productSheet, { backgroundColor: tokens.bg }]}>
           <ResponsiveContainer style={{ paddingHorizontal: layout.horizontalPadding }}>
             <View style={[styles.sellerChip, { backgroundColor: tokens.tintA, borderColor: tokens.border }]}>
-              <Sparkles size={11} color={tokens.primary} />
-              <Text style={{ fontSize: 11, color: tokens.primary, fontWeight: '800', letterSpacing: 0.4 }}>
-                {detail.seller.name} · {detail.product.categoryName}
+              <BadgeCheck size={12} color="#E6B454" />
+              <Text style={{ fontSize: 11, color: tokens.primary, fontWeight: '800', letterSpacing: 0.3 }}>
+                Curated by {detail.seller.name} · {detail.product.categoryName}
               </Text>
+            </View>
+
+            <View style={styles.trustHighlightsRow}>
+              <View style={[styles.trustPill, { backgroundColor: tokens.card, borderColor: tokens.border }]}>
+                <ShieldCheck size={12} color={tokens.primary} />
+                <Text style={[styles.trustPillTxt, { color: tokens.fg }]}>Verified Formula</Text>
+              </View>
+              <View style={[styles.trustPill, { backgroundColor: tokens.card, borderColor: tokens.border }]}>
+                <Sparkles size={12} color={tokens.accent} />
+                <Text style={[styles.trustPillTxt, { color: tokens.fg }]}>Cruelty Free</Text>
+              </View>
+              <View style={[styles.trustPill, { backgroundColor: tokens.card, borderColor: tokens.border }]}>
+                <Truck size={12} color={tokens.goldInk} />
+                <Text style={[styles.trustPillTxt, { color: tokens.fg }]}>Fast Delivery</Text>
+              </View>
             </View>
 
             <Text style={[styles.productTitle, { color: tokens.fg }]}>
@@ -728,7 +994,7 @@ export function ShopProductScreen() {
 }
 
 export function ShopCartScreen() {
-  const { tokens } = useTheme();
+  const { tokens, isDark } = useTheme();
   const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
   const cart = useShopStore((s) => s.cart);
@@ -742,51 +1008,111 @@ export function ShopCartScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
-      <ScreenHeader title="Beauty Bag" subtitle={`${cart?.itemCount ?? 0} items`} onBack={() => navigation.goBack()} />
+      <ScreenHeader
+        title="Beauty Bag"
+        subtitle={`${cart?.itemCount ?? 0} item${(cart?.itemCount ?? 0) === 1 ? '' : 's'}`}
+        onBack={() => navigation.goBack()}
+      />
       <ScrollView
         contentContainerStyle={{
           paddingHorizontal: layout.horizontalPadding,
           paddingVertical: 16,
-          paddingBottom: layout.stickySpacerHeight,
+          paddingBottom: layout.stickySpacerHeight + 16,
         }}
         showsVerticalScrollIndicator={false}
       >
         <ResponsiveContainer maxWidth={layout.formMaxWidth}>
+          {cart && cart.lines.length > 0 ? (
+            <StepProgressBar
+              total={3}
+              current={0}
+              labels={['Beauty Bag', 'Checkout', 'Payment']}
+              style={{ marginBottom: 18 }}
+            />
+          ) : null}
           {!cart || cart.lines.length === 0 ? (
             <EmptyState
               icon="ShoppingBag"
               title="Your beauty bag is empty"
               body="Explore salon-grade serums, nail kits, and styling essentials."
-              actionLabel="Browse Shop"
+              actionLabel="Add to Cart"
               onAction={() => navigation.navigate('CustomerTabs', { screen: 'ShopTab' })}
             />
           ) : (
             <View>
+              <View style={[styles.perkStrip, { backgroundColor: isDark ? tokens.tintA : '#EEE5FF' }]}>
+                <Truck size={16} color={tokens.primary} />
+                <Text style={[styles.perkStripTxt, { color: tokens.fg }]}>
+                  Curated & dispatched directly by verified VELORIA studios
+                </Text>
+              </View>
+
               {cart.lines.map((line) => {
                 const uri = resolveMediaUrl(line.imageUrl);
                 return (
-                  <Card key={line.id} style={{ marginBottom: 10 }}>
+                  <Card
+                    key={line.id}
+                    tone="elevated"
+                    style={{
+                      marginBottom: 12,
+                      borderRadius: 24,
+                      borderWidth: 1,
+                      padding: 14,
+                      borderColor: isDark ? tokens.border : 'rgba(15,15,20,0.04)',
+                      shadowColor: '#0F0F14',
+                      shadowOpacity: 0.05,
+                      shadowRadius: 14,
+                      shadowOffset: { width: 0, height: 5 },
+                      elevation: 2,
+                    }}
+                  >
                     <View style={styles.cartLine}>
-                      {uri ? <Image source={{ uri }} style={styles.cartThumb} /> : <View style={[styles.cartThumb, { backgroundColor: tokens.tintA }]} />}
-                      <View style={{ flex: 1, minWidth: 0 }}>
-                        <Text style={{ fontSize: 14, fontWeight: '700', color: tokens.fg }} numberOfLines={2}>
-                          {line.name}
-                        </Text>
-                        <Text style={{ fontSize: 12, color: tokens.mutedFg }} numberOfLines={1}>
-                          {line.variantName} · {line.sellerStoreName}
-                        </Text>
-                        <View style={[styles.rowBetween, { marginTop: 8 }]}>
-                          <Money amount={line.lineTotal} />
-                          <View style={styles.stepper}>
-                            <Pressable onPress={() => void setCartQty(line.id, Math.max(0, line.qty - 1))} style={[styles.stepBtn, { borderColor: tokens.border }]}>
-                              <Minus size={13} color={tokens.fg} />
+                      {uri ? (
+                        <Image source={{ uri }} style={styles.cartThumb} resizeMode="cover" />
+                      ) : (
+                        <View style={[styles.cartThumb, { backgroundColor: isDark ? tokens.tintA : '#EEE5FF', alignItems: 'center', justifyContent: 'center' }]}>
+                          <ShoppingBag size={22} color={tokens.primary} />
+                        </View>
+                      )}
+                      <View style={{ flex: 1, minWidth: 0, justifyContent: 'space-between' }}>
+                        <View style={styles.cartHeadRow}>
+                          <View style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
+                            <Text style={{ fontSize: 10, fontWeight: '800', color: tokens.primary, letterSpacing: 0.5, textTransform: 'uppercase' }} numberOfLines={1}>
+                              {line.sellerStoreName}
+                            </Text>
+                            <Text style={{ fontSize: 14.5, fontWeight: '800', color: tokens.fg, marginTop: 2 }} numberOfLines={2}>
+                              {line.name}
+                            </Text>
+                            <Text style={{ fontSize: 12, color: tokens.mutedFg, marginTop: 2 }} numberOfLines={1}>
+                              {line.variantName}
+                            </Text>
+                          </View>
+                          <Pressable
+                            accessibilityLabel={`Remove ${line.name}`}
+                            onPress={() => void removeCartLine(line.id)}
+                            hitSlop={8}
+                            style={[styles.trashCircle, { backgroundColor: isDark ? 'rgba(220,38,38,0.16)' : '#FEF2F2' }]}
+                          >
+                            <Trash2 size={14} color="#DC2626" />
+                          </Pressable>
+                        </View>
+                        <View style={[styles.rowBetween, { marginTop: 10 }]}>
+                          <Money amount={line.lineTotal} style={{ fontSize: 16, fontWeight: '800', color: tokens.fg }} />
+                          <View style={[styles.stepperPill, { backgroundColor: isDark ? tokens.muted : '#EEE5FF', borderColor: 'transparent' }]}>
+                            <Pressable
+                              onPress={() => void setCartQty(line.id, Math.max(0, line.qty - 1))}
+                              style={styles.cartStepTouch}
+                            >
+                              <Minus size={13} color={tokens.primary} />
                             </Pressable>
-                            <Text style={{ fontSize: 13, fontWeight: '800', color: tokens.fg, minWidth: 20, textAlign: 'center' }}>{line.qty}</Text>
-                            <Pressable onPress={() => void setCartQty(line.id, line.qty + 1)} style={[styles.stepBtn, { borderColor: tokens.border }]}>
-                              <Plus size={13} color={tokens.fg} />
-                            </Pressable>
-                            <Pressable onPress={() => void removeCartLine(line.id)} style={{ marginLeft: 8 }}>
-                              <Trash2 size={16} color="#DC2626" />
+                            <Text style={{ fontSize: 13.5, fontWeight: '800', color: tokens.fg, minWidth: 22, textAlign: 'center' }}>
+                              {line.qty}
+                            </Text>
+                            <Pressable
+                              onPress={() => void setCartQty(line.id, line.qty + 1)}
+                              style={styles.cartStepTouch}
+                            >
+                              <Plus size={13} color={tokens.primary} />
                             </Pressable>
                           </View>
                         </View>
@@ -796,24 +1122,45 @@ export function ShopCartScreen() {
                 );
               })}
 
-              <Card tone="elevated" style={{ marginTop: 10, borderRadius: 20 }}>
-                <Text style={{ fontSize: 12, fontWeight: '800', color: tokens.mutedFg, letterSpacing: 0.7, marginBottom: 8 }}>ORDER RECEIPT</Text>
-                <View style={styles.sumRow}>
-                  <Text style={{ color: tokens.mutedFg }}>Items Total</Text>
-                  <Money amount={cart.itemsTotal} />
+              <Card
+                tone="elevated"
+                style={{
+                  marginTop: 8,
+                  borderRadius: 24,
+                  borderWidth: 1,
+                  padding: 18,
+                  borderColor: isDark ? tokens.border : 'rgba(15,15,20,0.04)',
+                  shadowColor: '#0F0F14',
+                  shadowOpacity: 0.06,
+                  shadowRadius: 18,
+                  shadowOffset: { width: 0, height: 6 },
+                  elevation: 3,
+                }}
+              >
+                <View style={styles.receiptTitleRow}>
+                  <View style={[styles.receiptIconBox, { backgroundColor: isDark ? tokens.tintA : '#EEE5FF' }]}>
+                    <Sparkles size={14} color={tokens.primary} />
+                  </View>
+                  <Text style={{ fontSize: 12.5, fontWeight: '800', color: tokens.fg, letterSpacing: 0.7 }}>
+                    ORDER RECEIPT
+                  </Text>
                 </View>
                 <View style={styles.sumRow}>
-                  <Text style={{ color: tokens.mutedFg }}>{cart.taxLabel}</Text>
-                  <Money amount={cart.taxTotal} />
+                  <Text style={{ color: tokens.mutedFg, fontSize: 13.5 }}>Items Total</Text>
+                  <Money amount={cart.itemsTotal} style={{ fontSize: 14, color: tokens.fg }} />
                 </View>
                 <View style={styles.sumRow}>
-                  <Text style={{ color: tokens.mutedFg }}>Shipping</Text>
-                  <Money amount={cart.shippingTotal} />
+                  <Text style={{ color: tokens.mutedFg, fontSize: 13.5 }}>{cart.taxLabel}</Text>
+                  <Money amount={cart.taxTotal} style={{ fontSize: 14, color: tokens.fg }} />
+                </View>
+                <View style={styles.sumRow}>
+                  <Text style={{ color: tokens.mutedFg, fontSize: 13.5 }}>Shipping</Text>
+                  <Money amount={cart.shippingTotal} style={{ fontSize: 14, color: tokens.fg }} />
                 </View>
                 <View style={[styles.perforatedDivider, { borderBottomColor: tokens.border }]} />
                 <View style={styles.sumRow}>
                   <Text style={{ fontSize: 16, fontWeight: '800', color: tokens.fg }}>Grand Total</Text>
-                  <Money amount={cart.grandTotal} style={{ fontSize: 20 }} />
+                  <Money amount={cart.grandTotal} style={{ fontSize: 21, fontWeight: '800', color: tokens.primary }} />
                 </View>
               </Card>
             </View>
@@ -825,6 +1172,7 @@ export function ShopCartScreen() {
         <StickyFooter maxWidth={layout.formMaxWidth}>
           <PrimaryButton
             title={`Proceed to Checkout · ${money(cart.grandTotal)}`}
+            icon="ArrowRight"
             onPress={() => navigation.navigate('ShopCheckout')}
           />
         </StickyFooter>
@@ -834,7 +1182,7 @@ export function ShopCartScreen() {
 }
 
 export function ShopCheckoutScreen() {
-  const { tokens } = useTheme();
+  const { tokens, isDark } = useTheme();
   const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
   const countryCode = useAuthStore((s) => s.countryCode);
@@ -845,43 +1193,19 @@ export function ShopCheckoutScreen() {
   const selectedAddressId = useCustomerStore((s) => s.selectedAddressId);
 
   const [addrOpen, setAddrOpen] = React.useState(false);
-  const [payMode, setPayMode] = React.useState<'GATEWAY' | 'COD'>('GATEWAY');
   const [couponCode, setCouponCode] = React.useState('');
-  const [placing, setPlacing] = React.useState(false);
   const [placedOrder, setPlacedOrder] = React.useState<{ id: string; ref: string; grandTotal: number } | null>(null);
+  const placedOrderRef = React.useRef<{ id: string; ref: string; grandTotal: number } | null>(null);
   const [payModalOpen, setPayModalOpen] = React.useState(false);
 
   const activeAddress = addresses.find((a) => a.id === selectedAddressId) ?? addresses[0] ?? null;
 
-  const handlePlaceOrder = async () => {
+  const handleOpenPayment = () => {
     if (!activeAddress) {
       setAddrOpen(true);
       return;
     }
-    setPlacing(true);
-    try {
-      const idemKey = `mob-${Date.now()}`;
-      const res = await api.post<{ ok: true; order: { id: string; ref: string; grandTotal: number } }>('/shop/checkout', {
-        addressId: activeAddress.id,
-        paymentMethod: payMode,
-        couponCode: couponCode.trim() || undefined,
-        idemKey,
-        country: countryCode,
-      });
-      await loadCart();
-      await loadOrders();
-      if (payMode === 'GATEWAY') {
-        setPlacedOrder(res.order);
-        setPayModalOpen(true);
-      } else {
-        useUiStore.getState().toast(`Order ${res.order.ref} placed!`, 'success');
-        navigation.replace('ShopOrderDetail', { id: res.order.id });
-      }
-    } catch (e) {
-      useUiStore.getState().toast(e instanceof Error ? e.message : 'Checkout failed', 'error');
-    } finally {
-      setPlacing(false);
-    }
+    setPayModalOpen(true);
   };
 
   return (
@@ -898,41 +1222,103 @@ export function ShopCheckoutScreen() {
           showsVerticalScrollIndicator={false}
         >
           <ResponsiveContainer maxWidth={layout.formMaxWidth}>
-            <Card style={{ marginBottom: 12 }}>
+            <StepProgressBar
+              total={3}
+              current={payModalOpen ? 2 : 1}
+              labels={['Beauty Bag', 'Checkout', 'Payment']}
+              style={{ marginBottom: 16 }}
+            />
+            <Card
+              tone="elevated"
+              style={{
+                marginBottom: 14,
+                borderRadius: 24,
+                borderWidth: 1,
+                padding: 18,
+                borderColor: isDark ? tokens.border : 'rgba(15,15,20,0.04)',
+                shadowColor: '#0F0F14',
+                shadowOpacity: 0.05,
+                shadowRadius: 16,
+                shadowOffset: { width: 0, height: 6 },
+                elevation: 2,
+              }}
+            >
               <View style={styles.rowBetween}>
-                <Text style={{ fontSize: 15, fontWeight: '800', color: tokens.fg, flex: 1, minWidth: 0 }}>Delivery Address</Text>
-                <OutlineButton title="Change" onPress={() => setAddrOpen(true)} style={{ paddingVertical: 5, paddingHorizontal: 10 }} />
+                <View style={styles.checkoutSectionHead}>
+                  <View style={[styles.checkoutIconOrb, { backgroundColor: isDark ? tokens.tintA : '#EEE5FF' }]}>
+                    <MapPin size={16} color={tokens.primary} />
+                  </View>
+                  <Text style={{ fontSize: 15.5, fontWeight: '800', color: tokens.fg }}>Delivery Address</Text>
+                </View>
+                <PressableScale
+                  onPress={() => setAddrOpen(true)}
+                  style={[styles.changeAddrPill, { backgroundColor: isDark ? tokens.tintA : '#EEE5FF' }]}
+                >
+                  <Text style={{ fontSize: 12, fontWeight: '800', color: tokens.primary }}>
+                    {activeAddress ? 'Change' : 'Add'}
+                  </Text>
+                </PressableScale>
               </View>
               {activeAddress ? (
-                <View style={{ marginTop: 8 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <MapPin size={14} color={tokens.primary} />
-                    <Text style={{ fontWeight: '700', color: tokens.fg }}>{addressTitle(activeAddress)}</Text>
-                  </View>
-                  <Text style={{ color: tokens.mutedFg, fontSize: 13, marginTop: 3 }}>{addressShortLine(activeAddress)}</Text>
+                <View style={{ marginTop: 12, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: tokens.border }}>
+                  <Text style={{ fontWeight: '800', fontSize: 14.5, color: tokens.fg }}>{addressTitle(activeAddress)}</Text>
+                  <Text style={{ color: tokens.mutedFg, fontSize: 13, marginTop: 3, lineHeight: 19 }}>
+                    {addressShortLine(activeAddress)}
+                  </Text>
                 </View>
               ) : (
-                <OutlineButton title="Add Delivery Address" onPress={() => setAddrOpen(true)} style={{ marginTop: 8 }} />
+                <OutlineButton title="Add Delivery Address" onPress={() => setAddrOpen(true)} style={{ marginTop: 12 }} />
               )}
             </Card>
 
-            <Card style={{ marginBottom: 12 }}>
-              <Text style={{ fontSize: 15, fontWeight: '800', color: tokens.fg, marginBottom: 10 }}>Payment Method</Text>
-              <SegmentedControl
-                options={[
-                  { key: 'GATEWAY', label: 'Online / Wallet' },
-                  { key: 'COD', label: 'Cash on Delivery' },
-                ]}
-                value={payMode}
-                onChange={setPayMode}
+            <Card
+              tone="elevated"
+              style={{
+                marginBottom: 14,
+                borderRadius: 24,
+                borderWidth: 1,
+                padding: 18,
+                borderColor: isDark ? tokens.border : 'rgba(15,15,20,0.04)',
+                shadowColor: '#0F0F14',
+                shadowOpacity: 0.06,
+                shadowRadius: 18,
+                shadowOffset: { width: 0, height: 6 },
+                elevation: 3,
+              }}
+            >
+              <TextField
+                label="Coupon Code (optional)"
+                value={couponCode}
+                onChangeText={setCouponCode}
+                autoCapitalize="characters"
+                placeholder="e.g. GLOW10"
               />
-            </Card>
-
-            <Card style={{ marginBottom: 12 }}>
-              <TextField label="Coupon Code (optional)" value={couponCode} onChangeText={setCouponCode} autoCapitalize="characters" placeholder="e.g. GLOW10" />
+              {cart ? (
+                <View style={{ marginTop: 4 }}>
+                  <View style={styles.sumRow}>
+                    <Text style={{ color: tokens.mutedFg, fontSize: 13 }}>Items ({cart.itemCount})</Text>
+                    <Money amount={cart.itemsTotal} style={{ fontSize: 13.5, color: tokens.fg }} />
+                  </View>
+                  <View style={styles.sumRow}>
+                    <Text style={{ color: tokens.mutedFg, fontSize: 13 }}>{cart.taxLabel}</Text>
+                    <Money amount={cart.taxTotal} style={{ fontSize: 13.5, color: tokens.fg }} />
+                  </View>
+                  <View style={styles.sumRow}>
+                    <Text style={{ color: tokens.mutedFg, fontSize: 13 }}>Shipping</Text>
+                    <Money amount={cart.shippingTotal} style={{ fontSize: 13.5, color: tokens.fg }} />
+                  </View>
+                  <View style={[styles.perforatedDivider, { borderBottomColor: tokens.border }]} />
+                </View>
+              ) : null}
               <View style={styles.sumRow}>
-                <Text style={{ fontWeight: '700', color: tokens.fg }}>Grand Total</Text>
-                <Money amount={cart?.grandTotal ?? 0} style={{ fontSize: 18 }} />
+                <Text style={{ fontSize: 16, fontWeight: '800', color: tokens.fg }}>Grand Total</Text>
+                <Money amount={cart?.grandTotal ?? 0} style={{ fontSize: 21, fontWeight: '800', color: tokens.primary }} />
+              </View>
+              <View style={styles.secureCheckoutRow}>
+                <Lock size={12} color={tokens.goldInk} />
+                <Text style={{ fontSize: 11.5, color: tokens.mutedFg, fontWeight: '600' }}>
+                  Encrypted checkout · 100% authentic artist-curated products
+                </Text>
               </View>
             </Card>
           </ResponsiveContainer>
@@ -941,46 +1327,101 @@ export function ShopCheckoutScreen() {
 
       <StickyFooter maxWidth={layout.formMaxWidth}>
         <PrimaryButton
-          title={payMode === 'GATEWAY' ? 'Place Order & Pay' : 'Place COD Order'}
-          onPress={handlePlaceOrder}
-          loading={placing}
+          title={`Continue to Payment · ${money(cart?.grandTotal ?? 0)}`}
+          icon="ArrowRight"
+          onPress={handleOpenPayment}
         />
       </StickyFooter>
 
       <AddressSheet visible={addrOpen} onClose={() => setAddrOpen(false)} />
 
-      {placedOrder && (
-        <PaymentModal
-          visible={payModalOpen}
-          onClose={() => {
-            setPayModalOpen(false);
-            navigation.replace('ShopOrderDetail', { id: placedOrder.id });
-          }}
-          title="Pay for Order"
-          subtitle={`Order #${placedOrder.ref}`}
-          amountDue={placedOrder.grandTotal}
-          onConfirm={async (method, walletAmt) => {
-            const intent = await api.post<{ paymentId: string; orderRef: string }>('/payments', {
-              shopOrderId: placedOrder.id,
-              method,
-              ...(walletAmt && walletAmt > 0 ? { amount: walletAmt } : {}),
+      <PaymentModal
+        visible={payModalOpen}
+        onClose={() => {
+          setPayModalOpen(false);
+          const order = placedOrderRef.current;
+          if (order) {
+            navigation.replace('ShopOrderStatus', {
+              id: order.id,
+              ref: order.ref,
+              amount: order.grandTotal,
+              status: 'pending',
+              paymentMethod: 'Online Payment',
             });
-            await new Promise((r) => setTimeout(r, 1000));
-            const verified = await api.patch<{ receiptNo: string }>('/payments', {
-              paymentId: intent.paymentId,
-              action: 'verify',
-            });
-            void loadOrders();
-            return { receiptNo: verified.receiptNo ?? intent.orderRef };
-          }}
-        />
-      )}
+          }
+        }}
+        title="Payment"
+        subtitle="Choose your preferred payment method"
+        amountDue={placedOrder?.grandTotal ?? cart?.grandTotal ?? 0}
+        allowCod
+        onConfirm={async (method, walletAmt) => {
+          if (!activeAddress) throw new Error('Please select a delivery address');
+          let order = placedOrder;
+          if (!order) {
+            const idemKey = `mob-${Date.now()}`;
+            const res = await api.post<{ ok: true; order: { id: string; ref: string; grandTotal: number } }>(
+              '/shop/checkout',
+              {
+                addressId: activeAddress.id,
+                paymentMethod: method === 'COD' ? 'COD' : 'GATEWAY',
+                couponCode: couponCode.trim() || undefined,
+                idemKey,
+                country: countryCode,
+              },
+            );
+            order = res.order;
+            placedOrderRef.current = order;
+            setPlacedOrder(order);
+            await loadCart();
+            await loadOrders();
+          }
+          if (method === 'COD') {
+            return { receiptNo: order.ref };
+          }
+          const intent = await api.post<{ paymentId: string; orderRef: string }>('/payments', {
+            shopOrderId: order.id,
+            method,
+            ...(walletAmt && walletAmt > 0 ? { amount: walletAmt } : {}),
+          });
+          await new Promise((r) => setTimeout(r, 1000));
+          const verified = await api.patch<{ receiptNo: string }>('/payments', {
+            paymentId: intent.paymentId,
+            action: 'verify',
+          });
+          void loadOrders();
+          return { receiptNo: verified.receiptNo ?? intent.orderRef };
+        }}
+        onSuccess={({ receiptNo, method }) => {
+          const order = placedOrderRef.current;
+          setPayModalOpen(false);
+          navigation.replace('ShopOrderStatus', {
+            id: order?.id,
+            ref: order?.ref ?? receiptNo,
+            amount: order?.grandTotal ?? cart?.grandTotal ?? 0,
+            status: 'success',
+            receiptNo: method === 'COD' ? undefined : receiptNo,
+            paymentMethod: method === 'COD' ? 'Cash on Delivery' : method.toUpperCase(),
+          });
+        }}
+        onFailure={({ message, method }) => {
+          const order = placedOrderRef.current;
+          setPayModalOpen(false);
+          navigation.replace('ShopOrderStatus', {
+            id: order?.id,
+            ref: order?.ref,
+            amount: order?.grandTotal ?? cart?.grandTotal ?? 0,
+            status: 'failed',
+            reason: message,
+            paymentMethod: method === 'COD' ? 'Cash on Delivery' : method.toUpperCase(),
+          });
+        }}
+      />
     </View>
   );
 }
 
 export function ShopOrdersScreen() {
-  const { tokens } = useTheme();
+  const { tokens, isDark } = useTheme();
   const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
   const orders = useShopStore((s) => s.orders);
@@ -995,7 +1436,7 @@ export function ShopOrdersScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
-      <ScreenHeader title="My Orders" onBack={() => navigation.goBack()} />
+      <ScreenHeader title="My Orders" subtitle={`${orders.length} order${orders.length === 1 ? '' : 's'}`} onBack={() => navigation.goBack()} />
       <View style={{ width: '100%', maxWidth: layout.contentMaxWidth, alignSelf: 'center' }}>
         <ScrollView
           horizontal
@@ -1012,7 +1453,7 @@ export function ShopOrdersScreen() {
         contentContainerStyle={{
           paddingHorizontal: layout.horizontalPadding,
           paddingVertical: 12,
-          paddingBottom: layout.bottomSafePadding + 20,
+          paddingBottom: layout.bottomSafePadding + 28,
         }}
         showsVerticalScrollIndicator={false}
       >
@@ -1020,29 +1461,75 @@ export function ShopOrdersScreen() {
           {loading ? (
             <BookingListSkeleton count={4} />
           ) : orders.length === 0 ? (
-            <EmptyState icon="Package" title="No orders yet" body="Your beauty marketplace orders will appear here." />
+            <EmptyState
+              icon="Package"
+              title="No orders yet"
+              body="Your artist-curated beauty marketplace orders will appear here."
+              actionLabel="Browse Shop"
+              onAction={() => navigation.navigate('CustomerTabs', { screen: 'ShopTab' })}
+            />
           ) : (
-            orders.map((o, idx) => (
-              <FadeInView key={o.id} delay={Math.min(idx * 45, 220)}>
-              <Card tone="elevated" onPress={() => navigation.navigate('ShopOrderDetail', { id: o.id })} style={{ marginBottom: 12, borderRadius: 20 }}>
-                <View style={styles.rowBetween}>
-                  <Text style={{ fontWeight: '800', color: tokens.fg, flex: 1, minWidth: 0, paddingRight: 8 }} numberOfLines={1}>
-                    {o.ref}
-                  </Text>
-                  <StatusPill status={o.status} tone={SHOP_ORDER_STATUS_HEX[o.status]} />
-                </View>
-                <Text style={{ fontSize: 12, color: tokens.mutedFg, marginTop: 4 }}>
-                  {fmtDate(o.placedAt)} · {o.itemCount} item(s)
-                </Text>
-                <View style={[styles.rowBetween, { marginTop: 10 }]}>
-                  <Text style={{ fontSize: 13, fontWeight: '600', color: tokens.fg, flex: 1, minWidth: 0, paddingRight: 8 }} numberOfLines={1}>
-                    {o.items[0]?.name}
-                  </Text>
-                  <Money amount={o.grandTotal} style={{ fontSize: 15 }} />
-                </View>
-              </Card>
-              </FadeInView>
-            ))
+            orders.map((o, idx) => {
+              const thumb = resolveMediaUrl(o.items[0]?.imageUrl ?? null);
+              return (
+                <FadeInView key={o.id} delay={Math.min(idx * 45, 220)}>
+                  <Card
+                    tone="elevated"
+                    onPress={() => navigation.navigate('ShopOrderDetail', { id: o.id })}
+                    style={{
+                      marginBottom: 12,
+                      borderRadius: 24,
+                      borderWidth: 1,
+                      padding: 15,
+                      borderColor: isDark ? tokens.border : 'rgba(15,15,20,0.04)',
+                      shadowColor: '#0F0F14',
+                      shadowOpacity: 0.05,
+                      shadowRadius: 14,
+                      shadowOffset: { width: 0, height: 5 },
+                      elevation: 2,
+                    }}
+                  >
+                    <View style={styles.rowBetween}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1, minWidth: 0, paddingRight: 8 }}>
+                        <Text style={{ fontWeight: '800', fontSize: 14.5, color: tokens.fg }} numberOfLines={1}>
+                          #{o.ref}
+                        </Text>
+                        <Text style={{ fontSize: 11.5, color: tokens.mutedFg, fontWeight: '600' }}>
+                          {fmtDate(o.placedAt)}
+                        </Text>
+                      </View>
+                      <StatusPill status={o.status} tone={SHOP_ORDER_STATUS_HEX[o.status]} />
+                    </View>
+
+                    <View style={styles.orderCardBody}>
+                      {thumb ? (
+                        <Image source={{ uri: thumb }} style={styles.orderListThumb} resizeMode="cover" />
+                      ) : (
+                        <View style={[styles.orderListThumb, { backgroundColor: isDark ? tokens.tintA : '#EEE5FF', alignItems: 'center', justifyContent: 'center' }]}>
+                          <Package size={20} color={tokens.primary} />
+                        </View>
+                      )}
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text style={{ fontSize: 14, fontWeight: '700', color: tokens.fg }} numberOfLines={1}>
+                          {o.items[0]?.name ?? 'Beauty Order'}
+                        </Text>
+                        <Text style={{ fontSize: 12, color: tokens.mutedFg, marginTop: 2 }}>
+                          {o.itemCount} item{o.itemCount === 1 ? '' : 's'} · {o.paymentMethod}
+                        </Text>
+                      </View>
+                      <View style={{ alignItems: 'flex-end', gap: 4 }}>
+                        <Money amount={o.grandTotal} style={{ fontSize: 15.5, fontWeight: '800', color: tokens.fg }} />
+                        <View style={[styles.orderPayTag, { backgroundColor: o.payStatus === 'PAID' ? (isDark ? 'rgba(22,163,74,0.16)' : '#ECFDF5') : (isDark ? 'rgba(217,119,6,0.16)' : '#FFFBEB') }]}>
+                          <Text style={{ fontSize: 9.5, fontWeight: '800', color: o.payStatus === 'PAID' ? '#16A34A' : '#D97706' }}>
+                            {o.payStatus}
+                          </Text>
+                        </View>
+                      </View>
+                    </View>
+                  </Card>
+                </FadeInView>
+              );
+            })
           )}
         </ResponsiveContainer>
       </ScrollView>
@@ -1051,7 +1538,7 @@ export function ShopOrdersScreen() {
 }
 
 export function ShopOrderDetailScreen() {
-  const { tokens } = useTheme();
+  const { tokens, isDark } = useTheme();
   const layout = useResponsiveLayout();
   const navigation = useNavigation<Nav>();
   const { params } = useRoute<RouteProp<CustomerStackParamList, 'ShopOrderDetail'>>();
@@ -1067,6 +1554,7 @@ export function ShopOrderDetailScreen() {
   const [reason, setReason] = React.useState('Changed my mind');
   const [returnItemId, setReturnItemId] = React.useState<string | null>(null);
   const [returnReason, setReturnReason] = React.useState('Damaged or wrong item');
+  const [retryPayOpen, setRetryPayOpen] = React.useState(false);
 
   React.useEffect(() => {
     void loadOrder(params.id);
@@ -1083,73 +1571,292 @@ export function ShopOrderDetailScreen() {
 
   const orderSteps = ['PLACED', 'CONFIRMED', 'PACKED', 'SHIPPED', 'DELIVERED'];
   const orderStepIdx = orderSteps.indexOf(detail.status);
+  const shipAddr = detail.shipAddress ?? detail.shipTo ?? {};
+  const shipName = shipAddr.recipientName || '';
+  const shipLine = [shipAddr.line1, shipAddr.area, shipAddr.city, shipAddr.postcode].filter(Boolean).join(', ');
+  const latestPayment = detail.payments?.[0] ?? null;
+  const isPaid = detail.payStatus === 'PAID';
+  const cardSurface = {
+    borderRadius: 24,
+    borderWidth: 1,
+    padding: 18,
+    marginBottom: 14,
+    borderColor: isDark ? tokens.border : 'rgba(15,15,20,0.04)',
+    shadowColor: '#0F0F14',
+    shadowOpacity: 0.05,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 2,
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
-      <ScreenHeader title={detail.ref} subtitle={detail.status} onBack={() => navigation.goBack()} />
+      <ScreenHeader
+        title={`#${detail.ref}`}
+        subtitle={`Placed ${fmtDate(detail.placedAt)}`}
+        onBack={() => navigation.goBack()}
+      />
       <ScrollView
         contentContainerStyle={{
           paddingHorizontal: layout.horizontalPadding,
           paddingVertical: 16,
-          paddingBottom: layout.bottomSafePadding + 24,
+          paddingBottom: layout.bottomSafePadding + 28,
         }}
         showsVerticalScrollIndicator={false}
       >
-        <ResponsiveContainer maxWidth={layout.contentMaxWidth}>
-          <Card tone="elevated" style={{ marginBottom: 14, borderRadius: 20 }}>
+        <ResponsiveContainer maxWidth={layout.formMaxWidth}>
+          {/* Hero Order Status & Live Tracker Card */}
+          <Card tone="elevated" style={cardSurface}>
             <View style={styles.rowBetween}>
-              <StatusPill status={detail.status} tone={SHOP_ORDER_STATUS_HEX[detail.status]} />
-              <Money amount={detail.grandTotal} style={{ fontSize: 20 }} />
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <StatusPill status={detail.status} tone={SHOP_ORDER_STATUS_HEX[detail.status]} />
+                <View
+                  style={[
+                    styles.orderPayTag,
+                    {
+                      backgroundColor: isPaid
+                        ? isDark ? 'rgba(22,163,74,0.16)' : '#ECFDF5'
+                        : isDark ? 'rgba(217,119,6,0.16)' : '#FFFBEB',
+                    },
+                  ]}
+                >
+                  <Text style={{ fontSize: 10, fontWeight: '800', color: isPaid ? '#16A34A' : '#D97706' }}>
+                    {detail.payStatus}
+                  </Text>
+                </View>
+              </View>
+              <Money amount={detail.grandTotal} style={{ fontSize: 21, fontWeight: '800', color: tokens.primary }} />
             </View>
-            <Text style={{ fontSize: 12, color: tokens.mutedFg, marginTop: 8 }}>
-              Payment: {detail.paymentMethod} · {detail.payStatus}
+
+            <Text style={{ fontSize: 12.5, color: tokens.mutedFg, marginTop: 8 }}>
+              Payment method: <Text style={{ color: tokens.fg, fontWeight: '700' }}>{detail.paymentMethod}</Text>
+              {latestPayment?.receiptNo ? ` · Receipt ${latestPayment.receiptNo}` : ''}
             </Text>
-            {orderStepIdx >= 0 && (
+
+            {orderStepIdx >= 0 ? (
               <StepProgressBar
                 total={5}
                 current={orderStepIdx}
                 labels={['Placed', 'Confirmed', 'Packed', 'Shipped', 'Delivered']}
-                style={{ marginTop: 16 }}
+                style={{ marginTop: 18 }}
               />
-            )}
+            ) : null}
+
+            {detail.status === 'CANCELLED' && detail.cancelReason ? (
+              <View style={[styles.cancelNoteBox, { backgroundColor: isDark ? 'rgba(220,38,38,0.16)' : '#FEF2F2' }]}>
+                <Text style={{ fontSize: 12.5, color: '#DC2626', fontWeight: '700' }}>
+                  Cancelled: {detail.cancelReason}
+                </Text>
+              </View>
+            ) : null}
           </Card>
 
-          {detail.items.map((it) => (
-            <Card key={it.id} style={{ marginBottom: 10 }}>
-              <View style={styles.rowBetween}>
-                <View style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
-                  <Text style={{ fontSize: 14, fontWeight: '700', color: tokens.fg }} numberOfLines={2}>
-                    {it.name}
-                  </Text>
-                  <Text style={{ fontSize: 12, color: tokens.mutedFg }}>{it.variantName} × {it.qty}</Text>
+          {/* Items Ordered */}
+          <Text style={[styles.detailSectionLbl, { color: tokens.mutedFg }]}>
+            ITEMS ({detail.items.length})
+          </Text>
+          {detail.items.map((it) => {
+            const thumb = resolveMediaUrl(it.imageUrl);
+            return (
+              <Card key={it.id} tone="elevated" style={{ ...cardSurface, padding: 14, marginBottom: 10 }}>
+                <View style={styles.cartLine}>
+                  {thumb ? (
+                    <Image source={{ uri: thumb }} style={styles.orderItemThumb} resizeMode="cover" />
+                  ) : (
+                    <View style={[styles.orderItemThumb, { backgroundColor: isDark ? tokens.tintA : '#EEE5FF', alignItems: 'center', justifyContent: 'center' }]}>
+                      <ShoppingBag size={20} color={tokens.primary} />
+                    </View>
+                  )}
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    {it.sellerName ? (
+                      <Text style={{ fontSize: 10, fontWeight: '800', color: tokens.primary, letterSpacing: 0.4, textTransform: 'uppercase' }} numberOfLines={1}>
+                        {it.sellerName}
+                      </Text>
+                    ) : null}
+                    <Text style={{ fontSize: 14, fontWeight: '800', color: tokens.fg, marginTop: 1 }} numberOfLines={2}>
+                      {it.name}
+                    </Text>
+                    <Text style={{ fontSize: 12, color: tokens.mutedFg, marginTop: 2 }}>
+                      {it.variantName} · Qty {it.qty}
+                    </Text>
+                    <View style={[styles.rowBetween, { marginTop: 8 }]}>
+                      <Money amount={it.lineTotal} style={{ fontSize: 15, fontWeight: '800', color: tokens.fg }} />
+                      <StatusPill status={it.status} tone={SHOP_ORDER_STATUS_HEX[it.status]} />
+                    </View>
+                  </View>
                 </View>
-                <Money amount={it.lineTotal} />
-              </View>
-              {SHOP_RETURNABLE.includes(it.status) && (
-                <OutlineButton
-                  title="Request Return"
-                  onPress={() => setReturnItemId(it.id)}
-                  style={{ marginTop: 8, paddingVertical: 6 }}
-                />
-              )}
-            </Card>
-          ))}
+                {SHOP_RETURNABLE.includes(it.status) ? (
+                  <OutlineButton
+                    title="Request Return"
+                    onPress={() => setReturnItemId(it.id)}
+                    style={{ marginTop: 12, paddingVertical: 7 }}
+                  />
+                ) : null}
+              </Card>
+            );
+          })}
 
-          <View style={{ gap: 10, marginTop: 8 }}>
+          {/* Shipments & Courier Tracking */}
+          {detail.shipments && detail.shipments.length > 0 ? (
+            <Card tone="elevated" style={cardSurface}>
+              <View style={[styles.checkoutSectionHead, { marginBottom: 10 }]}>
+                <View style={[styles.checkoutIconOrb, { backgroundColor: isDark ? tokens.tintA : '#EEE5FF' }]}>
+                  <Truck size={16} color={tokens.primary} />
+                </View>
+                <Text style={{ fontSize: 15, fontWeight: '800', color: tokens.fg }}>Shipment Tracking</Text>
+              </View>
+              {detail.shipments.map((sh) => (
+                <View key={sh.id} style={[styles.shipmentRow, { borderTopColor: tokens.border }]}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 13.5, fontWeight: '700', color: tokens.fg }}>
+                      {sh.courier || sh.sellerName}
+                    </Text>
+                    <Text style={{ fontSize: 12, color: tokens.mutedFg, marginTop: 2 }}>
+                      {sh.trackingNo ? `Tracking #${sh.trackingNo}` : 'Preparing for dispatch'}
+                    </Text>
+                  </View>
+                  <StatusPill status={sh.status} tone={SHOP_ORDER_STATUS_HEX[sh.status]} />
+                </View>
+              ))}
+            </Card>
+          ) : null}
+
+          {/* Delivery Address */}
+          {shipLine ? (
+            <Card tone="elevated" style={cardSurface}>
+              <View style={styles.checkoutSectionHead}>
+                <View style={[styles.checkoutIconOrb, { backgroundColor: isDark ? tokens.tintB : '#FFE8F1' }]}>
+                  <MapPin size={16} color={tokens.accent} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 15, fontWeight: '800', color: tokens.fg }}>Delivery Address</Text>
+                  {shipName ? (
+                    <Text style={{ fontSize: 13, fontWeight: '700', color: tokens.fg, marginTop: 4 }}>{shipName}</Text>
+                  ) : null}
+                  <Text style={{ fontSize: 12.5, color: tokens.mutedFg, marginTop: 2, lineHeight: 18 }}>{shipLine}</Text>
+                </View>
+              </View>
+            </Card>
+          ) : null}
+
+          {/* Payment Summary Receipt */}
+          <Card tone="elevated" style={cardSurface}>
+            <View style={styles.receiptTitleRow}>
+              <View style={[styles.receiptIconBox, { backgroundColor: isDark ? tokens.tintA : '#EEE5FF' }]}>
+                <Sparkles size={14} color={tokens.primary} />
+              </View>
+              <Text style={{ fontSize: 12.5, fontWeight: '800', color: tokens.fg, letterSpacing: 0.7 }}>
+                PAYMENT RECEIPT
+              </Text>
+            </View>
+            <View style={styles.sumRow}>
+              <Text style={{ color: tokens.mutedFg, fontSize: 13.5 }}>Items Total</Text>
+              <Money amount={detail.itemsTotal} style={{ fontSize: 14, color: tokens.fg }} />
+            </View>
+            {detail.discountTotal > 0 ? (
+              <View style={styles.sumRow}>
+                <Text style={{ color: '#16A34A', fontSize: 13.5, fontWeight: '600' }}>
+                  Discount{detail.couponCode ? ` (${detail.couponCode})` : ''}
+                </Text>
+                <Text style={{ color: '#16A34A', fontSize: 14, fontWeight: '800' }}>
+                  -{money(detail.discountTotal)}
+                </Text>
+              </View>
+            ) : null}
+            <View style={styles.sumRow}>
+              <Text style={{ color: tokens.mutedFg, fontSize: 13.5 }}>{detail.taxLabel}</Text>
+              <Money amount={detail.taxTotal} style={{ fontSize: 14, color: tokens.fg }} />
+            </View>
+            <View style={styles.sumRow}>
+              <Text style={{ color: tokens.mutedFg, fontSize: 13.5 }}>Shipping</Text>
+              <Money amount={detail.shippingTotal} style={{ fontSize: 14, color: tokens.fg }} />
+            </View>
+            <View style={[styles.perforatedDivider, { borderBottomColor: tokens.border }]} />
+            <View style={styles.sumRow}>
+              <Text style={{ fontSize: 16, fontWeight: '800', color: tokens.fg }}>Grand Total</Text>
+              <Money amount={detail.grandTotal} style={{ fontSize: 20, fontWeight: '800', color: tokens.primary }} />
+            </View>
+            {detail.paidTotal > 0 ? (
+              <View style={styles.sumRow}>
+                <Text style={{ color: '#16A34A', fontSize: 12.5, fontWeight: '700' }}>Amount Paid</Text>
+                <Text style={{ color: '#16A34A', fontSize: 13, fontWeight: '800' }}>{money(detail.paidTotal)}</Text>
+              </View>
+            ) : null}
+            {detail.refundedTotal > 0 ? (
+              <View style={styles.sumRow}>
+                <Text style={{ color: tokens.mutedFg, fontSize: 12.5, fontWeight: '700' }}>Refunded</Text>
+                <Money amount={detail.refundedTotal} style={{ fontSize: 13, color: tokens.fg }} />
+              </View>
+            ) : null}
+          </Card>
+
+          <View style={{ gap: 10, marginTop: 4 }}>
+            {detail.payStatus !== 'PAID' && detail.paymentMethod !== 'COD' && detail.status !== 'CANCELLED' ? (
+              <PrimaryButton
+                title={`Retry Payment · ${money(detail.grandTotal)}`}
+                icon="Lock"
+                onPress={() => setRetryPayOpen(true)}
+              />
+            ) : null}
             <PrimaryButton
               title="Reorder Items"
+              icon="ShoppingBag"
               onPress={() => {
                 void reorder(detail.id).then((res) => {
                   if (res && res.added.length > 0) navigation.navigate('ShopCart');
                 });
               }}
             />
-            {SHOP_CANCELLABLE.includes(detail.status) && (
+            {SHOP_CANCELLABLE.includes(detail.status) ? (
               <OutlineButton title="Cancel Order" tone="danger" onPress={() => setCancelOpen(true)} />
-            )}
+            ) : null}
           </View>
         </ResponsiveContainer>
       </ScrollView>
+
+      <PaymentModal
+        visible={retryPayOpen}
+        onClose={() => setRetryPayOpen(false)}
+        title="Complete Payment"
+        subtitle={`Order #${detail.ref}`}
+        amountDue={detail.grandTotal}
+        onConfirm={async (method, walletAmt) => {
+          const intent = await api.post<{ paymentId: string; orderRef: string }>('/payments', {
+            shopOrderId: detail.id,
+            method,
+            ...(walletAmt && walletAmt > 0 ? { amount: walletAmt } : {}),
+          });
+          await new Promise((r) => setTimeout(r, 900));
+          const verified = await api.patch<{ receiptNo: string }>('/payments', {
+            paymentId: intent.paymentId,
+            action: 'verify',
+          });
+          void loadOrder(detail.id);
+          return { receiptNo: verified.receiptNo ?? intent.orderRef };
+        }}
+        onSuccess={({ receiptNo, method }) => {
+          setRetryPayOpen(false);
+          navigation.replace('ShopOrderStatus', {
+            id: detail.id,
+            ref: detail.ref,
+            amount: detail.grandTotal,
+            status: 'success',
+            receiptNo,
+            paymentMethod: method.toUpperCase(),
+          });
+        }}
+        onFailure={({ message, method }) => {
+          setRetryPayOpen(false);
+          navigation.replace('ShopOrderStatus', {
+            id: detail.id,
+            ref: detail.ref,
+            amount: detail.grandTotal,
+            status: 'failed',
+            reason: message,
+            paymentMethod: method.toUpperCase(),
+          });
+        }}
+      />
 
       <BottomSheet visible={cancelOpen} onClose={() => setCancelOpen(false)} title="Cancel Order">
         <TextField label="Reason" value={reason} onChangeText={setReason} />
@@ -1187,12 +1894,22 @@ const styles = StyleSheet.create({
   cartBadgeTxt: { color: '#FFFFFF', fontSize: 10, fontWeight: '800', includeFontPadding: false },
   searchBox: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 999, paddingHorizontal: 14, height: 48, marginTop: 12 },
   dropTag: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.18)' },
+  shopBannerInner: { flex: 1, paddingHorizontal: 18, paddingVertical: 16, justifyContent: 'space-between' },
+  shopBannerCta: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#FFFFFF', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },
+  shopDotsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, marginTop: 10 },
+  shopDot: { height: 6, borderRadius: 3 },
   scroll: { paddingVertical: 16 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   wishFloat: { position: 'absolute', top: 8, right: 8, width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   discBadge: { position: 'absolute', top: 10, left: 10, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
   discBadgeTxt: { color: '#FFFFFF', fontSize: 10, fontWeight: '800', letterSpacing: 0.4, includeFontPadding: false },
-  priceRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginVertical: 5 },
+  priceRow: { flexDirection: 'row', alignItems: 'center', gap: 5, flexWrap: 'wrap', flex: 1 },
+  tileFooterRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8, gap: 6 },
+  tileAddCircle: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  trustHighlightsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginTop: 12 },
+  trustPill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth },
+  trustPillTxt: { fontSize: 11, fontWeight: '700', includeFontPadding: false },
+  secureCheckoutRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(15,15,20,0.08)' },
   gridWrap: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-start', gap: 10 },
   chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   productHeroBox: { width: '100%', position: 'relative', justifyContent: 'space-between' },
@@ -1225,8 +1942,27 @@ const styles = StyleSheet.create({
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   stepBtn: { width: 36, height: 36, borderRadius: 10, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   footerInnerRow: { flexDirection: 'row', gap: 10 },
-  cartLine: { flexDirection: 'row', gap: 12 },
-  cartThumb: { width: 68, height: 68, borderRadius: 14 },
+  cartLine: { flexDirection: 'row', gap: 13 },
+  cartThumb: { width: 76, height: 76, borderRadius: 16 },
+  cartHeadRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
+  trashCircle: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  cartStepTouch: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  perkStrip: { flexDirection: 'row', alignItems: 'center', gap: 9, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 11, marginBottom: 14 },
+  perkStripTxt: { fontSize: 12.5, fontWeight: '700', flex: 1 },
+  receiptTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 },
+  receiptIconBox: { width: 28, height: 28, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  checkoutSectionHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  checkoutIconOrb: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  changeAddrPill: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999 },
+  payTile: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 13, borderRadius: 18 },
+  radioOuter: { width: 20, height: 20, borderRadius: 10, borderWidth: 2 },
+  orderCardBody: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12 },
+  orderListThumb: { width: 52, height: 52, borderRadius: 14 },
+  orderItemThumb: { width: 64, height: 64, borderRadius: 16 },
+  orderPayTag: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
+  detailSectionLbl: { fontSize: 11, fontWeight: '800', letterSpacing: 1, marginBottom: 8, marginTop: 2 },
+  cancelNoteBox: { borderRadius: 14, padding: 11, marginTop: 12 },
+  shipmentRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 10, marginTop: 8, borderTopWidth: StyleSheet.hairlineWidth, gap: 10 },
   sumRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 5 },
   sumTotal: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, marginTop: 6, paddingTop: 8 },
   perforatedDivider: { borderBottomWidth: 1, borderStyle: 'dashed', marginVertical: 10 },

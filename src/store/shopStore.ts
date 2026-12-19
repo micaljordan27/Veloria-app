@@ -15,6 +15,21 @@ import type {
 import { useAuthStore } from './authStore';
 import { useUiStore } from './uiStore';
 
+export const MAX_VISITED_PRODUCTS = 5;
+
+export interface VisitedProductEntry {
+  id: string;
+  name: string;
+  sellerName: string;
+  imageUrl: string | null;
+  price: number;
+  mrp: number | null;
+  rating: number;
+  reviewCount: number;
+  visitCount: number;
+  lastVisitedAt: number;
+}
+
 interface ShopSearchResult {
   items: ShopProductCard[];
   total: number;
@@ -41,6 +56,10 @@ interface ShopState {
   detailLoading: boolean;
   loadDetail: (id: string) => Promise<ShopProductDetail | null>;
   clearDetail: () => void;
+
+  visitedByUser: Record<string, VisitedProductEntry[]>;
+  recordVisitedProduct: (product: Omit<VisitedProductEntry, 'visitCount' | 'lastVisitedAt'>) => void;
+  getVisitedProducts: (userId?: string | null) => VisitedProductEntry[];
 
   searchResult: ShopSearchResult | null;
   searchLoading: boolean;
@@ -99,6 +118,7 @@ export const useShopStore = create<ShopState>()(
       listing: null,
       listingLoading: false,
       loadListing: async (params, append) => {
+        if (append && get().listingLoading) return;
         set({ listingLoading: true });
         const qs = new URLSearchParams();
         for (const [k, v] of Object.entries(params)) {
@@ -108,13 +128,19 @@ export const useShopStore = create<ShopState>()(
           const data = await api.get<{ items: ShopProductCard[]; total: number; page: number; hasMore: boolean }>(
             `/shop/products?${qs.toString()}`,
           );
-          set((s) => ({
-            listing:
+          set((s) => {
+            const merged =
               append && s.listing
-                ? { items: [...s.listing.items, ...data.items], total: data.total, page: data.page, hasMore: data.hasMore }
-                : data,
-            listingLoading: false,
-          }));
+                ? [
+                    ...s.listing.items,
+                    ...data.items.filter((it) => !s.listing!.items.some((x) => x.id === it.id)),
+                  ]
+                : data.items;
+            return {
+              listing: { items: merged, total: data.total, page: data.page, hasMore: data.hasMore },
+              listingLoading: false,
+            };
+          });
         } catch {
           set({ listingLoading: false });
         }
@@ -122,11 +148,50 @@ export const useShopStore = create<ShopState>()(
 
       detail: null,
       detailLoading: false,
+      visitedByUser: {},
+      recordVisitedProduct: (product) => {
+        const userId = useAuthStore.getState().user?.id;
+        if (!userId || !product.id) return;
+        set((s) => {
+          const existingList = s.visitedByUser[userId] ?? [];
+          const prev = existingList.find((p) => p.id === product.id);
+          const updated: VisitedProductEntry = {
+            ...product,
+            visitCount: (prev?.visitCount ?? 0) + 1,
+            lastVisitedAt: Date.now(),
+          };
+          const merged = [updated, ...existingList.filter((p) => p.id !== product.id)]
+            .sort((a, b) => b.visitCount - a.visitCount || b.lastVisitedAt - a.lastVisitedAt)
+            .slice(0, MAX_VISITED_PRODUCTS);
+          return {
+            visitedByUser: {
+              ...s.visitedByUser,
+              [userId]: merged,
+            },
+          };
+        });
+      },
+      getVisitedProducts: (userId) => {
+        const uid = userId ?? useAuthStore.getState().user?.id;
+        if (!uid) return [];
+        return (get().visitedByUser[uid] ?? []).slice(0, MAX_VISITED_PRODUCTS);
+      },
       loadDetail: async (id) => {
         set({ detailLoading: true, detail: null });
         try {
           const data = await api.get<ShopProductDetail>(`/shop/products/${id}`);
           set({ detail: data, detailLoading: false });
+          const defaultVar = data.variants[0];
+          get().recordVisitedProduct({
+            id: data.product.id,
+            name: data.product.name,
+            sellerName: data.seller.name,
+            imageUrl: defaultVar?.imageUrl ?? data.product.images[0] ?? null,
+            price: defaultVar?.price ?? data.product.price,
+            mrp: defaultVar?.mrp ?? null,
+            rating: data.product.rating,
+            reviewCount: data.product.reviewCount,
+          });
           void api.post('/shop/recently-viewed', { productId: id }).catch(() => undefined);
           return data;
         } catch {
@@ -140,6 +205,7 @@ export const useShopStore = create<ShopState>()(
       searchLoading: false,
       searchHistory: [],
       runSearch: async (q, opts, append) => {
+        if (append && get().searchLoading) return;
         const clean = q.trim().slice(0, 60);
         if (clean) {
           set((s) => ({
@@ -365,7 +431,10 @@ export const useShopStore = create<ShopState>()(
     {
       name: 'veloria.shop',
       storage: createJSONStorage(() => asyncStorageAdapter),
-      partialize: (s) => ({ searchHistory: s.searchHistory }),
+      partialize: (s) => ({
+        searchHistory: s.searchHistory,
+        visitedByUser: s.visitedByUser,
+      }),
     },
   ),
 );

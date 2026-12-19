@@ -38,6 +38,15 @@ export type CustomerStackParamList = {
   ShopCheckout: undefined;
   ShopOrders: undefined;
   ShopOrderDetail: { id: string };
+  ShopOrderStatus: {
+    id?: string;
+    ref?: string;
+    amount?: number;
+    status: 'success' | 'pending' | 'failed';
+    reason?: string;
+    receiptNo?: string;
+    paymentMethod?: string;
+  };
 };
 
 export type ArtistTabParamList = {

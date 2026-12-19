@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { CheckCircle2, ShieldCheck, Wallet } from 'lucide-react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Check, CheckCircle2, Lock, ShieldCheck, Truck, Wallet } from 'lucide-react-native';
 import { BottomSheet, FadeInView, PrimaryButton } from '../ui';
 import { useTheme } from '../theme/ThemeProvider';
 import { useAuthStore, useCustomerStore, useUiStore } from '../../store';
@@ -14,16 +15,22 @@ export function PaymentModal({
   title,
   subtitle,
   amountDue,
+  allowCod = false,
   onConfirm,
+  onSuccess,
+  onFailure,
 }: {
   visible: boolean;
   onClose: () => void;
   title: string;
   subtitle?: string;
   amountDue: number;
+  allowCod?: boolean;
   onConfirm: (method: string, walletAmount?: number) => Promise<{ receiptNo?: string | null } | void>;
+  onSuccess?: (info: { receiptNo: string; method: string }) => void;
+  onFailure?: (info: { message: string; method: string }) => void;
 }) {
-  const { tokens } = useTheme();
+  const { tokens, isDark } = useTheme();
   const countryCode = useAuthStore((s) => s.countryCode);
   const cfg = getCountry(countryCode);
   const wallet = useCustomerStore((s) => s.wallet);
@@ -42,19 +49,33 @@ export function PaymentModal({
     }
   }, [visible, loadWallet]);
 
+  const isCod = allowCod && selectedMethod === 'COD';
   const walletBal = wallet?.balance ?? 0;
-  const walletCover = useWallet ? Math.min(walletBal, amountDue) : 0;
+  const walletCover = useWallet && !isCod ? Math.min(walletBal, amountDue) : 0;
   const gatewayDue = Math.max(0, amountDue - walletCover);
-  const isFullWallet = useWallet && gatewayDue <= 0;
+  const isFullWallet = useWallet && !isCod && gatewayDue <= 0;
 
   const handlePay = async () => {
     setProcessing(true);
+    const method = isFullWallet ? WALLET_METHOD : selectedMethod;
     try {
-      const method = isFullWallet ? WALLET_METHOD : selectedMethod;
-      const res = await onConfirm(method, useWallet && walletCover > 0 && !isFullWallet ? walletCover : undefined);
-      setReceiptNo((res && 'receiptNo' in res ? res.receiptNo : null) ?? `VLR-${Date.now().toString().slice(-6)}`);
+      const res = await onConfirm(
+        method,
+        useWallet && walletCover > 0 && !isFullWallet ? walletCover : undefined,
+      );
+      const rcpt = (res && 'receiptNo' in res ? res.receiptNo : null) ?? `VLR-${Date.now().toString().slice(-6)}`;
+      if (onSuccess) {
+        onSuccess({ receiptNo: rcpt, method });
+      } else {
+        setReceiptNo(rcpt);
+      }
     } catch (e) {
-      useUiStore.getState().toast(e instanceof Error ? e.message : 'Payment failed', 'error');
+      const msg = e instanceof Error ? e.message : 'Payment failed';
+      if (onFailure) {
+        onFailure({ message: msg, method });
+      } else {
+        useUiStore.getState().toast(msg, 'error');
+      }
     } finally {
       setProcessing(false);
     }
@@ -64,21 +85,34 @@ export function PaymentModal({
     <BottomSheet visible={visible} onClose={onClose} title={receiptNo ? 'Payment Confirmed' : title}>
       {receiptNo ? (
         <FadeInView style={styles.successBox}>
-          <CheckCircle2 size={54} color="#16A34A" />
+          <View style={[styles.successHalo, { backgroundColor: isDark ? 'rgba(22,163,74,0.16)' : '#ECFDF5' }]}>
+            <CheckCircle2 size={46} color="#16A34A" />
+          </View>
           <Text style={[styles.successTitle, { color: tokens.fg }]}>{money(amountDue)} Settled</Text>
           <Text style={[styles.successSub, { color: tokens.mutedFg }]}>Receipt #{receiptNo}</Text>
-          <PrimaryButton title="Done" onPress={onClose} style={{ marginTop: 18, alignSelf: 'stretch' }} />
+          <PrimaryButton title="Done" onPress={onClose} style={{ marginTop: 20, alignSelf: 'stretch' }} />
         </FadeInView>
       ) : (
         <View>
           {subtitle ? <Text style={[styles.subTxt, { color: tokens.mutedFg }]}>{subtitle}</Text> : null}
 
-          <View style={[styles.amountBanner, { backgroundColor: tokens.tintA, borderColor: tokens.border }]}>
-            <Text style={[styles.amountLbl, { color: tokens.mutedFg }]}>Amount Payable</Text>
-            <Text style={[styles.amountVal, { color: tokens.primary }]}>{money(amountDue)}</Text>
-          </View>
+          <LinearGradient
+            colors={[tokens.cta1, tokens.cta2, tokens.cta3]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.amountGradientBanner}
+          >
+            <View>
+              <Text style={styles.amountEyebrow}>AMOUNT PAYABLE</Text>
+              <Text style={styles.amountVal}>{money(amountDue)}</Text>
+            </View>
+            <View style={styles.securePillOnGrad}>
+              <Lock size={12} color="#FFFFFF" />
+              <Text style={styles.securePillTxt}>Encrypted</Text>
+            </View>
+          </LinearGradient>
 
-          {walletBal > 0 && (
+          {walletBal > 0 && !isCod ? (
             <Pressable
               onPress={() => setUseWallet((v) => !v)}
               style={[
@@ -89,21 +123,35 @@ export function PaymentModal({
                 },
               ]}
             >
-              <Wallet size={18} color={tokens.accent} />
+              <View style={[styles.methodIconWell, { backgroundColor: isDark ? tokens.tintA : '#FFE8F1' }]}>
+                <Wallet size={17} color={tokens.accent} />
+              </View>
               <View style={{ flex: 1 }}>
-                <Text style={[styles.methodName, { color: tokens.fg }]}>VELORIA Wallet ({money(walletBal)})</Text>
+                <Text style={[styles.methodName, { color: tokens.fg }]}>
+                  VELORIA Wallet ({money(walletBal)})
+                </Text>
                 <Text style={[styles.methodHint, { color: tokens.mutedFg }]}>
                   {useWallet ? `Applying ${money(walletCover)} from wallet` : 'Tap to apply wallet balance'}
                 </Text>
               </View>
-              <View style={[styles.checkCircle, { borderColor: tokens.accent, backgroundColor: useWallet ? tokens.accent : 'transparent' }]} />
+              <View
+                style={[
+                  styles.checkCircle,
+                  {
+                    borderColor: useWallet ? tokens.accent : tokens.border,
+                    backgroundColor: useWallet ? tokens.accent : 'transparent',
+                  },
+                ]}
+              >
+                {useWallet ? <Check size={11} color="#FFFFFF" strokeWidth={3} /> : null}
+              </View>
             </Pressable>
-          )}
+          ) : null}
 
-          {!isFullWallet && (
+          {!isFullWallet ? (
             <View style={{ marginTop: 10 }}>
               <Text style={[styles.sectionLbl, { color: tokens.mutedFg }]}>
-                {walletCover > 0 ? `Pay remaining ${money(gatewayDue)} via` : 'Payment method'}
+                {walletCover > 0 ? `Pay remaining ${money(gatewayDue)} via` : 'Select payment method'}
               </Text>
               {cfg.payments.map((m) => {
                 const active = selectedMethod === m.key;
@@ -114,8 +162,9 @@ export function PaymentModal({
                     style={[
                       styles.methodRow,
                       {
-                        backgroundColor: active ? tokens.tintA : tokens.card,
+                        backgroundColor: active ? (isDark ? tokens.tintA : '#EEE5FF') : tokens.card,
                         borderColor: active ? tokens.primary : tokens.border,
+                        borderWidth: active ? 1.5 : 1,
                       },
                     ]}
                   >
@@ -123,20 +172,74 @@ export function PaymentModal({
                       <Text style={[styles.methodName, { color: tokens.fg }]}>{m.label}</Text>
                       <Text style={[styles.methodHint, { color: tokens.mutedFg }]}>{m.hint}</Text>
                     </View>
-                    <View style={[styles.checkCircle, { borderColor: tokens.primary, backgroundColor: active ? tokens.primary : 'transparent' }]} />
+                    <View
+                      style={[
+                        styles.checkCircle,
+                        {
+                          borderColor: active ? tokens.primary : tokens.border,
+                          backgroundColor: active ? tokens.primary : 'transparent',
+                        },
+                      ]}
+                    >
+                      {active ? <Check size={11} color="#FFFFFF" strokeWidth={3} /> : null}
+                    </View>
                   </Pressable>
                 );
               })}
+              {allowCod ? (
+                <Pressable
+                  onPress={() => {
+                    setUseWallet(false);
+                    setSelectedMethod('COD');
+                  }}
+                  style={[
+                    styles.methodRow,
+                    {
+                      backgroundColor: selectedMethod === 'COD' ? (isDark ? tokens.tintA : '#EEE5FF') : tokens.card,
+                      borderColor: selectedMethod === 'COD' ? tokens.primary : tokens.border,
+                      borderWidth: selectedMethod === 'COD' ? 1.5 : 1,
+                    },
+                  ]}
+                >
+                  <View style={[styles.methodIconWell, { backgroundColor: isDark ? tokens.tintB : '#FFE8F1', marginRight: 12 }]}>
+                    <Truck size={16} color={tokens.accent} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.methodName, { color: tokens.fg }]}>Cash on Delivery</Text>
+                    <Text style={[styles.methodHint, { color: tokens.mutedFg }]}>Pay when your order arrives</Text>
+                  </View>
+                  <View
+                    style={[
+                      styles.checkCircle,
+                      {
+                        borderColor: selectedMethod === 'COD' ? tokens.primary : tokens.border,
+                        backgroundColor: selectedMethod === 'COD' ? tokens.primary : 'transparent',
+                      },
+                    ]}
+                  >
+                    {selectedMethod === 'COD' ? <Check size={11} color="#FFFFFF" strokeWidth={3} /> : null}
+                  </View>
+                </Pressable>
+              ) : null}
             </View>
-          )}
+          ) : null}
 
           <View style={styles.secNote}>
-            <ShieldCheck size={14} color={tokens.mutedFg} />
-            <Text style={{ fontSize: 11, color: tokens.mutedFg }}>Secured by {cfg.gateways[0] ?? 'VELORIA Pay'}</Text>
+            <ShieldCheck size={14} color={tokens.goldInk} />
+            <Text style={{ fontSize: 11.5, color: tokens.mutedFg, fontWeight: '600' }}>
+              Secured by {cfg.gateways[0] ?? 'VELORIA Pay'}
+            </Text>
           </View>
 
           <PrimaryButton
-            title={processing ? 'Processing…' : `Pay ${money(amountDue)}`}
+            title={
+              processing
+                ? 'Processing…'
+                : isCod
+                  ? `Place COD Order · ${money(amountDue)}`
+                  : `Pay ${money(amountDue)}`
+            }
+            icon={isCod ? 'ArrowRight' : 'Lock'}
             onPress={handlePay}
             loading={processing}
             style={{ marginBottom: 12 }}
@@ -149,17 +252,81 @@ export function PaymentModal({
 
 const styles = StyleSheet.create({
   subTxt: { fontSize: 13, marginBottom: 12 },
-  amountBanner: { padding: 14, borderRadius: 14, borderWidth: 1, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  amountLbl: { fontSize: 13, fontWeight: '600' },
-  amountVal: { fontSize: 20, fontWeight: '800' },
-  walletRow: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, borderWidth: 1, marginBottom: 8 },
-  sectionLbl: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 8 },
-  methodRow: { flexDirection: 'row', alignItems: 'center', padding: 12, borderRadius: 14, borderWidth: 1, marginBottom: 8 },
-  methodName: { fontSize: 14, fontWeight: '700' },
+  amountGradientBanner: {
+    padding: 18,
+    borderRadius: 20,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 14,
+  },
+  amountEyebrow: { color: 'rgba(255,255,255,0.82)', fontSize: 10, fontWeight: '800', letterSpacing: 1.2 },
+  amountVal: { color: '#FFFFFF', fontSize: 24, fontWeight: '800', marginTop: 2 },
+  securePillOnGrad: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+  },
+  securePillTxt: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
+  walletRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 13,
+    borderRadius: 18,
+    borderWidth: 1.25,
+    marginBottom: 8,
+  },
+  methodIconWell: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sectionLbl: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    textTransform: 'uppercase',
+    letterSpacing: 0.8,
+    marginBottom: 8,
+  },
+  methodRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 14,
+    borderRadius: 18,
+    marginBottom: 8,
+  },
+  methodName: { fontSize: 14.5, fontWeight: '800' },
   methodHint: { fontSize: 12, marginTop: 2 },
-  checkCircle: { width: 18, height: 18, borderRadius: 9, borderWidth: 2 },
-  secNote: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginVertical: 12 },
+  checkCircle: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 1.75,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  secNote: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginVertical: 14,
+  },
   successBox: { alignItems: 'center', paddingVertical: 20 },
-  successTitle: { fontSize: 22, fontWeight: '800', marginTop: 12 },
+  successHalo: {
+    width: 84,
+    height: 84,
+    borderRadius: 42,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  successTitle: { fontSize: 22, fontWeight: '800', marginTop: 14 },
   successSub: { fontSize: 13, marginTop: 4 },
 });

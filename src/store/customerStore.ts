@@ -479,6 +479,7 @@ export const useCustomerStore = create<CustomerState>()(
       },
       setDiscoverRadius: (km) => set((s) => ({ discover: { ...s.discover, radiusKm: km } })),
       loadDiscover: async (page = 1) => {
+        if (page > 1 && get().discover.loading) return;
         const loc = get().discoverLoc ?? defaultOrigin(useAuthStore.getState().countryCode);
         set((s) => ({ discover: { ...s.discover, loading: true, page } }));
         const d = get().discover;
@@ -500,19 +501,28 @@ export const useCustomerStore = create<CustomerState>()(
         q.set('sort', f.sort === 'nearest' || !f.sort ? 'distance' : f.sort);
         try {
           const data = await api.get<DiscoverResponse>(`/discover?${q.toString()}`);
-          set((s) => ({
-            discover: {
-              ...s.discover,
-              results: page > 1 ? [...s.discover.results, ...data.results] : data.results,
-              total: data.total,
-              pages: data.pages,
-              loading: false,
-              suggestedRadiusKm: data.suggestedRadiusKm ?? null,
-              maxRadiusKm: data.settings.maxRadiusKm,
-              defaultRadiusKm: data.settings.defaultRadiusKm,
-              radiusKm: data.query.radiusKm,
-            },
-          }));
+          set((s) => {
+            const merged =
+              page > 1
+                ? [
+                    ...s.discover.results,
+                    ...data.results.filter((r) => !s.discover.results.some((x) => x.id === r.id)),
+                  ]
+                : data.results;
+            return {
+              discover: {
+                ...s.discover,
+                results: merged,
+                total: data.total,
+                pages: data.pages,
+                loading: false,
+                suggestedRadiusKm: data.suggestedRadiusKm ?? null,
+                maxRadiusKm: data.settings.maxRadiusKm,
+                defaultRadiusKm: data.settings.defaultRadiusKm,
+                radiusKm: data.query.radiusKm,
+              },
+            };
+          });
         } catch {
           set((s) => ({ discover: { ...s.discover, loading: false } }));
         }

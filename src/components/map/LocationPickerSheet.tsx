@@ -14,10 +14,12 @@ export function LocationPickerSheet({
   visible,
   onClose,
   onAddAddress,
+  onLocationChanged,
 }: {
   visible: boolean;
   onClose: () => void;
   onAddAddress?: () => void;
+  onLocationChanged?: () => void;
 }) {
   const { tokens } = useTheme();
   const countryCode = useAuthStore((s) => s.countryCode);
@@ -56,6 +58,7 @@ export function LocationPickerSheet({
       }
       selectAddress(null);
       setDiscoverLoc({ lat, lng, label, countryCode: detectedCode ?? countryCode });
+      onLocationChanged?.();
       useUiStore.getState().toast(`Location set to ${label}`, 'success');
       onClose();
     } catch {
@@ -88,6 +91,7 @@ export function LocationPickerSheet({
   const pickLoc = (loc: DiscoverLocation) => {
     selectAddress(null);
     setDiscoverLoc({ ...loc, countryCode: loc.countryCode ?? countryCode });
+    onLocationChanged?.();
     onClose();
   };
 
@@ -156,6 +160,7 @@ export function LocationPickerSheet({
                 key={a.id}
                 onPress={() => {
                   selectAddress(a.id);
+                  onLocationChanged?.();
                   onClose();
                 }}
                 style={[

@@ -21,6 +21,7 @@ import {
   ShopProductScreen,
   ShopSearchScreen,
 } from '../screens/customer/ShopScreens';
+import { ShopOrderStatusScreen } from '../screens/customer/ShopOrderStatusScreen';
 import {
   ConciergeScreen,
   ConsultationDetailScreen,
@@ -150,6 +151,7 @@ export function CustomerNavigator() {
       <Stack.Screen name="ShopCheckout" component={ShopCheckoutScreen} />
       <Stack.Screen name="ShopOrders" component={ShopOrdersScreen} />
       <Stack.Screen name="ShopOrderDetail" component={ShopOrderDetailScreen} />
+      <Stack.Screen name="ShopOrderStatus" component={ShopOrderStatusScreen} />
     </Stack.Navigator>
   );
 }

@@ -28,6 +28,7 @@ import {
   User,
   X,
 } from 'lucide-react-native';
+import { BRAND } from '../../config/brand';
 import { TYPE } from '../../config/theme';
 import { getCountry, isValidNationalPhone, listActiveCountries } from '../../config/countries';
 import { useAuthStore, useUiStore } from '../../store';
@@ -201,9 +202,9 @@ export function AuthScreen() {
 
   return (
     <LinearGradient
-      colors={isDark ? ['#0F0F14', '#1F1F2E'] : ['#FFFAF5', '#FFE8F1']}
-      start={{ x: 0.2, y: 0 }}
-      end={{ x: 0.8, y: 0.6 }}
+      colors={isDark ? ['#0F0F14', '#171622', '#221330'] : ['#FFFAF5', '#FFF5F8', '#F4EEFF']}
+      start={{ x: 0.15, y: 0 }}
+      end={{ x: 0.85, y: 0.85 }}
       style={{ flex: 1 }}
     >
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_BEHAVIOR}>
@@ -214,7 +215,7 @@ export function AuthScreen() {
             styles.scroll,
             {
               paddingTop: Math.max(layout.insets.top + 8, 18),
-              paddingBottom: layout.bottomSafePadding + 24,
+              paddingBottom: layout.bottomSafePadding + 28,
               paddingHorizontal: layout.horizontalPadding,
             },
           ]}
@@ -223,19 +224,32 @@ export function AuthScreen() {
         >
           <ResponsiveContainer maxWidth={layout.formMaxWidth} style={{ flex: 1, justifyContent: 'space-between' }}>
             <View>
+              {/* Stitch top bar: back button (on OTP), centered subtle wordmark, tour link */}
               <View style={styles.topActionRow}>
                 {step === 'otp' ? (
                   <PressableScale
                     accessibilityLabel="Back to sign in details"
                     onPress={() => setStep('input')}
-                    style={[styles.otpTopBackPill, { backgroundColor: tokens.card, borderColor: tokens.border }]}
+                    style={[
+                      styles.iconBackBtn,
+                      {
+                        backgroundColor: tokens.card,
+                        borderColor: isDark ? tokens.border : 'rgba(15,15,20,0.06)',
+                      },
+                    ]}
                   >
-                    <ArrowLeft size={15} color={tokens.primary} />
-                    <Text style={[styles.otpTopBackTxt, { color: tokens.fg }]}>Back</Text>
+                    <ArrowLeft size={18} color={tokens.fg} />
                   </PressableScale>
                 ) : (
-                  <View />
+                  <View style={styles.topLeftMark}>
+                    <Image source={require('../../../assets/logo-mark.png')} style={styles.miniLogo} resizeMode="contain" />
+                  </View>
                 )}
+
+                <Text style={[styles.headerBrandTxt, { color: isDark ? '#E9D5FF' : tokens.primary }]}>
+                  {BRAND.name}
+                </Text>
+
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="View onboarding tour"
@@ -243,38 +257,95 @@ export function AuthScreen() {
                   hitSlop={10}
                   style={styles.tourLinkBtn}
                 >
-                  <Text style={[styles.tourLinkTxt, { color: tokens.accent }]}>App Tour</Text>
+                  <Text style={[styles.tourLinkTxt, { color: tokens.accent }]}>Tour</Text>
                 </Pressable>
               </View>
 
               {step === 'input' ? (
-                <FadeInView key="auth-complete-input" offsetY={6}>
-                  <View style={styles.centeredBrand}>
-                    <View style={[styles.logoHalo, { backgroundColor: isDark ? tokens.card : '#FFFFFF', borderColor: tokens.border }]}>
-                      <Image source={require('../../../assets/logo-mark.png')} style={styles.emblemLogo} resizeMode="contain" />
-                    </View>
+                <FadeInView key="auth-stitch-input" offsetY={6}>
+                  <View style={styles.headerCopyBlock}>
                     <Text
                       style={[
                         styles.title,
                         {
                           color: tokens.fg,
-                          fontSize: layout.isCompact ? 26 : 30,
-                          lineHeight: layout.isCompact ? 32 : 36,
+                          fontSize: layout.isCompact ? 27 : 31,
+                          lineHeight: layout.isCompact ? 34 : 38,
                         },
                       ]}
                     >
-                      Welcome Back
+                      Sign in to {BRAND.name}
                     </Text>
                     <Text style={[styles.subtitle, { color: tokens.mutedFg }]}>
-                      Sign in to your Veloria account
+                      Enter your mobile number or email to receive a one-time verification code.
                     </Text>
                   </View>
 
-                  <Card tone="elevated" style={{ borderRadius: 26, padding: 18 }}>
-                    <View style={[styles.roleCapsule, { backgroundColor: tokens.tintA }]}>
+                  {/* Stitch segmented pill toggle: Phone | Email */}
+                  <View style={[styles.segmentedTrack, { backgroundColor: isDark ? tokens.muted : '#EEE5FF' }]}>
+                    {[
+                      { key: 'sms' as const, label: 'Phone' },
+                      { key: 'email' as const, label: 'Email' },
+                    ].map((tab) => {
+                      const active = channel === tab.key;
+                      return (
+                        <PressableScale
+                          key={tab.key}
+                          accessibilityLabel={`Sign in with ${tab.label}`}
+                          onPress={() => {
+                            setChannel(tab.key);
+                            setStep('input');
+                          }}
+                          scaleTo={0.975}
+                          style={[
+                            styles.segmentedPill,
+                            active && {
+                              backgroundColor: tokens.card,
+                              shadowColor: '#0F0F14',
+                              shadowOpacity: 0.08,
+                              shadowRadius: 10,
+                              shadowOffset: { width: 0, height: 3 },
+                              elevation: 2,
+                            },
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.segmentedPillTxt,
+                              {
+                                color: active ? tokens.primary : isDark ? '#C4B5FD' : '#5B4D70',
+                                fontWeight: active ? '800' : '600',
+                              },
+                            ]}
+                          >
+                            {tab.label}
+                          </Text>
+                        </PressableScale>
+                      );
+                    })}
+                  </View>
+
+                  {/* Elevated 24px white verification card */}
+                  <Card
+                    tone="elevated"
+                    style={{
+                      borderRadius: 24,
+                      borderWidth: 1,
+                      padding: 20,
+                      backgroundColor: tokens.card,
+                      borderColor: isDark ? tokens.border : 'rgba(15,15,20,0.04)',
+                      shadowColor: '#0F0F14',
+                      shadowOpacity: 0.06,
+                      shadowRadius: 24,
+                      shadowOffset: { width: 0, height: 8 },
+                      elevation: 4,
+                    }}
+                  >
+                    {/* Compact Role selector chips */}
+                    <View style={styles.roleRow}>
                       {[
-                        { key: 'CUSTOMER' as const, label: 'Beauty Guest', Icon: User },
-                        { key: 'ARTIST' as const, label: 'Artist & Studio', Icon: Scissors },
+                        { key: 'CUSTOMER' as const, label: 'Client', Icon: User },
+                        { key: 'ARTIST' as const, label: 'Artist Pro', Icon: Scissors },
                       ].map((opt) => {
                         const active = role === opt.key;
                         const IconComp = opt.Icon;
@@ -283,62 +354,24 @@ export function AuthScreen() {
                             key={opt.key}
                             accessibilityLabel={`Continue as ${opt.label}`}
                             onPress={() => setRole(opt.key)}
-                            scaleTo={0.975}
                             style={[
                               styles.roleChip,
-                              active && {
-                                backgroundColor: tokens.card,
-                                borderColor: tokens.border,
+                              {
+                                backgroundColor: active ? (isDark ? tokens.tintA : '#EEE5FF') : tokens.bg,
+                                borderColor: active ? tokens.primary : tokens.border,
                               },
                             ]}
                           >
-                            <IconComp size={15} color={active ? tokens.accent : tokens.mutedFg} />
+                            <IconComp size={14} color={active ? tokens.primary : tokens.mutedFg} />
                             <Text
                               style={[
                                 styles.roleChipTxt,
-                                { color: active ? tokens.fg : tokens.mutedFg, fontWeight: active ? '800' : '600' },
+                                { color: active ? tokens.primary : tokens.mutedFg },
                               ]}
-                              numberOfLines={1}
                             >
                               {opt.label}
                             </Text>
                           </PressableScale>
-                        );
-                      })}
-                    </View>
-
-                    <View style={[styles.underlineTabs, { borderBottomColor: tokens.border }]}>
-                      {[
-                        { key: 'sms' as const, label: 'Mobile OTP' },
-                        { key: 'email' as const, label: 'Email OTP' },
-                      ].map((tab) => {
-                        const active = channel === tab.key;
-                        return (
-                          <Pressable
-                            key={tab.key}
-                            accessibilityRole="tab"
-                            accessibilityState={active ? { selected: true } : {}}
-                            onPress={() => {
-                              setChannel(tab.key);
-                              setStep('input');
-                            }}
-                            style={styles.underlineTabBtn}
-                          >
-                            <Text
-                              style={[
-                                styles.underlineTabTxt,
-                                { color: active ? tokens.fg : tokens.mutedFg, fontWeight: active ? '800' : '600' },
-                              ]}
-                            >
-                              {tab.label}
-                            </Text>
-                            <View
-                              style={[
-                                styles.underlineIndicator,
-                                { backgroundColor: active ? tokens.accent : 'transparent' },
-                              ]}
-                            />
-                          </Pressable>
                         );
                       })}
                     </View>
@@ -350,8 +383,8 @@ export function AuthScreen() {
                             styles.inputShell,
                             {
                               backgroundColor: tokens.bg,
-                              borderColor: phoneFocused ? tokens.accent : tokens.border,
-                              borderWidth: phoneFocused ? 1.5 : 1,
+                              borderColor: phoneFocused ? tokens.primary : tokens.border,
+                              borderWidth: phoneFocused ? 1.75 : 1,
                             },
                           ]}
                         >
@@ -399,13 +432,13 @@ export function AuthScreen() {
                             styles.inputShell,
                             {
                               backgroundColor: tokens.bg,
-                              borderColor: emailFocused ? tokens.accent : tokens.border,
-                              borderWidth: emailFocused ? 1.5 : 1,
+                              borderColor: emailFocused ? tokens.primary : tokens.border,
+                              borderWidth: emailFocused ? 1.75 : 1,
                               paddingLeft: 14,
                             },
                           ]}
                         >
-                          <Mail size={16} color={emailFocused ? tokens.accent : tokens.mutedFg} />
+                          <Mail size={16} color={emailFocused ? tokens.primary : tokens.mutedFg} />
                           <TextInput
                             value={email}
                             onChangeText={setEmail}
@@ -438,12 +471,12 @@ export function AuthScreen() {
                         style={styles.disclosureRow}
                       >
                         {showProfileFields ? (
-                          <ChevronUp size={15} color={tokens.accent} />
+                          <ChevronUp size={15} color={tokens.primary} />
                         ) : (
-                          <Plus size={15} color={tokens.accent} />
+                          <Plus size={15} color={tokens.primary} />
                         )}
                         <Text style={[styles.disclosureTxt, { color: tokens.mutedFg }]}>
-                          New to Veloria? Add {role === 'ARTIST' ? 'name & studio title' : 'your name'} (optional)
+                          New to VELORIA? Add {role === 'ARTIST' ? 'name & studio title' : 'your name'} (optional)
                         </Text>
                       </Pressable>
 
@@ -454,13 +487,13 @@ export function AuthScreen() {
                               styles.inputShell,
                               {
                                 backgroundColor: tokens.bg,
-                                borderColor: nameFocused ? tokens.accent : tokens.border,
-                                borderWidth: nameFocused ? 1.5 : 1,
+                                borderColor: nameFocused ? tokens.primary : tokens.border,
+                                borderWidth: nameFocused ? 1.75 : 1,
                                 paddingLeft: 14,
                               },
                             ]}
                           >
-                            <User size={16} color={nameFocused ? tokens.accent : tokens.mutedFg} />
+                            <User size={16} color={nameFocused ? tokens.primary : tokens.mutedFg} />
                             <TextInput
                               value={name}
                               onChangeText={setName}
@@ -478,13 +511,13 @@ export function AuthScreen() {
                                 styles.inputShell,
                                 {
                                   backgroundColor: tokens.bg,
-                                  borderColor: bizFocused ? tokens.accent : tokens.border,
-                                  borderWidth: bizFocused ? 1.5 : 1,
+                                  borderColor: bizFocused ? tokens.primary : tokens.border,
+                                  borderWidth: bizFocused ? 1.75 : 1,
                                   paddingLeft: 14,
                                 },
                               ]}
                             >
-                              <Scissors size={16} color={bizFocused ? tokens.accent : tokens.mutedFg} />
+                              <Scissors size={16} color={bizFocused ? tokens.primary : tokens.mutedFg} />
                               <TextInput
                                 value={businessName}
                                 onChangeText={setBusinessName}
@@ -500,68 +533,92 @@ export function AuthScreen() {
                       ) : null}
 
                       <PrimaryButton
-                        title="Sign In"
+                        title="Send Verification Code"
                         icon="ArrowRight"
                         onPress={handleSendOtp}
                         loading={busy}
-                        style={{ marginTop: 4 }}
+                        style={{ marginTop: 6 }}
                       />
-
-                      <View style={styles.trustRow}>
-                        <Lock size={13} color={tokens.goldInk} />
-                        <Text style={[styles.trustTxt, { color: tokens.mutedFg }]}>
-                          Passwordless encrypted verification
-                        </Text>
-                      </View>
                     </View>
                   </Card>
+
+                  {/* Demo quick-fill pills */}
+                  <View style={styles.demoBlock}>
+                    <View style={styles.orLineRow}>
+                      <View style={[styles.orLine, { backgroundColor: tokens.border }]} />
+                      <Text style={[styles.demoEyebrow, { color: tokens.mutedFg }]}>quick demo access</Text>
+                      <View style={[styles.orLine, { backgroundColor: tokens.border }]} />
+                    </View>
+                    <View style={styles.demoLinksRow}>
+                      <PressableScale
+                        accessibilityLabel="Fill Guest Demo credentials"
+                        onPress={() => fillDemo('CUSTOMER', cfg.code === 'IN' ? '9812345001' : '501234567')}
+                        style={[
+                          styles.demoPill,
+                          {
+                            backgroundColor: tokens.card,
+                            borderColor: isDark ? tokens.border : 'rgba(15,15,20,0.06)',
+                          },
+                        ]}
+                      >
+                        <User size={14} color={tokens.primary} />
+                        <Text style={[styles.demoPillTxt, { color: tokens.fg }]}>Client Demo</Text>
+                      </PressableScale>
+                      <PressableScale
+                        accessibilityLabel="Fill Artist Studio Demo credentials"
+                        onPress={() => fillDemo('ARTIST', cfg.code === 'IN' ? '9820011001' : '502234567')}
+                        style={[
+                          styles.demoPill,
+                          {
+                            backgroundColor: tokens.card,
+                            borderColor: isDark ? tokens.border : 'rgba(15,15,20,0.06)',
+                          },
+                        ]}
+                      >
+                        <Scissors size={14} color={tokens.accent} />
+                        <Text style={[styles.demoPillTxt, { color: tokens.fg }]}>Artist Demo</Text>
+                      </PressableScale>
+                    </View>
+                  </View>
                 </FadeInView>
               ) : (
-                <FadeInView key="auth-complete-otp" offsetY={6}>
-                  <View style={styles.centeredBrand}>
-                    <LinearGradient
-                      colors={[tokens.cta1, tokens.cta3]}
-                      start={{ x: 0, y: 0 }}
-                      end={{ x: 1, y: 1 }}
-                      style={styles.otpHaloRing}
-                    >
-                      <View style={[styles.otpHaloInner, { backgroundColor: isDark ? tokens.card : '#FFFFFF' }]}>
-                        <ShieldCheck size={28} color={tokens.accent} />
-                      </View>
-                    </LinearGradient>
-
-                    <View style={[styles.otpEyebrowPill, { backgroundColor: tokens.tintA }]}>
-                      <Text style={[styles.otpStepLabel, { color: tokens.primary }]}>TWO-STEP SECURITY</Text>
+                <FadeInView key="auth-stitch-otp" offsetY={6}>
+                  <View style={styles.headerCopyBlock}>
+                    <View style={[styles.otpShieldCircle, { backgroundColor: isDark ? tokens.tintA : '#EEE5FF' }]}>
+                      <ShieldCheck size={28} color={tokens.primary} />
                     </View>
-
                     <Text
                       style={[
                         styles.title,
                         {
                           color: tokens.fg,
-                          fontSize: layout.isCompact ? 25 : 29,
-                          lineHeight: layout.isCompact ? 31 : 35,
+                          fontSize: layout.isCompact ? 26 : 30,
+                          lineHeight: layout.isCompact ? 33 : 37,
                         },
                       ]}
                     >
-                      Verify Your Account
+                      Enter verification code
                     </Text>
                     <Text style={[styles.subtitle, { color: tokens.mutedFg }]}>
-                      Enter the 6-digit verification code sent to
+                      We sent a 6-digit code to
                     </Text>
 
                     <PressableScale
                       accessibilityLabel={`Edit destination ${destinationLabel}`}
                       onPress={() => setStep('input')}
-                      style={[styles.destPillBtn, { backgroundColor: tokens.card, borderColor: tokens.border }]}
+                      style={[
+                        styles.destPillBtn,
+                        {
+                          backgroundColor: tokens.card,
+                          borderColor: isDark ? tokens.border : 'rgba(15,15,20,0.06)',
+                        },
+                      ]}
                     >
-                      <View style={[styles.destIconWell, { backgroundColor: tokens.tintB }]}>
-                        {channel === 'sms' ? (
-                          <Lock size={12} color={tokens.accent} />
-                        ) : (
-                          <Mail size={12} color={tokens.accent} />
-                        )}
-                      </View>
+                      {channel === 'sms' ? (
+                        <Lock size={13} color={tokens.primary} />
+                      ) : (
+                        <Mail size={13} color={tokens.primary} />
+                      )}
                       <Text style={[styles.destInlineValue, TYPE.tabular, { color: tokens.fg }]} numberOfLines={1}>
                         {destinationLabel}
                       </Text>
@@ -572,7 +629,21 @@ export function AuthScreen() {
                     </PressableScale>
                   </View>
 
-                  <Card tone="elevated" style={{ borderRadius: 26, padding: 20 }}>
+                  <Card
+                    tone="elevated"
+                    style={{
+                      borderRadius: 24,
+                      borderWidth: 1,
+                      padding: 20,
+                      backgroundColor: tokens.card,
+                      borderColor: isDark ? tokens.border : 'rgba(15,15,20,0.04)',
+                      shadowColor: '#0F0F14',
+                      shadowOpacity: 0.06,
+                      shadowRadius: 24,
+                      shadowOffset: { width: 0, height: 8 },
+                      elevation: 4,
+                    }}
+                  >
                     {debugCode ? (
                       <PressableScale
                         accessibilityLabel={`Fill development code ${debugCode}`}
@@ -586,24 +657,6 @@ export function AuthScreen() {
                         <Text style={{ fontSize: 11.5, color: tokens.accent, fontWeight: '800' }}>Tap to fill</Text>
                       </PressableScale>
                     ) : null}
-
-                    <View style={styles.otpMetaHeader}>
-                      <Text style={[styles.otpDigitsLbl, { color: tokens.mutedFg }]}>
-                        {otp.length}/6 digits entered
-                      </Text>
-                      {otp.length > 0 ? (
-                        <Pressable
-                          accessibilityRole="button"
-                          onPress={() => {
-                            setOtp('');
-                            otpRef.current?.focus();
-                          }}
-                          hitSlop={8}
-                        >
-                          <Text style={{ fontSize: 12, fontWeight: '700', color: tokens.accent }}>Clear</Text>
-                        </Pressable>
-                      ) : null}
-                    </View>
 
                     <Pressable
                       accessibilityRole="button"
@@ -620,16 +673,21 @@ export function AuthScreen() {
                             style={[
                               styles.otpCell,
                               {
-                                backgroundColor: ch ? tokens.tintB : tokens.bg,
-                                borderColor: isActive ? tokens.accent : ch ? tokens.primary : tokens.border,
-                                borderWidth: isActive ? 2 : 1.5,
+                                backgroundColor: ch ? (isDark ? tokens.tintA : '#FAF5FF') : tokens.bg,
+                                borderColor: isActive ? tokens.primary : ch ? tokens.accent : tokens.border,
+                                borderWidth: isActive ? 2 : 1.25,
                               },
                             ]}
                           >
                             {ch ? (
                               <Text style={[styles.otpDigit, TYPE.tabular, { color: tokens.fg }]}>{ch}</Text>
                             ) : isActive ? (
-                              <Animated.View style={[styles.otpCursor, { backgroundColor: tokens.accent, opacity: cursorOpacity }]} />
+                              <Animated.View
+                                style={[
+                                  styles.otpCursor,
+                                  { backgroundColor: tokens.primary, opacity: cursorOpacity },
+                                ]}
+                              />
                             ) : (
                               <View style={[styles.otpDotEmpty, { backgroundColor: tokens.border }]} />
                             )}
@@ -648,6 +706,24 @@ export function AuthScreen() {
                       />
                     </Pressable>
 
+                    <View style={styles.resendRow}>
+                      <Text style={[styles.resendHelperTxt, { color: tokens.mutedFg }]}>
+                        {resendSec > 0
+                          ? `Resend code in 0:${String(resendSec).padStart(2, '0')}`
+                          : "Didn't receive the code?"}
+                      </Text>
+                      {resendSec === 0 ? (
+                        <PressableScale
+                          disabled={busy}
+                          onPress={handleSendOtp}
+                          style={styles.resendInlineBtn}
+                        >
+                          <RefreshCw size={13} color={tokens.primary} />
+                          <Text style={[styles.resendInlineTxt, { color: tokens.primary }]}>Resend</Text>
+                        </PressableScale>
+                      ) : null}
+                    </View>
+
                     <PrimaryButton
                       title="Verify & Continue"
                       icon="Check"
@@ -655,69 +731,17 @@ export function AuthScreen() {
                       onPress={handleVerify}
                       loading={busy}
                     />
-
-                    <View style={[styles.resendDock, { borderTopColor: tokens.border }]}>
-                      <Text style={{ fontSize: 12, color: tokens.mutedFg, fontWeight: '500', marginBottom: 8 }}>
-                        Didn&apos;t receive the code?
-                      </Text>
-                      <PressableScale
-                        disabled={resendSec > 0 || busy}
-                        onPress={handleSendOtp}
-                        style={[
-                          styles.resendPillBtn,
-                          {
-                            backgroundColor: resendSec > 0 ? tokens.tintA : tokens.tintB,
-                            opacity: busy ? 0.6 : 1,
-                          },
-                        ]}
-                      >
-                        <RefreshCw size={13} color={resendSec > 0 ? tokens.primary : tokens.accent} />
-                        <Text
-                          style={{
-                            fontSize: 12.5,
-                            fontWeight: '800',
-                            color: resendSec > 0 ? tokens.primary : tokens.accent,
-                            includeFontPadding: false,
-                          }}
-                        >
-                          {resendSec > 0
-                            ? `Resend available in 0:${String(resendSec).padStart(2, '0')}`
-                            : 'Resend Verification Code'}
-                        </Text>
-                      </PressableScale>
-                    </View>
                   </Card>
                 </FadeInView>
               )}
             </View>
 
-            {step === 'input' ? (
-              <View style={styles.demoFooter}>
-                <View style={styles.orLineRow}>
-                  <View style={[styles.orLine, { backgroundColor: tokens.border }]} />
-                  <Text style={[styles.demoEyebrow, { color: tokens.mutedFg }]}>or continue with</Text>
-                  <View style={[styles.orLine, { backgroundColor: tokens.border }]} />
-                </View>
-                <View style={styles.demoLinksRow}>
-                  <PressableScale
-                    accessibilityLabel="Fill Guest Demo credentials"
-                    onPress={() => fillDemo('CUSTOMER', cfg.code === 'IN' ? '9812345001' : '501234567')}
-                    style={[styles.demoPill, { backgroundColor: tokens.card, borderColor: tokens.border }]}
-                  >
-                    <User size={14} color={tokens.primary} />
-                    <Text style={[styles.demoPillTxt, { color: tokens.fg }]}>Guest Demo</Text>
-                  </PressableScale>
-                  <PressableScale
-                    accessibilityLabel="Fill Artist Studio Demo credentials"
-                    onPress={() => fillDemo('ARTIST', cfg.code === 'IN' ? '9820011001' : '502234567')}
-                    style={[styles.demoPill, { backgroundColor: tokens.card, borderColor: tokens.border }]}
-                  >
-                    <Scissors size={14} color={tokens.accent} />
-                    <Text style={[styles.demoPillTxt, { color: tokens.fg }]}>Artist Demo</Text>
-                  </PressableScale>
-                </View>
-              </View>
-            ) : null}
+            <View style={styles.securityFooter}>
+              <Lock size={12} color={tokens.goldInk} />
+              <Text style={[styles.securityFooterTxt, { color: tokens.mutedFg }]}>
+                Secured with hardware-backed session tokens. By continuing you agree to Terms & Privacy Policy.
+              </Text>
+            </View>
           </ResponsiveContainer>
         </ScrollView>
 
@@ -759,7 +783,7 @@ export function AuthScreen() {
                     <View style={styles.dialRightGroup}>
                       <Text style={[styles.dialChipTxt, TYPE.tabular, { color: tokens.fg }]}>{c.phone.dialCode}</Text>
                       {selected ? (
-                        <View style={[styles.countryCheck, { backgroundColor: tokens.accent }]}>
+                        <View style={[styles.countryCheck, { backgroundColor: tokens.primary }]}>
                           <Check size={12} color="#FFFFFF" strokeWidth={3} />
                         </View>
                       ) : null}
@@ -786,64 +810,100 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 4,
+    marginBottom: 20,
+    minHeight: 42,
   },
-  tourLinkBtn: { minHeight: 38, justifyContent: 'center', paddingHorizontal: 4 },
-  tourLinkTxt: { fontSize: 13.5, fontWeight: '700', includeFontPadding: false },
-  centeredBrand: { alignItems: 'center', marginBottom: 18 },
-  logoHalo: {
-    width: 82,
-    height: 82,
-    borderRadius: 28,
+  iconBackBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 12,
   },
-  emblemLogo: { width: 58, height: 58 },
-  title: { fontWeight: '800', letterSpacing: -0.5, textAlign: 'center' },
-  subtitle: { fontSize: 14, lineHeight: 20, marginTop: 4, textAlign: 'center' },
-  roleCapsule: {
+  topLeftMark: {
+    width: 40,
+    height: 40,
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+  },
+  miniLogo: { width: 30, height: 30 },
+  headerBrandTxt: {
+    fontSize: 13.5,
+    fontWeight: '800',
+    letterSpacing: 3,
+  },
+  tourLinkBtn: {
+    minWidth: 40,
+    minHeight: 38,
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+  },
+  tourLinkTxt: { fontSize: 13.5, fontWeight: '700', includeFontPadding: false },
+  headerCopyBlock: { alignItems: 'center', marginBottom: 22 },
+  otpShieldCircle: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 14,
+  },
+  title: { fontWeight: '800', letterSpacing: -0.6, textAlign: 'center' },
+  subtitle: {
+    fontSize: 14,
+    lineHeight: 20,
+    marginTop: 6,
+    textAlign: 'center',
+    maxWidth: 320,
+  },
+  segmentedTrack: {
     flexDirection: 'row',
     borderRadius: 999,
     padding: 4,
-    gap: 4,
+    marginBottom: 16,
+  },
+  segmentedPill: {
+    flex: 1,
+    minHeight: 44,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  segmentedPillTxt: { fontSize: 14, includeFontPadding: false },
+  authCard: {
+    borderRadius: 24,
+    borderWidth: 1,
+    padding: 20,
+    shadowColor: '#0F0F14',
+    shadowOpacity: 0.06,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 4,
+  },
+  roleRow: {
+    flexDirection: 'row',
+    gap: 10,
     marginBottom: 16,
   },
   roleChip: {
     flex: 1,
-    minHeight: 42,
-    borderRadius: 999,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'transparent',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 7,
-    paddingHorizontal: 10,
-  },
-  roleChipTxt: { fontSize: 13, includeFontPadding: false, flexShrink: 1 },
-  underlineTabs: {
-    flexDirection: 'row',
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    gap: 24,
-    marginBottom: 16,
-    justifyContent: 'center',
-  },
-  underlineTabBtn: {
     minHeight: 40,
-    justifyContent: 'flex-end',
-    alignItems: 'center',
-    paddingHorizontal: 8,
+    borderRadius: 999,
+    borderWidth: 1,
+    paddingHorizontal: 12,
   },
-  underlineTabTxt: { fontSize: 14, paddingBottom: 10 },
-  underlineIndicator: { width: '100%', height: 2.5, borderRadius: 2 },
+  roleChipTxt: { fontSize: 12.5, fontWeight: '800', includeFontPadding: false },
   formBlock: { gap: 12 },
   inputShell: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 15,
-    minHeight: 52,
+    borderRadius: 16,
+    minHeight: 54,
     paddingRight: 12,
   },
   dialPrefixBtn: {
@@ -851,9 +911,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     paddingHorizontal: 14,
-    minHeight: 52,
+    minHeight: 54,
   },
-  dialFlag: { fontSize: 16 },
+  dialFlag: { fontSize: 17 },
   dialCodeTxt: { fontSize: 14.5, fontWeight: '800', includeFontPadding: false },
   floatingDivider: { width: 1, height: 22 },
   textInput: {
@@ -879,21 +939,10 @@ const styles = StyleSheet.create({
   },
   disclosureTxt: { fontSize: 12.5, fontWeight: '600', includeFontPadding: false, flex: 1 },
   extraFieldsStack: { gap: 10 },
-  trustRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    marginTop: 4,
-  },
-  trustTxt: { fontSize: 12, fontWeight: '600' },
-  demoFooter: {
-    marginTop: 22,
-    gap: 12,
-  },
+  demoBlock: { marginTop: 22, gap: 12 },
   orLineRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   orLine: { flex: 1, height: StyleSheet.hairlineWidth },
-  demoEyebrow: { fontSize: 12, fontWeight: '600' },
+  demoEyebrow: { fontSize: 11.5, fontWeight: '600', letterSpacing: 0.4 },
   demoLinksRow: { flexDirection: 'row', gap: 10 },
   demoPill: {
     flex: 1,
@@ -906,57 +955,29 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
   },
-  demoPillTxt: { fontSize: 13, fontWeight: '700', includeFontPadding: false, flexShrink: 1 },
-  otpTopBackPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    minHeight: 36,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  otpTopBackTxt: { fontSize: 12.5, fontWeight: '700', includeFontPadding: false },
-  otpHaloRing: {
-    width: 72,
-    height: 72,
-    borderRadius: 26,
-    padding: 2.5,
-    marginBottom: 12,
-  },
-  otpHaloInner: {
-    flex: 1,
-    borderRadius: 23.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  otpEyebrowPill: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-    marginBottom: 10,
-  },
-  otpStepLabel: { fontSize: 10.5, fontWeight: '800', letterSpacing: 1.3, includeFontPadding: false },
+  demoPillTxt: { fontSize: 13, fontWeight: '700', includeFontPadding: false },
   destPillBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     marginTop: 12,
-    paddingLeft: 8,
-    paddingRight: 10,
-    paddingVertical: 7,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     minHeight: 40,
     borderRadius: 999,
     borderWidth: 1,
     maxWidth: '100%',
   },
-  destIconWell: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   destInlineValue: { fontSize: 13.5, fontWeight: '800', flexShrink: 1, includeFontPadding: false },
-  destEditTag: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
+  destEditTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
   destEditTxt: { fontSize: 11, fontWeight: '800', includeFontPadding: false },
-  otpMetaHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
-  otpDigitsLbl: { fontSize: 12, fontWeight: '700' },
   debugBanner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -971,8 +992,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     gap: 8,
-    marginTop: 2,
-    marginBottom: 22,
+    marginBottom: 16,
     position: 'relative',
   },
   otpCell: {
@@ -986,21 +1006,30 @@ const styles = StyleSheet.create({
   otpCursor: { width: 2, height: 22, borderRadius: 1 },
   otpDotEmpty: { width: 6, height: 6, borderRadius: 3 },
   hiddenOtpInput: { position: 'absolute', opacity: 0.02, width: '100%', height: '100%' },
-  resendDock: {
-    alignItems: 'center',
-    marginTop: 18,
-    paddingTop: 16,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  resendPillBtn: {
+  resendRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 7,
-    minHeight: 40,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 999,
+    gap: 8,
+    marginBottom: 18,
+    minHeight: 28,
+  },
+  resendHelperTxt: { fontSize: 13, fontWeight: '500' },
+  resendInlineBtn: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  resendInlineTxt: { fontSize: 13, fontWeight: '800' },
+  securityFooter: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+    gap: 6,
+    marginTop: 24,
+    paddingHorizontal: 12,
+  },
+  securityFooterTxt: {
+    fontSize: 11.5,
+    lineHeight: 16,
+    textAlign: 'center',
+    flexShrink: 1,
   },
   sheetSearchBar: {
     flexDirection: 'row',
